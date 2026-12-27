@@ -61,6 +61,7 @@ symbooltabel van STEP 7 met de bronnen importeren. Een attribuut verwijst dan na
 ## Veel objecten tegelijk
 
 - **Importeren** leest een bestand dat met **Exporteren** is gemaakt.
+- **DEXPI importeren** stelt objecten voor uit een P&ID ([meer](../../dexpi-web.md), Engels).
 - **Alle objecten** heeft de bulk-import uit CSV of uit AVEVA System Platform.
 
 Meer: [De ontwikkelomgeving](../../ontwikkelomgeving.md) · [IO-lijst](../../io-list.md) (Engels) ·

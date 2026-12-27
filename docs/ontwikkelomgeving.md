@@ -27,6 +27,7 @@ werkt, staat bovenaan.
 - **Exporteren en importeren:** wat je selecteert (ook een hele map) wordt één JSON-bestand.
   Bij importeren kies je per regel of hij meegaat; een visualisatie kan een andere naam
   krijgen. Er gaat niets draaien door te importeren.
+- **DEXPI importeren:** objecten voorstellen uit een P&ID, zie [dexpi-web.md](dexpi-web.md).
 - **Alle objecten:** de lijsten met bulk-import uit CSV of een Galaxy-dump.
 - **IO-lijst:** alle PLC-adressen met een tagnaam, zie [io-list.md](io-list.md).
 

@@ -4772,6 +4772,7 @@ dependencies = [
  "skipper-config",
  "skipper-core",
  "skipper-dali",
+ "skipper-dexpi",
  "skipper-driver",
  "skipper-dwh",
  "skipper-events",

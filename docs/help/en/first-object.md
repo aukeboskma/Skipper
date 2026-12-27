@@ -61,6 +61,7 @@ address only has to be changed in one place.
 ## Many objects at once
 
 - **Import** takes a file that was made with **Export**.
+- **Import DEXPI** proposes objects from a P&ID ([more](../../dexpi-web.md)).
 - **All objects** has the bulk import from CSV or from AVEVA System Platform.
 
 More: [The development environment](../../ontwikkelomgeving.md) (Dutch) · [I/O list](../../io-list.md) ·

@@ -115,6 +115,7 @@ what happens when it fails: **[The machines](docs/help/en/machines.md)**
   They keep their memory at a switch-over, and can run on a server pair of their own with the
   values of all PLCs ([docs](docs/scriptserver.md)).
 - **Imports:** DEXPI 2.0 P&IDs (equipment, instruments and valves as proposed objects),
+  in the browser or on the command line ([docs](docs/dexpi-web.md)),
   STEP 7 Classic symbol tables and AWL sources (DB member addresses calculated;
   tanks, lines and transfers from standard unit blocks as ready-made objects), and
   **AVEVA System Platform** Galaxy dumps: templates rebuilt from their instances (attributes,

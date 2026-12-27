@@ -430,6 +430,7 @@
       a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     },
     import() { $('#file').click(); },
+    dexpi() { openTab({ id: 'dexpi', kind: 'all', name: '', title: T('dexpi.title'), url: '/eng?embed=1&kind=all&dexpi=1' }); },
     bulk() { openTab({ id: 'all', kind: 'all', name: '', title: T('ide.bulk'), url: '/eng?embed=1&kind=all' }); },
     io() { openTab({ id: 'io', kind: 'all', name: '', title: T('io.title'), url: '/io?embed=1' }); },
     deploy: () => putLive('deploy'),
