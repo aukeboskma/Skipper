@@ -51,6 +51,7 @@ pub fn routes() -> Router<St> {
         .route("/api/eng/deployments", get(deployments))
         .route("/api/eng/import/aveva", post(import_aveva))
         .route("/api/eng/import/csv", post(import_csv))
+        .merge(crate::dexpi_import::routes())
         // Bulk imports and their saves carry thousands of objects.
         .layer(DefaultBodyLimit::max(BODY_LIMIT))
 }

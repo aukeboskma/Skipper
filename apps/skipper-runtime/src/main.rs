@@ -32,6 +32,7 @@ mod config;
 mod dali;
 mod demo_users;
 mod devices;
+mod dexpi_import;
 mod diagnostics;
 mod directory;
 mod discovery;

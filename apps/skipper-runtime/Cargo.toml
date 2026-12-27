@@ -36,6 +36,7 @@ skipper-monitor.workspace = true
 skipper-mqtt.workspace = true
 skipper-driver.workspace = true
 skipper-dali.workspace = true
+skipper-dexpi.workspace = true
 skipper-modbus.workspace = true
 skipper-s7.workspace = true
 skipper-opcua.workspace = true
