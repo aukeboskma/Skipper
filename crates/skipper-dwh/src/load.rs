@@ -16,7 +16,9 @@
 //! 5. **Step statistics**: for every finished step whose time is loaded, the
 //!    time-weighted aggregates of the unit's fact tags over that step go to
 //!    `fact_step_tag`.
-//! 6. **Alarms**: new and still open alarm occurrences go to `fact_alarm`
+//! 6. **Whole batches**: finished batches are measured directly over their full
+//!    duration, independently of nested or missing steps, into `fact_batch_tag`.
+//! 7. **Alarms**: new and still open alarm occurrences go to `fact_alarm`
 //!    (see [`crate::alarms`]), events with a reason to `fact_event`
 //!    (see [`crate::occurrences`]).
 //!
@@ -69,6 +71,9 @@ impl Default for LoadConfig {
 /// Margin over the historian's `late_after` that [`LoadConfig::lag`] should keep.
 pub const LAG_MARGIN: Duration = Duration::seconds(60);
 
+/// At most this many finished steps per run.
+const STEPS_PER_RUN: usize = 2000;
+
 /// What one run did.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct RunReport {
@@ -78,12 +83,24 @@ pub struct RunReport {
     pub fact_rows: usize,
     pub events: usize,
     pub steps_with_stats: usize,
+    /// Finished batches measured directly over their whole duration.
+    pub batches_with_stats: usize,
     /// Alarm occurrences written (new or changed).
     pub alarms: usize,
     /// Events with a reason, written (new or changed) or removed.
     pub occurrences: usize,
     /// Hours still to load after this run.
     pub hours_behind: i64,
+}
+
+impl RunReport {
+    /// Whether the run stopped at one of its limits, so that another run right away has
+    /// more to load.
+    pub fn more_to_load(&self) -> bool {
+        (self.hours_behind > 0 && self.hours > 0)
+            || self.steps_with_stats >= STEPS_PER_RUN
+            || self.batches_with_stats >= crate::batches::PER_RUN
+    }
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -156,10 +173,13 @@ impl Loader {
         self.reload_late(&mut rep).await?;
         self.load_events(&mut rep).await?;
         self.step_stats(&mut rep).await?;
+        rep.batches_with_stats =
+            crate::batches::load(&self.hist, &mut self.dwh, self.cfg.max_hold).await?;
         rep.alarms = crate::alarms::load(&self.hist, &mut self.dwh).await?;
         rep.occurrences = crate::occurrences::load(&self.hist, &mut self.dwh).await?;
         if rep.hours > 0
             || rep.events > 0
+            || rep.batches_with_stats > 0
             || rep.reloaded_hours > 0
             || rep.alarms + rep.occurrences > 0
         {
@@ -456,12 +476,20 @@ impl Loader {
         for r in &rows {
             last_id = r.get(0);
             let from: DateTime<Utc> = r.get(1);
-            let to: DateTime<Utc> = r.get(2);
+            // A late sample also changes the held value AFTER its own timestamp.
+            // Include the complete hold horizon, even across an hour/batch boundary.
+            let to: DateTime<Utc> = r.get::<_, DateTime<Utc>>(2) + self.cfg.max_hold;
             let mut h = hour(from);
             while h <= to && h < wm {
                 hours.insert(h);
                 h += Duration::hours(1);
             }
+            self.dwh
+                .execute(
+                    "UPDATE dim_batch SET stats_at = NULL WHERE end_ts >= $1 AND start_ts <= $2",
+                    &[&from, &to],
+                )
+                .await?;
             self.dwh
                 .execute(
                     "UPDATE fact_step SET stats_at = NULL WHERE end_ts >= $1 AND start_ts <= $2",
@@ -510,8 +538,8 @@ impl Loader {
             .query(
                 "SELECT step_key, unit, start_ts, end_ts FROM fact_step
                   WHERE stats_at IS NULL AND end_ts IS NOT NULL AND end_ts <= $1
-                  ORDER BY end_ts LIMIT 2000",
-                &[&wm],
+                  ORDER BY end_ts LIMIT $2",
+                &[&wm, &(STEPS_PER_RUN as i64)],
             )
             .await?;
         for s in &steps {
@@ -816,7 +844,8 @@ pub(crate) async fn drop_dimension_facts<C: GenericClient>(
     c.batch_execute(
         "DELETE FROM fact_tag_1h WHERE tag_key IN (SELECT tag_key FROM dim_tag WHERE role = 'dimension');
          DELETE FROM fact_tag_1m WHERE tag_key IN (SELECT tag_key FROM dim_tag WHERE role = 'dimension');
-         DELETE FROM fact_step_tag WHERE tag_key IN (SELECT tag_key FROM dim_tag WHERE role = 'dimension');",
+         DELETE FROM fact_step_tag WHERE tag_key IN (SELECT tag_key FROM dim_tag WHERE role = 'dimension');
+         DELETE FROM fact_batch_tag WHERE tag_key IN (SELECT tag_key FROM dim_tag WHERE role = 'dimension');",
     )
     .await
 }

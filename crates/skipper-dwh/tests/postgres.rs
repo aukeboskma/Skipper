@@ -256,7 +256,7 @@ async fn simulated_plant_into_warehouse() {
         .run_once(t0 + Duration::hours(6) + Duration::minutes(11))
         .await
         .expect("run 2");
-    assert_eq!(rep.reloaded_hours, 1, "{rep:?}");
+    assert_eq!(rep.reloaded_hours, 2, "{rep:?}");
     let after: f64 = d
         .query_one(
             "SELECT avg FROM rpt.tag_hour WHERE tag_name = 'SIM.X00001.PV' AND hour = $1",

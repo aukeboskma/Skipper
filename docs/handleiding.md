@@ -798,7 +798,8 @@ goed (`good_pct`).
 
 **Laat binnenkomende data.** Schrijft de historian samples die meer dan 5 minuten oud
 zijn (bijvoorbeeld na een storing uit de buffer), dan noteert hij dat tijdvak in
-`backfill_range`. `skipper-dwh` laadt die uren en de stappen erin opnieuw. Daarom laadt
+`backfill_range`. `skipper-dwh` laadt die uren opnieuw, met de stappen en batches erin, en
+ook het tijdvak erna waarin de late waarde nog geldig is (`--max-hold-s`). Daarom laadt
 `skipper-dwh` een uur pas 6 minuten na afloop (`--lag-s`, standaard 360): korter dan die
 5 minuten mag niet, want een sample dat daartussen binnenkomt zou dan in geen van beide
 terechtkomen. Een uur laden
@@ -812,12 +813,20 @@ batchid (ISA-88), product en stapnummer. Het datawarehouse maakt daar `dim_batch
 feit-tags van die unit (`fact_step_tag`). Tags horen bij een unit via hun naam
 (`FT01.TT.PV` hoort bij unit `FT01`), of via het model als dat gekoppeld is.
 
+Afgesloten batches krijgen daarnaast metingen over hun volledige duur in
+`fact_batch_tag`. Overlappende fasen en stappen tellen daarin niet dubbel mee.
+`rpt.batch_summary` toont de berekeningsstatus en datadekking;
+`rpt.compare_batches(referentie_batch_key, kandidaat_batch_key)` vergelijkt twee
+uitvoeringen op dezelfde unit. Zie [batchanalyse](dwh-batch-analysis.md) voor de
+SQL-voorbeelden, migratie en beperkingen.
+
 Soort en unit uit het model, de ISA-95-apparatuur, alarmcijfers en ploegen staan in
 [datawarehouse.md](datawarehouse.md).
 
 **Rapporten.** De views in schema `rpt` zijn het vaste contract voor Power BI, Excel en
 de schermen (versie in `COMMENT ON SCHEMA rpt`): `rpt.tag_hour`, `rpt.tag_minute`,
-`rpt.batch`, `rpt.batch_step`, `rpt.batch_step_tag`, `rpt.batch_tag` en `rpt.work_order`.
+`rpt.batch`, `rpt.batch_step`, `rpt.batch_step_tag`, `rpt.batch_tag`,
+`rpt.batch_summary` en `rpt.work_order`.
 
 ```sql
 -- Gemiddelde fermentatietemperatuur per product

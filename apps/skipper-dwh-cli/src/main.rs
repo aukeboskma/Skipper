@@ -172,6 +172,7 @@ async fn main() -> Result<()> {
                 "dim_batch",
                 "fact_step",
                 "fact_step_tag",
+                "fact_batch_tag",
                 "dim_equipment",
                 "fact_alarm",
                 "fact_event",
@@ -200,7 +201,10 @@ async fn main() -> Result<()> {
             loop {
                 let rep = loader.run_once(Utc::now()).await?;
                 println!("{rep:?}");
-                if rep.hours_behind == 0 || rep.hours == 0 {
+                if lock.is_closed() {
+                    bail!("lost the data warehouse connection that holds the lock");
+                }
+                if !rep.more_to_load() {
                     break;
                 }
             }
@@ -224,13 +228,16 @@ async fn main() -> Result<()> {
             let mut loader = loader(&args, cfg).await?;
             let mut models = model_source(&args).await?;
             loop {
+                if lock.is_closed() {
+                    bail!("lost the data warehouse connection that holds the lock");
+                }
                 if let Some(m) = models.as_mut() {
                     if let Err(e) = m.refresh(&mut loader).await {
                         warn!(error = %e, "could not apply the deployed model");
                     }
                 }
                 match loader.run_once(Utc::now()).await {
-                    Ok(rep) if rep.hours_behind > 0 && rep.hours > 0 => continue,
+                    Ok(rep) if rep.more_to_load() => continue,
                     Ok(_) => {}
                     Err(e) => {
                         warn!(error = %e, "run failed; reconnecting");

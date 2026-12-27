@@ -101,8 +101,8 @@ impl Partial {
         if secs > 0.0 {
             self.tw_sum += v * secs;
             self.good_secs += secs;
+            self.see(v);
         }
-        self.see(v);
     }
 
     fn see(&mut self, v: f64) {
@@ -144,7 +144,7 @@ pub fn aggregate(
     let valid = |held: Option<Point>, at: DateTime<Utc>| -> Option<f64> {
         let h = held?;
         match max_hold {
-            Some(m) if h.ts + m < at => None,
+            Some(m) if h.ts + m <= at => None,
             _ => h.usable(),
         }
     };
@@ -175,7 +175,11 @@ pub fn aggregate(
         while i < samples.len() && samples[i].ts < end {
             let s = samples[i];
             p.hold(valid(held, cursor), span(held, cursor, s.ts));
-            let old = valid(held, s.ts);
+            // A value that expires exactly when the next one arrives leaves no gap, so
+            // the step between them counts (a counter logged once per `max_hold`).
+            let old = held
+                .filter(|h| max_hold.is_none_or(|m| h.ts + m >= s.ts))
+                .and_then(|h| h.usable());
             p.samples += 1;
             if let Some(new) = s.usable() {
                 if let Some(old) = old {
@@ -333,5 +337,41 @@ mod tests {
         let (parts, _) = aggregate(None, &s, &[t(0), t(3600)], None);
         assert!(close(parts[0].tw_sum, 1200.0 + 600.0), "seconds on");
         assert_eq!(parts[0].transitions, 3);
+    }
+
+    #[test]
+    fn replaced_boundary_value_does_not_pollute_extrema() {
+        let (parts, _) = aggregate(Some(p(-1, 999.0)), &[p(0, 5.0)], &[t(0), t(60)], None);
+        assert_eq!(parts[0].max, Some(5.0));
+        assert_eq!(parts[0].first, Some(5.0));
+    }
+
+    #[test]
+    fn sample_at_the_moment_of_expiry_still_counts_the_increase() {
+        let (parts, _) = aggregate(
+            Some(p(0, 100.0)),
+            &[p(60, 110.0), p(120, 125.0)],
+            &[t(60), t(180)],
+            Some(Duration::seconds(60)),
+        );
+        assert!(close(parts[0].good_secs, 120.0));
+        assert!(close(parts[0].increase, 25.0));
+        assert_eq!(parts[0].transitions, 2);
+        assert_eq!(parts[0].min, Some(110.0));
+    }
+
+    #[test]
+    fn expired_boundary_value_is_missing() {
+        let (parts, _) = aggregate(
+            Some(p(0, 999.0)),
+            &[],
+            &[t(60), t(120)],
+            Some(Duration::seconds(60)),
+        );
+        assert_eq!(parts[0].good_secs, 0.0);
+        assert_eq!(parts[0].min, None);
+        assert_eq!(parts[0].max, None);
+        assert_eq!(parts[0].first, None);
+        assert_eq!(parts[0].last, None);
     }
 }
