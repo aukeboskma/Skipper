@@ -9,8 +9,12 @@ aggregates, batches and steps; see the section *Datawarehouse* in
 - **alarm occurrences** and **alarm KPIs** after ISA-18.2;
 - a **time dimension** in the plant's time zone, with **shifts**.
 
-The report views carry version `1.2.0` (`COMMENT ON SCHEMA rpt`). Since `1.0.0`
-only views, and columns at the end of existing views, were added, so older reports still work.
+Whole-batch measurements and reference comparisons are described in
+[Batch analysis](dwh-batch-analysis.md), including upgrade behaviour.
+
+The report views carry version `1.3.0` (`COMMENT ON SCHEMA rpt`). Since `1.0.0`
+existing view columns have been preserved and new columns appended. Version 1.3.0
+corrects the semantics of `rpt.batch_tag`; read the batch analysis upgrade notes.
 
 ## Kind and unit from the model
 

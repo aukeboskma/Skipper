@@ -19,6 +19,7 @@
 //! context.
 
 pub mod alarms;
+mod batches;
 pub mod load;
 pub mod model_sync;
 pub mod occurrences;

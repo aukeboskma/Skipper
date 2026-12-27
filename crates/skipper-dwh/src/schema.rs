@@ -9,7 +9,7 @@ use tokio_postgres::Client;
 use tracing::info;
 
 /// Version of the `rpt` views (SemVer). Raise it when a view changes.
-pub const RPT_VERSION: &str = "1.2.0";
+pub const RPT_VERSION: &str = "1.3.0";
 
 /// Ordered migrations. Never edit one that has shipped; add a new one.
 const MIGRATIONS: &[(i32, &str)] = &[
@@ -119,6 +119,7 @@ const MIGRATIONS: &[(i32, &str)] = &[
     ),
     (2, MIGRATION_2),
     (3, MIGRATION_3),
+    (4, crate::batches::MIGRATION),
 ];
 
 /// Phase 2: model context, equipment, alarms, time and shifts.
@@ -272,18 +273,20 @@ const VIEWS: &str = r#"
       JOIN dim_batch b USING (batch_key)
       JOIN dim_tag t USING (tag_key);
 
-    -- Per batch and tag, over all its steps: time-weighted, so steps count by duration.
+    -- One measurement per batch execution, including gaps between procedural elements.
     CREATE OR REPLACE VIEW rpt.batch_tag AS
     SELECT b.batch_id, b.work_id, b.unit, b.product, t.tag_name, t.attribute, t.eng_unit, t.kind,
-           sum(f.tw_sum) / nullif(sum(f.good_secs), 0) AS avg,
-           min(f.min) AS min, max(f.max) AS max,
-           CASE WHEN t.kind = 'flow' THEN sum(f.tw_sum) / 3600 END AS volume,
-           CASE WHEN t.kind = 'counter' THEN sum(f.increase) END AS increase
-      FROM fact_step_tag f
-      JOIN fact_step s USING (step_key)
+           f.avg, f.min, f.max,
+           CASE WHEN t.kind = 'flow' AND f.good_secs > 0 THEN f.tw_sum / 3600 END AS volume,
+           CASE WHEN t.kind = 'counter' AND f.good_secs > 0 THEN f.increase END AS increase,
+           b.batch_key, b.start_ts, b.end_ts, b.status,
+           f.first, f.last, f.good_pct, f.good_secs, f.samples,
+           CASE WHEN t.kind = 'digital' AND f.good_secs > 0 THEN f.tw_sum END AS on_seconds,
+           CASE WHEN t.kind = 'digital' AND f.good_secs > 0 THEN f.transitions END AS switchings,
+           b.stats_at
+      FROM fact_batch_tag f
       JOIN dim_batch b USING (batch_key)
-      JOIN dim_tag t USING (tag_key)
-     GROUP BY b.batch_id, b.work_id, b.unit, b.product, t.tag_name, t.attribute, t.eng_unit, t.kind;
+      JOIN dim_tag t USING (tag_key);
 
     CREATE OR REPLACE VIEW rpt.work_order AS
     SELECT work_id, min(product) AS product, count(*) AS batches,
@@ -389,6 +392,7 @@ pub async fn migrate(client: &mut Client) -> Result<(), tokio_postgres::Error> {
         .await?;
     }
     tx.batch_execute(VIEWS).await?;
+    tx.batch_execute(crate::batches::VIEWS).await?;
     tx.batch_execute(&format!(
         "COMMENT ON SCHEMA rpt IS 'Skipper report views, version {RPT_VERSION}'"
     ))
