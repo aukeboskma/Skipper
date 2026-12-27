@@ -16,6 +16,7 @@
 //! | `GET /api/eng/deployments`  | Latest deployments of a node                           |
 //! | `POST /api/eng/import/aveva`| AVEVA Galaxy dump -> Skipper objects, with report and version preview |
 //! | `POST /api/eng/import/csv`  | Bulk CSV (one instance per row) -> instances           |
+//! | `POST /api/eng/import/dexpi`| DEXPI 2.0 P&ID -> proposed instances, see `dexpi_import` |
 //!
 //! Imports never save by themselves: the screen adds their result to the pending
 //! changes, where the engineer reviews and saves them like any other edit.

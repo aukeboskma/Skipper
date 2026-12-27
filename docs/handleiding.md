@@ -709,7 +709,8 @@ Net als in een PLC weet een script of het voor het eerst draait. Dat kan op twee
 ## Objecten uit P&ID's (DEXPI 2.0)
 
 De DEXPI-export van de P&ID's (uit het AutoCAD-naar-DEXPI-project) levert de lijst
-apparatuur, instrumenten en kleppen. Skipper maakt daar een voorstel voor objecten van:
+apparatuur, instrumenten en kleppen. Skipper maakt daar een voorstel voor objecten van. Dat kan in de browser, met **DEXPI importeren**
+in `/ide` ([dexpi-web.md](dexpi-web.md)), of op de opdrachtregel:
 
 ```sh
 skipper import deploy/examples/dexpi-templates.json   # Proceslijn, Meting, Schakelaar, Klep

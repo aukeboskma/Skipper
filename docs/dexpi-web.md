@@ -1,43 +1,38 @@
-# DEXPI importeren in de webinterface
+# Import DEXPI in the browser
 
-Open **Engineering → Ontwikkelomgeving** (`/ide`) en kies **DEXPI importeren**.
-Dezelfde knop staat in de objecteditor (`/eng`). Hiervoor zijn engineer-rechten en
-een configuratiedatabase nodig.
+Proposes objects from a DEXPI 2.0 P&ID: equipment, instruments and valves. The command line
+does the same with `skipper dexpi`; see the [manual](handleiding.md) (Dutch).
 
-1. Kies een DEXPI 2.0 XML-bestand van maximaal 32 MB. Proteus XML/DEXPI 1.x wordt
-   niet ondersteund; de importer geeft daarvoor een foutmelding.
-2. Kies eventueel een bestaand mappingbestand (TOML of JSON, maximaal 256 KB).
-   Zonder bestand worden alleen suggesties voor bestaande templates gedaan.
-3. Klik **Inlezen / voorbeeld vernieuwen**. Kies per gevonden klasse de juiste
-   template, of **Overslaan**. Templates moeten al in Skipper bestaan.
-4. Vernieuw het voorbeeld na een wijziging. Controleer de nieuwe objecten,
-   bovenliggende objecten, ontbrekende templates en overgeslagen tags.
-5. Klik **Toevoegen aan editor**. Alle voorgestelde nieuwe objecten komen bij de
-   openstaande wijzigingen; de tabel toont bij grote bestanden de eerste 200.
-6. Vul device, PLC-adressen en templateparameters in de objecteditor aan.
-   Controleer en bewaar daarna via de normale engineeringprocedure. Uitrollen
-   blijft een afzonderlijke handeling.
+Open **Import DEXPI** in the development environment (`/ide`), or **Import** and then
+**DEXPI (P&ID)** in the object editor (`/eng`). You need the role *engineer* and a configuration
+database.
 
-De import bewaart het DEXPI-ID volgens de mapping. Bestaande objecten en objecten
-die al bij de openstaande wijzigingen staan worden bij het toevoegen overgeslagen.
-Dubbele namen worden gerapporteerd; de eerste gevonden definitie blijft behouden.
-Onbekende templates moeten eerst worden aangemaakt of uit de mapping verwijderd.
-Het sluitknopje annuleert het toevoegen. Een voorbeeld bekijken wijzigt de
-configuratiedatabase niet.
+1. Choose a DEXPI 2.0 XML file of at most 32 MB. Proteus XML (DEXPI 1.x) is refused.
+2. Optionally choose a mapping file (TOML or JSON, at most 256 KB), such as
+   `deploy/examples/dexpi-mapping.toml`. Without one, Skipper uses that example and leaves out
+   the templates that do not exist here.
+3. Click **Read / refresh preview** and choose a template for each class, or **Skip**. Refresh
+   the preview after a change.
+4. Check the objects, missing templates, double names and skipped classes. The table shows the
+   first 200 objects.
+5. A P&ID has no PLC addresses, and an object without them cannot be saved. So choose one:
+   - **Download CSV**, fill in `device` and the parameters with Excel, save it as CSV and load it
+     in `/eng` with **Import**. There is a column for every parameter of the templates. This is
+     the way for a whole plant.
+   - **Add to editor** and complete the objects there. This suits a few objects.
+6. Check the pending changes and save. Deploying is a separate step.
 
-Eventuele hiërarchieregels uit het mappingbestand blijven behouden. Zonder
-mappingbestand wordt de voorbeeldhiërarchie alleen voorgesteld als de benodigde
-templates bestaan. Controleer altijd of deze indeling bij je installatie past.
+Objects that exist, or that are already in the pending changes of this tab, are skipped, so you
+can import again when P&IDs are added. The CSV leaves out only what is already saved. The DEXPI id is kept as
+parameter `dexpi_id`.
 
-Dit importeert procesobjecten. Het tekent geen SCADA-procesbeelden en importeert
-geen leidingtopologie of PLC-adressen.
+If the templates for areas and lines are missing, the objects are proposed without a place in the
+plant; the screen names those templates.
+
+The import does not draw process displays and does not read pipes or PLC addresses.
 
 ## API
 
-`POST /api/eng/import/dexpi` accepteert `xml` en optioneel `mapping` (JSON-object)
-of `mapping_text` (TOML/JSON-tekst), nooit beide. Het antwoord bevat de gevonden
-klassen, beschikbare templates, mapping, objectvoorstellen en waarschuwingen.
-Alleen een engineer met configuratiedatabase kan deze route gebruiken.
-XML-verwerking draait buiten de async runtime en maximaal één parser tegelijk.
-De normale engineeringroutes verzorgen validatie, rechten, checkout, audit,
-opslag en de afzonderlijke uitrol; deze route schrijft niets.
+`POST /api/eng/import/dexpi` takes `xml` and optionally `mapping` (JSON object) or `mapping_text`
+(TOML or JSON text), not both. It returns the classes, templates, mapping, proposed objects, CSV
+and warnings, and stores nothing. One file is read at a time.

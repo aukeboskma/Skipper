@@ -1,6 +1,6 @@
 //! Read-only DEXPI preview. Objects are completed and saved through the normal editor.
 use crate::eng::{engineer, fail, St};
-use axum::extract::{DefaultBodyLimit, State};
+use axum::extract::{DefaultBodyLimit, FromRequest, State};
 use axum::http::{header, HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
@@ -9,6 +9,8 @@ use serde::Deserialize;
 use serde_json::{json, Value};
 use skipper_dexpi::{Inventory, Mapping};
 use skipper_model::deploy::Model;
+use skipper_model::resolve::Resolver;
+use skipper_model::Instance;
 use std::collections::{BTreeMap, HashMap, HashSet};
 
 const MAX_XML: usize = 32 * 1024 * 1024;
@@ -45,10 +47,15 @@ fn error(status: StatusCode, message: impl ToString) -> Response {
     (status, Json(json!({"errors": [message.to_string()]}))).into_response()
 }
 
-async fn preview(State(st): State<St>, headers: HeaderMap, Json(req): Json<Request>) -> Response {
-    let (_, store) = match engineer(&st, &headers) {
+async fn preview(State(st): State<St>, http: axum::extract::Request) -> Response {
+    // Before the body: a file of 32 MB is only read for an engineer.
+    let (_, store) = match engineer(&st, http.headers()) {
         Ok(x) => x,
         Err(r) => return r,
+    };
+    let Json(req) = match Json::<Request>::from_request(http, &()).await {
+        Ok(x) => x,
+        Err(e) => return error(e.status(), e.body_text()),
     };
     if req.xml.len() > MAX_XML
         || req
@@ -93,6 +100,8 @@ fn propose(req: Request, model: &Model) -> Result<Value, String> {
         .iter()
         .map(|t| (t.name.clone(), t.level))
         .collect();
+    // Templates of the standard hierarchy that do not exist here, so that it is left out.
+    let mut no_hierarchy = Vec::new();
     let mapping: Mapping = match (req.mapping, req.mapping_text) {
         (Some(m), _) => m,
         (_, Some(text)) if text.trim_start().starts_with('{') => {
@@ -107,12 +116,14 @@ fn propose(req: Request, model: &Model) -> Result<Value, String> {
             for group in [&mut m.equipment, &mut m.instruments, &mut m.components] {
                 group.retain(|_, name| levels.contains_key(name));
             }
-            if m.hierarchy.as_ref().is_some_and(|h| {
-                !levels.contains_key(&h.area_template)
-                    || h.cell_template
-                        .as_ref()
-                        .is_some_and(|t| !levels.contains_key(t))
-            }) {
+            if let Some(h) = &m.hierarchy {
+                no_hierarchy = std::iter::once(&h.area_template)
+                    .chain(&h.cell_template)
+                    .filter(|t| !levels.contains_key(*t))
+                    .cloned()
+                    .collect();
+            }
+            if !no_hierarchy.is_empty() {
                 m.hierarchy = None;
             }
             m
@@ -176,8 +187,39 @@ fn propose(req: Request, model: &Model) -> Result<Value, String> {
     Ok(
         json!({"name": inventory.name, "version": inventory.version, "groups": groups,
         "untagged": inventory.untagged_equipment + inventory.untagged_instruments + inventory.untagged_components,
-        "mapping": mapping, "templates": templates, "plan": plan, "existing": existing}),
+        "mapping": mapping, "templates": templates, "no_hierarchy": no_hierarchy, "csv": to_csv(&plan.instances, model),
+        "plan": plan, "existing": existing}),
     )
+}
+
+/// The proposal for Excel, with an empty column for every parameter its templates ask for.
+/// The bulk import reads the completed file.
+fn to_csv(instances: &[Instance], model: &Model) -> String {
+    let mut params: HashMap<&str, Vec<String>> = HashMap::new();
+    if let Ok(resolver) = Resolver::new(&model.templates, &[]) {
+        for i in instances {
+            params.entry(&i.template).or_insert_with(|| {
+                // An unknown template is already reported in the plan.
+                resolver
+                    .effective(&i.template)
+                    .map(|(_, p)| p)
+                    .unwrap_or_default()
+            });
+        }
+    }
+    let rows: Vec<Instance> = instances
+        .iter()
+        .map(|i| {
+            let mut row = i.clone();
+            // The CSV has no quoting; a description comes from the drawing as it is.
+            row.description = row.description.replace([';', '\r', '\n'], " ");
+            for p in params.get(i.template.as_str()).into_iter().flatten() {
+                row.parameters.entry(p.clone()).or_default();
+            }
+            row
+        })
+        .collect();
+    skipper_model::bulk::to_csv(&rows)
 }
 
 #[cfg(test)]
@@ -238,6 +280,37 @@ mod tests {
     }
 
     #[test]
+    fn csv_has_a_column_for_every_parameter_and_can_be_read_back() {
+        let m: Model = serde_json::from_value(json!({"templates": [
+            {"name": "Base", "level": "unit", "parameters": ["db"]},
+            {"name": "Tank", "level": "unit", "parent": "Base", "parameters": ["base"]}
+        ], "instances": []}))
+        .expect("model");
+        let r = propose(request("[equipment]\nTank='Tank'"), &m).expect("preview");
+        let csv = r["csv"].as_str().expect("csv");
+        assert_eq!(
+            csv.lines().next(),
+            Some("name;template;parent;device;description;base;db;dexpi_id")
+        );
+        let back = skipper_model::bulk::from_csv(csv).expect("read back");
+        assert_eq!(json!(back), r["plan"]["instances"]);
+
+        let mut odd = back;
+        odd[0].description = "Buffer; cold\nside".into();
+        let back = skipper_model::bulk::from_csv(&to_csv(&odd, &m)).expect("read back");
+        assert_eq!(back[0].description, "Buffer  cold side");
+    }
+
+    #[test]
+    fn standard_mapping_says_which_hierarchy_templates_are_missing() {
+        let mut req = request("");
+        req.mapping_text = None;
+        let r = propose(req, &model()).expect("preview");
+        assert_eq!(r["no_hierarchy"], json!(["Area", "Proceslijn"]));
+        assert_eq!(r["mapping"]["hierarchy"], Value::Null);
+    }
+
+    #[test]
     fn missing_templates_and_json_mapping_are_reported() {
         let r = propose(request(r#"{"equipment":{"Tank":"Missing"}}"#), &model()).expect("preview");
         assert_eq!(r["plan"]["unknown_templates"], json!(["Missing"]));
@@ -247,10 +320,11 @@ mod tests {
     #[tokio::test]
     async fn preview_requires_engineer() {
         let st = state("unused".into());
+        // Not JSON: the role is checked before the body is read.
         let mut req = HttpRequest::builder()
             .method("POST")
             .uri("/api/eng/import/dexpi")
-            .body(Body::from(r#"{"xml":"<Model/>"}"#))
+            .body(Body::from("no json"))
             .expect("request");
         *req.headers_mut() = headers("viewer");
         req.headers_mut().insert(

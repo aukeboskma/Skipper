@@ -12,9 +12,10 @@
   const fileLabel = el('label', { htmlFor: file.id }), mapLabel = el('label', { htmlFor: mapFile.id });
   const maps = el('div', { className: 'dexpi-scroll' }), report = el('div', { className: 'dexpi-scroll', 'aria-live': 'polite' });
   const preview = el('button', { type: 'button', className: 'btn sec' });
+  const csv = el('button', { type: 'button', className: 'btn sec', disabled: true });
   const add = el('button', { type: 'button', className: 'btn', disabled: true });
   const close = el('button', { type: 'button', className: 'btn sec' });
-  dlg.append(title, tip, fileLabel, file, mapLabel, mapFile, maps, report, err, el('div', { className: 'dexpi-actions' }, close, preview, add));
+  dlg.append(title, tip, fileLabel, file, mapLabel, mapFile, maps, report, err, el('div', { className: 'dexpi-actions' }, close, preview, csv, add));
   document.body.append(dlg);
   document.head.append(el('style', { textContent: `
     .dexpi-dialog { width:min(1000px,94vw); max-height:90svh; overflow:auto; }
@@ -24,19 +25,22 @@
     .dexpi-scroll table { width:100%; }
     .dexpi-scroll td, .dexpi-scroll th { padding:6px; text-align:left; }
     .dexpi-scroll select { max-width:100%; }
-    .dexpi-actions { display:flex; flex-wrap:wrap; gap:8px; justify-content:flex-end; margin-top:16px; }
+    .dexpi-actions { display:flex; flex-wrap:wrap; gap:8px; justify-content:flex-end; margin-top:16px;
+      position:sticky; bottom:-1em; margin-bottom:-1em; padding:10px 0 1em; background:var(--panel); border-top:1px solid var(--line); }
     .dexpi-dialog .err { white-space:pre-wrap; }
   ` }));
-  function invalidate() { result = null; add.disabled = true; report.replaceChildren(); err.textContent = ''; }
+  function invalidate() { result = null; add.disabled = csv.disabled = true; report.replaceChildren(); err.textContent = ''; }
   file.onchange = () => { xml = ''; mapping = null; maps.replaceChildren(); invalidate(); };
   mapFile.onchange = () => { mapping = null; maps.replaceChildren(); invalidate(); };
   function lock(value) {
     busy = value;
     for (const n of [file, mapFile, preview, close, ...maps.querySelectorAll('select')]) n.disabled = value;
-    add.disabled = value || !result?.plan.instances.length || !!result.plan.unknown_templates.length;
+    csv.disabled = add.disabled = value || !result?.plan.instances.length || !!result.plan.unknown_templates.length;
   }
   dlg.addEventListener('cancel', ev => { if (busy) ev.preventDefault(); });
   close.onclick = () => dlg.close();
+  // Importing a second time gives thousands of names here.
+  const some = names => names.length > 20 ? names.slice(0, 20).join(', ') + ' ' + t('more', { count: names.length - 20 }) : names.join(', ');
   function draw(r) {
     maps.replaceChildren();
     const body = el('tbody');
@@ -51,8 +55,9 @@
     }
     maps.append(el('p', { textContent: t('mapping_tip') }), el('table', {}, body));
     report.replaceChildren(el('p', { textContent: t('summary', { name: r.name, count: r.plan.instances.length, existing: r.existing.length, untagged: r.untagged }) }));
+    if (r.no_hierarchy.length) report.append(el('p', { textContent: t('no_hierarchy', { names: r.no_hierarchy.join(', ') }) }));
     for (const [key, values] of [['existing', r.existing], ['duplicates', r.plan.duplicates], ['unknown', r.plan.unknown_templates], ['unmapped', Object.entries(r.plan.unmapped).map(([k, n]) => `${k}: ${n}`)]]) {
-      if (values.length) report.append(el('p', { textContent: t(key) + ': ' + values.join(', ') }));
+      if (values.length) report.append(el('p', { textContent: t(key) + ': ' + some(values) }));
     }
     const rows = el('tbody');
     for (const i of r.plan.instances.slice(0, 200)) rows.append(el('tr', {}, ...[i.name, i.template, i.parent || ''].map(textContent => el('td', { textContent }))));
@@ -77,6 +82,12 @@
     } catch (e) { err.textContent = e.message; }
     finally { lock(false); }
   };
+  // Thousands of addresses are filled in faster in Excel; the import in /eng reads the file.
+  csv.onclick = () => {
+    // With a BOM, or Excel shows accents wrongly.
+    const a = el('a', { href: URL.createObjectURL(new Blob(['\ufeff', result.csv], { type: 'text/csv' })), download: 'dexpi.csv' });
+    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
   add.onclick = async () => {
     if (!result || busy) return;
     lock(true); err.textContent = '';
@@ -98,6 +109,8 @@
     title.textContent = t('title'); tip.textContent = t('tip');
     fileLabel.textContent = t('file'); mapLabel.textContent = t('map');
     close.textContent = T('common.cancel'); preview.textContent = t('preview'); add.textContent = t('add');
+    csv.textContent = t('csv'); csv.title = t('csv_tip');
+    document.getElementById('import-dlg').close();
     dlg.showModal(); file.focus();
   }
   document.getElementById('dexpi-import').onclick = open;

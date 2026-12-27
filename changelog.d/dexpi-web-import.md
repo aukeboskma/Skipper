@@ -1,4 +1,4 @@
 ### Toegevoegd
-- DEXPI-importknop in de ontwikkelomgeving en objecteditor: XML kiezen, templates
-  koppelen, objectvoorstellen en waarschuwingen bekijken en nieuwe objecten
-  klaarzetten om PLC-adressen aan te vullen. Opslaan en uitrollen blijven apart.
+- DEXPI importeren in de browser (`/ide`): XML kiezen, per klasse een template kiezen en de
+  voorgestelde objecten bekijken. Daarna toevoegen aan de openstaande wijzigingen, of als CSV
+  downloaden om de PLC-adressen in Excel in te vullen. Opslaan en deployen blijven apart.
