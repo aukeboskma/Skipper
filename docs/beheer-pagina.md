@@ -34,7 +34,6 @@ Log in met de naam en het wachtwoord waarmee je ook op de beheer-VM zelf inlogt.
 | **Herstarten** van de beheer-VM zelf | `skipper-fleet restart --self` | Nee. De pagina is even weg |
 | **Omschakelen** | `skipper-fleet switch` | Ja, even |
 | **Terminal** bij een VM, of bij de beheer-VM zelf | `skipper-fleet ssh <naam>` | Alleen van wat je er typt |
-| **Omgevingen** | Opent de [omgevingen](omgevingen.md) van Skipper | Nee |
 | **Back-up**, **Toepassen**, **Demofabriek** | `skipper-fleet backup`, `apply`, `demo` | Zie [beheer-vm.md](beheer-vm.md) |
 
 - Je ziet eerst wat er in de nieuwe versie verandert. Geïnstalleerd wordt precies die versie, ook als
@@ -107,6 +106,14 @@ Is er geen verbinding, dan staat dat op de pagina en werkt de rest gewoon.
 
 Heb je een VM met de rol `git`, dan staat hier de link ernaartoe, wanneer hij voor het laatst in de back-up kwam
 en, onder **Eerste keer inloggen**, het beginwachtwoord. Zie [git-server.md](git-server.md).
+
+## Omgevingen
+
+Onder **Omgevingen** staat welke VM bij welke [omgeving](omgevingen.md) hoort: waar je hem opent, waar hij
+draait en op welke VM's zijn databases staan. Een extra omgeving draait helemaal op de ontwikkelserver, of
+zonder ontwikkelserver op de schermserver. De andere schermservers en de PLC-servers horen bij de eerste
+omgeving. **Omgeving maken of wijzigen** opent het scherm van Skipper waar dat kan. `skipper-fleet list`
+toont hetzelfde zodra er een extra omgeving is.
 
 ## Terminal
 

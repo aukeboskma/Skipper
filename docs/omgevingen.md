@@ -46,7 +46,7 @@ Met [skipper-fleet](beheer-vm.md) beheer je extra omgevingen op de [schermserver
 [ontwikkelserver](ontwikkelserver.md), dan draaien ze daar; lees dan hieronder *ontwikkelserver* voor
 *schermserver*.
 
-- Geef de commando's die het scherm toont op `conf-1` **en** op `hist-1`.
+- De [beheerpagina](beheer-pagina.md#omgevingen) toont welke VM bij welke omgeving hoort.
 - Een extra omgeving draait als extra proces op de schermserver zelf. Je kunt er daarom alleen een
   **simulatie** maken. Een schermserver heeft geen reserve en hoort geen PLC's te lezen. Voor een test
   met echte PLC's gebruik je een aparte Skipper.

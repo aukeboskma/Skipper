@@ -23,12 +23,14 @@ Everything in the files below /etc/skipper is written from the settings: change 
 management VM, not here.
 """
 
+import contextlib
 import grp
 import importlib.util
 import json
 import os
 import re
 import shutil
+import socket
 import ssl
 import subprocess
 import sys
@@ -647,6 +649,8 @@ def status():
             out["connections"] = connections()
         if s.get("cluster"):
             out.update(pair().status(s))
+        if s["role"] in ("hmi", "ide"):
+            out["environments"] = environments_told()
         if s["role"] == "git":
             out["git_copy"] = git().copy_problem()
         if votes_here(s):
@@ -747,6 +751,24 @@ ENVIRONMENTS = Path("/var/lib/skipper/environments")
 
 def environments():
     return {p.parent.name: json.loads(p.read_text()) for p in sorted(ENVIRONMENTS.glob("[a-z]*/environment.json"))}
+
+
+def environments_told():
+    """For the management page: what they are called and whether they answer."""
+
+    def answers(port):
+        with contextlib.suppress(OSError), socket.create_connection(("127.0.0.1", port), 1):
+            return True
+        return False
+
+    try:
+        file = ENVIRONMENTS / "main.json"
+        main = json.loads(file.read_text()) if file.exists() else {}
+        extra = [{"id": k, "name": m["name"], "kind": m["kind"], "port": m["port"], "enabled": m["enabled"], "runs": answers(m["port"])}
+                 for k, m in environments().items()]  # fmt: skip
+        return {"main": {"name": main.get("name"), "kind": main.get("kind")}, "extra": extra}
+    except (OSError, ValueError, KeyError):
+        return None
 
 
 def environments_out():

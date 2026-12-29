@@ -927,7 +927,7 @@ def serve_worker():
 
 
 FILES = {"/": ("manage.html", "text/html"), "/manage.js": ("manage.js", "text/javascript"), "/texts.js": ("texts.js", "text/javascript"),
-         "/hosts.js": ("hosts.js", "text/javascript"), "/mirror.js": ("mirror.js", "text/javascript"), "/git.js": ("git.js", "text/javascript"),
+         "/hosts.js": ("hosts.js", "text/javascript"), "/mirror.js": ("mirror.js", "text/javascript"), "/environments.js": ("environments.js", "text/javascript"), "/git.js": ("git.js", "text/javascript"),
          "/terminal": ("terminal.html", "text/html"), "/terminal.js": ("terminal.js", "text/javascript"),
          "/xterm.js": ("xterm.js", "text/javascript"), "/xterm-fit.js": ("xterm-fit.js", "text/javascript"), "/xterm.css": ("xterm.css", "text/css"),
          "/manage.css": ("manage.css", "text/css"), "/logo.svg": ("logo.svg", "image/svg+xml")}  # fmt: skip

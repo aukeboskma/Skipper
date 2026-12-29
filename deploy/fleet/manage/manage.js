@@ -106,7 +106,7 @@ async function readLog() {
 function render() {
   $('#login').hidden = true; $('#main').hidden = false; $('#logout').hidden = false;
   $('#who').textContent = state.user;
-  renderUpdate(); renderJob(); renderVms(); HOSTS.render(); MIRROR.render(); GIT.render(); renderCare(); renderHistory();
+  renderUpdate(); renderJob(); renderVms(); renderEnvironments(); HOSTS.render(); MIRROR.render(); GIT.render(); renderCare(); renderHistory();
 }
 const go = (label, action, o = {}) => el('button', { class: o.cls, disabled: running(), 'data-commit': o.commit, on: () => ask(action, o) }, label);
 
@@ -192,8 +192,6 @@ function renderVms() {
   if (v.error !== undefined) return fill(box, el('p', { class: 'bad' }, t('vms.failed') + ' ' + v.error));
   if (!v.vms.length) return fill(box, el('p', {}, t('vms.none')));
   const waiting = v.vms.filter(x => x.reboot && !x.single_database).map(x => x.name);
-  // Extra environments run on the engineering server, or else on a screen server.
-  const engineering = (v.vms.find(x => x.role === 'ide') || v.vms.find(x => x.role === 'hmi'))?.name;
   const shell = name => el('a', { class: 'button', href: '/terminal' + (name ? '?vm=' + encodeURIComponent(name) : ''), target: '_blank', rel: 'noopener' }, t('vms.terminal'));
   const row = x => el('tr', {},
     el('td', { class: 'nw' }, ['plc', 'hmi', 'ide'].includes(x.role) && x.state !== 'problem'
@@ -205,7 +203,6 @@ function renderVms() {
         t('vms.connections', { used: x.connections[0], max: x.connections[1], free: Math.max(0, x.connections[1] - x.connections[0]) }))),
     el('td', { class: 'nw' }, x.version || '', x.version && v.newest && x.version !== v.newest && el('span', { class: 'warn' }, ` (${t('vms.old')})`)),
     el('td', { class: 'act' },
-      x.state !== 'problem' && x.name === engineering && el('a', { class: 'button', href: `https://${x.address}:8443/environments`, target: '_blank', rel: 'noopener' }, t('vms.environments')),
       state.terminal && shell(x.name),
       x.reboot && go(t('vms.restart'), 'restart', { names: [x.name], database: x.single_database, cls: 'sec small' }),
       x.state === 'active' && go(t('vms.switch'), 'switch', { names: [x.pair], cls: 'sec small' }),

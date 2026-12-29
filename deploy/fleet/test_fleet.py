@@ -684,6 +684,33 @@ class Create(unittest.TestCase):
             node.make_databases({"db_password": "pw"}, ["skipper_config"], False)
         self.assertIn("ALTER ROLE skipper LOGIN CREATEDB PASSWORD 'pw'", said)
 
+    def test_which_vm_belongs_to_which_environment(self):
+        import skipper_environments as environments
+
+        roles = {**VMS, "hmi-1": "hmi", "ide-1": "ide", "witness-1": "witness"}
+        extra = {"name": "Proef", "kind": "simulation", "port": 8444, "enabled": True}
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(node, "ENVIRONMENTS", Path(d)):
+            self.assertEqual(node.environments_told(), {"main": {"name": None, "kind": None}, "extra": []})
+            Path(d, "main.json").write_text('{"name": "Fabriek", "kind": "production"}')
+            Path(d, "proef").mkdir()
+            Path(d, "proef/environment.json").write_text(json.dumps(extra))
+            with mock.patch.object(node.socket, "create_connection", side_effect=OSError):
+                told = node.environments_told()
+            self.assertEqual(told["extra"], [{"id": "proef", "runs": False, **extra}])
+            Path(d, "proef/environment.json").write_text("{")
+            self.assertIsNone(node.environments_told())
+        f = {"vms": {n: {"role": r, "address": n} for n, r in roles.items()}}
+        with mock.patch.object(fleet, "status", lambda vm: {"role": vm["role"], "down": [], "holder": "plc-1a", "environments": {"ide-1": told}.get(vm["address"])}):
+            seen = fleet.overview(f, None)
+        self.assertNotIn("environments", seen["vms"][0])
+        main, proef = seen["environments"]["list"]
+        self.assertEqual((main["name"], main["kind"], main["databases"]), ("Fabriek", "production", ["conf-1", "hist-1"]))
+        self.assertEqual({s["vm"] for s in main["screens"]}, {"hmi-1", "ide-1"})
+        self.assertEqual(set(main["runs"]), {"plc-1a", "plc-1b", "dwh-1"})
+        self.assertEqual((proef["runs"], proef["state"], proef["screens"]), (["ide-1"], "problem", [{"vm": "ide-1", "url": "https://ide-1:8444/"}]))
+        self.assertEqual((seen["environments"]["shared"], seen["environments"]["unknown"]), (["witness-1"], ["hmi-1"]))
+        self.assertIn("Proef: ide-1  https://ide-1:8444/ (antwoordt niet)", environments.text(seen["environments"]))
+
     def test_ssh_only_to_a_vm_in_the_list(self):
         f = {"vms": {"conf-1": {"role": "conf", "address": "192.0.2.50"}}}
         with mock.patch.object(fleet, "load", return_value=f), mock.patch.object(fleet.subprocess, "run") as run:

@@ -436,7 +436,7 @@ class Texts(unittest.TestCase):
         text = (Path(__file__).parent / "manage/texts.js").read_text()
         nl, en = (set(re.findall(r"'([a-z_.A-Z-]+)': '", part)) for part in text.split("\n  en: {"))
         self.assertEqual(nl, en)
-        page = (Path(__file__).parent / "manage/manage.js").read_text() + (Path(__file__).parent / "manage/hosts.js").read_text() + (Path(__file__).parent / "manage/mirror.js").read_text() + (Path(__file__).parent / "manage/manage.html").read_text() + "".join((Path(__file__).parent / f"manage/terminal.{x}").read_text() for x in ("js", "html"))
+        page = (Path(__file__).parent / "manage/manage.js").read_text() + (Path(__file__).parent / "manage/hosts.js").read_text() + (Path(__file__).parent / "manage/mirror.js").read_text() + (Path(__file__).parent / "manage/manage.html").read_text() + "".join((Path(__file__).parent / f"manage/terminal.{x}").read_text() for x in ("js", "html")) + (Path(__file__).parent / "manage/environments.js").read_text()
         used = set(re.findall(r"(?<![\w.])t\('([\w.-]+)'[,)]", page)) | set(re.findall(r'data-t="([^"]+)"', page))
         self.assertEqual(used - nl, set())
         for a in manage.ACTIONS:
