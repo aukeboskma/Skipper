@@ -23,7 +23,9 @@ pub enum DexpiError {
 pub struct Item {
     /// DEXPI object id, kept for traceability.
     pub id: String,
-    /// DEXPI class without package, e.g. `Tank`, `CentrifugalPump`, `OperatedValve`.
+    /// DEXPI class without package, e.g. `Tank`, `CentrifugalPump`, `OperatedValve`. An
+    /// `OperatedValve` with 3 or 4 ports is a `ThreePortValve` or `FourPortValve`, DEXPI's
+    /// own words for it, so that a mixproof valve can get another template.
     pub class: String,
     pub tag: String,
     pub description: String,
@@ -234,9 +236,15 @@ impl Inventory {
                         inv.untagged_components += 1;
                         continue;
                     }
+                    let mut class = class_name(c.attribute("type").unwrap_or_default()).to_string();
+                    if class == "OperatedValve" {
+                        class = data_enum(c, "NumberOfPorts")
+                            .filter(|p| p == "ThreePortValve" || p == "FourPortValve")
+                            .unwrap_or(class);
+                    }
                     inv.components.push(Item {
                         id: c.attribute("id").unwrap_or_default().to_string(),
-                        class: class_name(c.attribute("type").unwrap_or_default()).to_string(),
+                        class,
                         tag,
                         description: String::new(),
                     });

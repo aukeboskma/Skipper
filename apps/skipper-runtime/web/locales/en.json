@@ -808,7 +808,7 @@
     "csv_tip": "Fill in the PLC and the addresses in Excel, then load the file with Import.",
     "skip": "Skip",
     "missing": "template missing",
-    "mapping_tip": "Check the template for each class. After changing a selection, refresh the preview. Optional hierarchy rules from a mapping file are preserved.",
+    "mapping_tip": "Check the template for each class; valves are listed per class and tag letters. After changing a selection, refresh the preview. Optional hierarchy rules from a mapping file are preserved.",
     "summary": "{name}: {count} new objects, {existing} already present, {untagged} without a usable tag.",
     "more": "and {count} more",
     "no_hierarchy": "Objects are not placed in areas and lines, because these templates do not exist: {names}.",

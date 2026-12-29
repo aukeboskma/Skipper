@@ -805,7 +805,7 @@
     "csv_tip": "Vul de PLC en de adressen in met Excel en laad het bestand daarna met Import.",
     "skip": "Overslaan",
     "missing": "template ontbreekt",
-    "mapping_tip": "Controleer de template per klasse. Vernieuw het voorbeeld na een wijziging. Eventuele hiërarchieregels uit het mappingbestand blijven behouden.",
+    "mapping_tip": "Controleer de template per klasse; kleppen staan per klasse en tagletters. Vernieuw het voorbeeld na een wijziging. Eventuele hiërarchieregels uit het mappingbestand blijven behouden.",
     "summary": "{name}: {count} nieuwe objecten, {existing} al aanwezig, {untagged} zonder bruikbare tag.",
     "more": "en nog {count}",
     "no_hierarchy": "Objecten komen niet in gebieden en lijnen, omdat deze templates ontbreken: {names}.",

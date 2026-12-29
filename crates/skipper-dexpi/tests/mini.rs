@@ -128,3 +128,52 @@ fn dashes_can_be_kept() {
     let lt = plan.instances.iter().find(|i| i.name == "LT-110130");
     assert_eq!(lt.and_then(|i| i.parent.as_deref()), Some("TA-110129"));
 }
+
+#[test]
+fn valves_are_mapped_on_class_and_tag_letters() {
+    let valve = |id: &str, class: &str, ports: &str, tag: &str| {
+        let ports = match ports {
+            "" => String::new(),
+            p => format!(
+                r#"<Data property="NumberOfPorts"><DataReference data="Plant/Enumerations.NumberOfPortsClassification.{p}"/></Data>"#
+            ),
+        };
+        format!(
+            r#"<Object type="Plant/Piping.{class}" id="{id}">{ports}<Data property="PipingComponentName"><String>{tag}</String></Data></Object>"#
+        )
+    };
+    let xml = format!(
+        r#"<Model name="v"><Object type="Plant/PlantModel"><Components property="PipingNetworkSystems"><Object type="Plant/Piping.PipingNetworkSystem">{}</Object></Components></Object></Model>"#,
+        [
+            valve("a", "OperatedValve", "FourPortValve", "PV-110101"),
+            valve("b", "ButterflyValve", "TwoPortValve", "PV-110102"),
+            valve("c", "OperatedValve", "", "HV-110103"),
+            valve("d", "OperatedValve", "TwoPortValve", "CV110104"),
+        ]
+        .concat()
+    );
+    let inv = Inventory::parse(&xml).unwrap_or_else(|e| panic!("{e}"));
+    let templates = |components: &str| {
+        let text = format!("[components]\n{components}");
+        let mut map: Mapping = toml::from_str(&text).unwrap_or_else(|e| panic!("{e}"));
+        let list = |m: &Mapping| -> Vec<(String, String)> {
+            let plan = m.plan(&inv, &levels(), None);
+            let plan = plan.unwrap_or_else(|e| panic!("{e}"));
+            let pairs = plan.instances.into_iter().map(|i| (i.name, i.template));
+            pairs.collect()
+        };
+        let short = list(&map);
+        map.expand_components(&inv);
+        assert_eq!(short, list(&map), "expanding changes nothing");
+        short
+    };
+    let pair = |n: &str, t: &str| (n.to_string(), t.to_string());
+
+    let r = templates("PV = 'Klep'\n'FourPortValve PV' = 'Mixproof'");
+    let expected = [pair("PV110101", "Mixproof"), pair("PV110102", "Klep")];
+    assert_eq!(r, expected);
+    // A mapping from before the tag letters: four ports is still an operated valve.
+    let r = templates("OperatedValve = 'Klep'\nHV = ''");
+    let expected = [pair("PV110101", "Klep"), pair("CV110104", "Klep")];
+    assert_eq!(r, expected);
+}

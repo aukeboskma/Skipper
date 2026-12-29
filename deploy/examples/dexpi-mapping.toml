@@ -40,6 +40,11 @@ LSLL = "Schakelaar"
 LS = "Schakelaar"
 FS = "Schakelaar"
 
-# DEXPI-leidingklasse -> template
+# Kleppen -> template, op tagletters: PV en YV zijn automatisch, CV regelt. HV is een
+# handafsluiter en wordt geen object. Preciezer kan met de DEXPI-klasse ervoor, zoals
+# "FourPortValve PV" (mixproof-klep) of "ButterflyValve PV"; dat gaat voor. Alleen een
+# klasse, zoals OperatedValve, mag ook.
 [components]
-OperatedValve = "Klep"
+PV = "Klep"
+YV = "Klep"
+CV = "Klep"
