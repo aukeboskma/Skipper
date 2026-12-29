@@ -305,6 +305,81 @@ fn control_module_bits_and_script_areas() {
     assert_eq!(inst(&c, "PV100102").device.as_deref(), Some("PLC1"));
 }
 
+/// An object whose addresses are set by a script at start-up: only the address strings
+/// are in the dump. The place of each attribute is learned from the other objects.
+#[test]
+fn addresses_computed_from_address_strings() {
+    let f = control_module_file();
+    let words: Vec<u16> = f[2..]
+        .chunks(2)
+        .map(|b| u16::from_le_bytes([b[0], b[1]]))
+        .collect();
+    let mut text = String::from_utf16(&words).unwrap_or_default().replace("\r\n", "\n");
+    text.push_str(&format!(
+        "PV100103,Hall1,Default,,,,PLC1.Slow,,0,,{EMPTY_DEFS},\
+         \"PLC1.Slow.DB11,DINT24\",\"PLC1.Slow.DB13,DINT92\",\"PLC1.Slow.DB12,DINT48\",\
+         0,---,---,0,---,false,me.Status.03,\"0,0\",0,---,0,---,0,---,me.MaxEU,\"0,0\",0,---,\
+         \"false,false\",false,250,Discrete,true\n"
+    ));
+    let f = utf16(&text);
+    let dump = parse_many(&[&f]).unwrap_or_else(|e| panic!("{e}"));
+    let c = convert(&dump, &Options::default());
+    let t = tpl(&c, "CM_Valve");
+    let io = |n: &str| {
+        t.attributes
+            .iter()
+            .find(|a| a.name == n)
+            .and_then(|a| a.io.clone())
+            .unwrap_or_default()
+    };
+    // The same pattern as for the objects with their own addresses.
+    assert!(io("Active").contains("DBX{"), "{}", io("Active"));
+    let i = inst(&c, "PV100103");
+    let mut bases: Vec<&str> = i
+        .parameters
+        .iter()
+        .filter(|(k, _)| k.starts_with("base"))
+        .map(|(_, v)| v.as_str())
+        .collect();
+    bases.sort();
+    assert_eq!(bases, ["24", "48", "92"], "{:?}", i.parameters);
+    assert!(
+        i.overrides.values().all(|o| o.io.is_none()),
+        "{:?}",
+        i.overrides
+    );
+
+    let tr = c
+        .report
+        .templates
+        .iter()
+        .find(|x| x.skipper == "CM_Valve")
+        .expect("report");
+    let status = tr
+        .computed_addresses
+        .iter()
+        .find(|x| x.attribute == "Status")
+        .expect("Status computed");
+    assert_eq!((status.area.as_str(), status.offset), ("IOAdr_Status", 0));
+    assert_eq!(status.objects, 1);
+    assert_eq!(status.agreeing, 2);
+    let max = tr
+        .computed_addresses
+        .iter()
+        .find(|x| x.attribute == "MaxEU")
+        .expect("MaxEU computed");
+    assert_eq!((max.area.as_str(), max.offset), ("IOAdr_Parameter", 8));
+    assert!(tr
+        .computed_addresses
+        .iter()
+        .any(|x| x.attribute == "Active" && x.area == "bit of Status"));
+    assert!(
+        tr.notes.iter().any(|n| n.contains("computed")),
+        "{:?}",
+        tr.notes
+    );
+}
+
 #[test]
 fn several_di_objects_for_one_plc() {
     let di = |name: &str| DiObject {

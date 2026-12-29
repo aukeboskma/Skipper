@@ -142,6 +142,16 @@ commands and parameters through address strings such as `IOAdr_Control` and
 byte on becomes writable (read/write); areas named `...Status` stay read-only. The report
 lists these attributes per area, so they can be checked.
 
+**Addresses set by a script.** Some libraries fill in the addresses only when the object
+starts: the dump then has the address strings (`IOAdr_Status = PLC1.Slow.DB402,DINT1400`)
+but every `InputSource` is empty. Each attribute sits at the same place in such an area for
+all objects of a template, so the import learns the place from objects that do have their
+addresses (`Status` = `IOAdr_Status` + 0, `MaxEU` = `IOAdr_Parameter` + 8) and computes the
+others from their address strings; bits such as `me.Status.03` follow. When no object of a
+template in the dump has addresses, import one exported object that has them together with
+the dump. The report lists every computed address with the objects it was learned from
+(*computed_addresses*, and a note per template), so they can be checked.
+
 Item syntax understood: SIDirect / DASSIDirect / DAS S7 (`DB10,X4.3`, `DB10,X4.03`, `DB10,B4`, `DB10,INT4`,
 `DB10,DINT4`, `DB10,REAL4`, `DB10,STRING4.20`, `DB10,W4`, `DB10,DW4`, `MX10.3`, `MW20`,
 `MREAL20`, `I0.0`/`E0.0`, `QB4`/`AB4`, `PIW256`), OPC item ids with a connection prefix

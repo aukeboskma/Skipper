@@ -163,6 +163,26 @@ pub struct TemplateReport {
     pub references: usize,
     /// Attributes whose input and output differ (separate feedback): only the input is used.
     pub separate_feedback: Vec<String>,
+    /// Addresses computed from the address strings (`IOAdr_*`): check these.
+    pub computed_addresses: Vec<ComputedAddress>,
+}
+
+/// An attribute whose PLC address was computed for objects that only had the address
+/// strings (`IOAdr_Status = PLC1.Slow.DB402,DINT1400`), see `convert/derived.rs`.
+#[derive(Debug, Clone, Default, Serialize)]
+pub struct ComputedAddress {
+    pub attribute: String,
+    /// The address string it is counted from (`IOAdr_Parameter`), or `bit of Status`.
+    pub area: String,
+    /// Bytes after the start of that string's address.
+    pub offset: u32,
+    pub data_type: String,
+    /// Objects that got this address computed.
+    pub objects: usize,
+    /// Some objects whose own address showed the place.
+    pub learned_from: Vec<String>,
+    /// How many objects with their own address agree on that place.
+    pub agreeing: usize,
 }
 
 #[derive(Debug, Clone, Default, Serialize)]
@@ -672,6 +692,10 @@ struct Vals {
     has_output: bool,
     /// The address is a bit of this attribute (`me.Status.03`).
     bit_of: Option<String>,
+    /// A bit of this attribute whose address is not known yet (computed later).
+    bit_pending: Option<(String, u8)>,
+    /// The address was computed, not read from the dump.
+    computed: bool,
     historize: bool,
     deadband: Option<f64>,
     unit: Option<String>,
@@ -1240,6 +1264,7 @@ pub fn convert(dump: &Dump, opts: &Options) -> Conversion {
 
         // Values per attribute per instance.
         struct AttrData {
+            aveva: String,
             skipper: String,
             def: Option<AttrDef>,
             mx: Option<String>,
@@ -1301,6 +1326,8 @@ pub fn convert(dump: &Dump, opts: &Options) -> Conversion {
                                 v.bit_of = Some(of);
                                 input = Source::Io(bit);
                             }
+                        } else {
+                            v.bit_pending = Some((of, n));
                         }
                     }
                 }
@@ -1354,11 +1381,43 @@ pub fn convert(dump: &Dump, opts: &Options) -> Conversion {
                 vals.push(v);
             }
             attrs.push(AttrData {
+                aveva: a.clone(),
                 skipper: fname,
                 def,
                 mx,
                 vals,
             });
+        }
+
+        // Addresses set by a script from `IOAdr_*` strings: computed from other objects.
+        {
+            let areas: Vec<_> = insts
+                .iter()
+                .map(|(r, k)| derived::areas(&all_cols[*k], r.row, &attr_names, &col_types))
+                .collect();
+            let tags: Vec<&str> = insts.iter().map(|(r, _)| r.aveva_name.as_str()).collect();
+            let mut list: Vec<derived::Attr> = attrs
+                .iter_mut()
+                .map(|a| derived::Attr {
+                    aveva: &a.aveva,
+                    skipper: &a.skipper,
+                    vals: &mut a.vals,
+                })
+                .collect();
+            let mut canonical = |io: &mut IoRef| {
+                if let Some(d) = io.di_object.clone() {
+                    group_names.canonical(&d, &mut io.scan_group);
+                }
+            };
+            tr.computed_addresses = derived::fill(&mut list, &areas, &tags, &mut canonical);
+            let n: usize = tr.computed_addresses.iter().map(|c| c.objects).sum();
+            if n > 0 {
+                tr.notes.push(format!(
+                    "{n} address(es) of {} attribute(s) computed from the address strings (IOAdr_*), \
+                     learned from objects that have them: check them",
+                    tr.computed_addresses.len()
+                ));
+            }
         }
 
         // Data types: the PLC item's type wins over the AVEVA type.
@@ -1718,7 +1777,9 @@ pub fn convert(dump: &Dump, opts: &Options) -> Conversion {
         tr.db_groups = groups_used;
         tr.memory_attributes = memory;
         tr.attributes = template.attributes.len();
+        let computed_note = std::mem::take(&mut tr.notes);
         tr.notes = notes.into_lines();
+        tr.notes.extend(computed_note);
         if !bit_attrs.is_empty() {
             tr.notes.push(format!(
                 "read as a bit of another attribute (`me.Status.03`): {}",
@@ -2018,6 +2079,7 @@ fn mark_prefix(cols: &Cols, attr: &str) {
 }
 
 mod connections;
+mod derived;
 pub use connections::SqlTable;
 
 #[cfg(test)]

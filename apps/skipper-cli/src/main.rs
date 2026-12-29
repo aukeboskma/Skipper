@@ -1006,6 +1006,21 @@ fn aveva(
         for n in &t.notes {
             println!("    note: {n}");
         }
+        for c in &t.computed_addresses {
+            println!(
+                "    computed: {} = {} + {} ({}) on {} object(s), learned from {}",
+                c.attribute,
+                c.area,
+                c.offset,
+                c.data_type,
+                c.objects,
+                if c.learned_from.is_empty() {
+                    "-".to_string()
+                } else {
+                    c.learned_from.join(", ")
+                }
+            );
+        }
         if !t.scripts_without_code.is_empty() {
             println!(
                 "    scripts without code in the dump: {}",
