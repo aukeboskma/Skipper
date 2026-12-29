@@ -409,7 +409,7 @@ audit trail.
 - **Tagnamen tonen.** De knop *Tags* (Alt+T) in het operatorscherm toont de object- en tagnamen
   op het beeld; klik op een naam om hem te kopiëren.
 - **Formules.** Een waarde, balk, animatie of voorwaarde kan een formule gebruiken, zoals
-  `Niveau / Max * 100`, `Draait en niet Storing` of `bit(Status, 3)`.
+  `Niveau / Max * 100`, `Draait en niet Storing` of `bit(Status, 3)`; ook `band`, `bor` en `usable`.
 - **Tanks, lijnen en xfers.** Objectkaarten tonen een tank of lijn als blok met
   status, product, temperatuur, gewicht en niveaubalk. De knop *Tank/lijn-matrix…* tekent
   tanks als kolommen en lijnen als rijen met een xfer-blokje (▽ naar de tank, △ uit de

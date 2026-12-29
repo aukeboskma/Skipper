@@ -7,7 +7,7 @@
 // A name with other characters goes between braces: {TA100100.PL100100_Uit}.
 // Operators: + - * / %, == != < <= > >= (= and <> also work), and/or/not (also && || !
 // and en/of/niet). Functions: min, max, abs, round(x, decimals), floor, ceil,
-// clamp(x, lo, hi), if(cond, a, b), bit(x, n), avg.
+// clamp(x, lo, hi), if(cond, a, b), bit(x, n), avg, band(a, b), bor(a, b), usable(x).
 // A missing value makes the result missing: a condition is then false and a value shows –.
 'use strict';
 (() => {
@@ -47,7 +47,11 @@
     round: (x, d) => { const f = 10 ** (num(d) || 0); return Math.round(num(x) * f) / f; }, floor: x => Math.floor(num(x)), ceil: x => Math.ceil(num(x)),
     clamp: (x, lo, hi) => Math.min(num(hi), Math.max(num(lo), num(x))), bit: (x, n) => missing(x) ? undefined : ((num(x) >>> num(n)) & 1) === 1,
     avg: (...a) => a.reduce((s, v) => s + num(v), 0) / a.length,
+    // Bit masks as in AVEVA (`Status & 6`, `A | B`), on whole numbers up to 32 bits.
+    band: (a, b) => (num(a) & num(b)) >>> 0, bor: (a, b) => (num(a) | num(b)) >>> 0,
   };
+  // Functions that also see a missing value (AVEVA's IsUsable).
+  const RAW = { usable: v => !missing(v) };
   function parse(src) {
     const tk = lex(src); let p = 0; const names = new Set();
     const peek = v => tk[p] && tk[p].t === 'op' && tk[p].v === v;
@@ -78,12 +82,13 @@
       if (t.t === 'op' && t.v === '(') { const e = or(); take(')'); return e; }
       if (t.t === 'name') {
         if (peek('(')) {
-          const f = FN[t.v.toLowerCase()];
-          if (!f && t.v.toLowerCase() !== 'if') throw new Error(`unknown function ${t.v}`);
+          const f = FN[t.v.toLowerCase()], raw = RAW[t.v.toLowerCase()];
+          if (!f && !raw && t.v.toLowerCase() !== 'if') throw new Error(`unknown function ${t.v}`);
           p++; const args = [];
           if (!peek(')')) { args.push(or()); while (peek(',')) { p++; args.push(or()); } }
           take(')');
           if (t.v.toLowerCase() === 'if') { if (args.length !== 3) throw new Error('if needs 3 arguments'); return g => { const c = args[0](g); return missing(c) ? undefined : truthy(c) ? args[1](g) : args[2](g); }; }
+          if (raw) return g => raw(...args.map(a => a(g)));
           return g => { const v = args.map(a => a(g)); return v.some(missing) ? undefined : f(...v); };
         }
         names.add(t.v); const n = t.v; return g => g(n);

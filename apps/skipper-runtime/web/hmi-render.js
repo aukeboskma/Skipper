@@ -509,6 +509,8 @@ window.SkipperHMI = (() => {
     switch (s.type) {
       case 'rect': return el('rect', Object.assign({ x: s.x, y: s.y, width: Math.max(0, s.w), height: Math.max(0, s.h), rx: s.rx }, common), g);
       case 'ellipse': return el('ellipse', Object.assign({ cx: s.x + s.w / 2, cy: s.y + s.h / 2, rx: Math.max(0, s.w / 2), ry: Math.max(0, s.h / 2) }, common), g);
+      // Embedded picture of a symbol (taken over from AVEVA); only data: URLs pass validation.
+      case 'image': return /^data:image\/(png|jpeg|svg\+xml);base64,/.test(s.href || '') ? el('image', { x: s.x, y: s.y, width: Math.max(0, s.w), height: Math.max(0, s.h), href: s.href, preserveAspectRatio: 'none', opacity: s.opacity }, g) : null;
       case 'line': {
         const pts = (s.points || []).map(p => p.join(',')).join(' ');
         const n = el(s.closed ? 'polygon' : 'polyline', Object.assign({ points: pts, 'stroke-linejoin': 'round', 'stroke-linecap': s.pipe ? 'butt' : 'round' }, common, s.closed ? {} : { fill: 'none' }), g);
@@ -521,6 +523,26 @@ window.SkipperHMI = (() => {
       }
     }
     return null;
+  }
+
+  // A symbol shape with its own conditions, animations or value (symbols taken over
+  // from AVEVA): hidden, recoloured, blinking, filled or showing a formula's result.
+  function symbolShape(sh, e, inner, ctx, map, draw) {
+    if (sh.visibleWhen?.length && !test(sh.visibleWhen, e.object, ctx, map)) return null;
+    let fx = null;
+    if (sh.anim?.length) [sh, fx] = animate(Object.assign({}, sh, { object: e.object }), ctx);
+    if (sh.type === 'text' && sh.expr) {
+      const v = evalExpr(sh.expr, e.object, ctx, map);
+      sh = Object.assign({}, sh, { text: v === undefined || v === null ? '–' : String(fmtValue(v, sh)) });
+    }
+    if (!fx) return draw(sh);
+    const g = el('g', {}, inner), node = draw(sh);
+    if (node) g.appendChild(node);
+    if (sh.rot) { const b = bbox(sh); g.setAttribute('transform', `rotate(${sh.rot} ${b.x + b.w / 2} ${b.y + b.h / 2})`); }
+    if (fx.fillpct) drawFillPct(Object.assign({}, sh, { type: 'line', id: `${sh.id}-${++clipSeq}` }), g, fx.fillpct, bbox(sh));
+    if (fx.blink) g.classList.add(fx.blink === 'fast' ? 'hmi-blink-fast' : 'hmi-blink');
+    if (fx.tip) el('title', {}, g).textContent = fx.tip;
+    return g;
   }
 
   // ---- symbol instance ----
@@ -557,6 +579,10 @@ window.SkipperHMI = (() => {
     const tagParts = String(e.object || (ctx.editor ? 'XX000000' : '')).match(/^([A-Za-z]*)-?(.*)$/);
     const part = sh => {
       if (sh.showIn?.length && !sh.showIn.includes(state?.name)) return null; // e.g. the flow path of an open valve
+      if (!ctx.editor && (sh.visibleWhen || sh.anim || sh.expr)) return symbolShape(sh, e, inner, ctx, map, part0);
+      return part0(sh);
+    };
+    const part0 = sh => {
       if (sh.type !== 'text') return shape(sh, inner, { fill: fillC, inv });
       const t = shape(Object.assign({}, sh, { text: fill(sh.text, { object: e.object || '', letters: tagParts?.[1] || '', number: tagParts?.[2] || '' }) }), inner, { fill: fillC, inv });
       if (sh.anchor === 'middle' && (e.rot || e.flip)) {

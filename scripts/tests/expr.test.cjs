@@ -46,6 +46,15 @@ test('answers as calculated values do', () => {
   }
 });
 
+test('bit masks and usable values (symbols taken over from AVEVA)', () => {
+  assert.equal(run('band(Status, 9)'), 9);
+  assert.equal(run('band(Status, 6)'), 0);
+  assert.equal(run('bor(Status, 6)'), 15);
+  assert.equal(run('usable(Niveau)'), true);
+  assert.equal(run('usable(Onbekend)'), false);
+  assert.equal(run('not usable(Onbekend)'), true);
+});
+
 test('syntax errors and names', () => {
   for (const s of ['Niveau +', '(Niveau', 'foo(1)', "'x", '', 'if(1, 2)']) assert.ok(E.check(s), s);
   assert.deepEqual([...E.compile('Niveau / Max + Niveau').names], ['Niveau', 'Max']);

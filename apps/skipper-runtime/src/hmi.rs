@@ -189,7 +189,7 @@ const ELEMENT_TYPES: &[&str] = &[
     "web",
 ];
 /// Element types allowed inside a symbol.
-const SYMBOL_SHAPES: &[&str] = &["rect", "ellipse", "line", "text"];
+const SYMBOL_SHAPES: &[&str] = &["rect", "ellipse", "line", "text", "image"];
 /// Control types a faceplate section may contain.
 const CONTROL_TYPES: &[&str] = &[
     "value",
@@ -1402,6 +1402,27 @@ mod tests {
         assert_eq!(
             validate(DocKind::Symbol, &sym).expect_err("invalid").len(),
             3
+        );
+    }
+
+    #[test]
+    fn symbol_shapes_may_hide_animate_and_show_images() {
+        let mut sym = json!({
+            "w": 20, "h": 20, "states": [{ "name": "normaal", "when": [] }],
+            "shapes": [
+                { "id": "s1", "type": "ellipse", "x": 0, "y": 0, "w": 6, "h": 6, "fill": "#0000ff",
+                  "visibleWhen": [{ "expr": "bit(Status, 2)" }],
+                  "anim": [{ "type": "blink", "when": [{ "expr": "not Acked" }] }] },
+                { "id": "s2", "type": "image", "x": 0, "y": 0, "w": 20, "h": 20, "href": "data:image/png;base64,iVBORw0KGgo=" },
+                { "id": "s3", "type": "text", "x": 10, "y": 18, "text": "#", "expr": "PV" }
+            ]
+        });
+        assert_eq!(validate(DocKind::Symbol, &sym), Ok(()));
+        sym["shapes"][1]["href"] = json!("https://example.com/x.png");
+        sym["shapes"][0]["anim"][0]["type"] = json!("explode");
+        assert_eq!(
+            validate(DocKind::Symbol, &sym).expect_err("invalid").len(),
+            2
         );
     }
 
