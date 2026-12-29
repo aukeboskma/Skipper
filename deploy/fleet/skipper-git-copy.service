@@ -1,0 +1,22 @@
+# Only enabled on the git server, see docs/git-server.md.
+[Unit]
+Description=Skipper: copy of the configuration in git
+After=network-online.target forgejo.service
+Wants=network-online.target
+
+[Service]
+User=skipper
+Group=skipper
+EnvironmentFile=/etc/skipper/skipper.env
+Environment=HOME=/var/lib/skipper/git-copy
+ExecStart=/usr/bin/python3 -I /usr/share/skipper/skipper_git_copy.py
+Restart=always
+RestartSec=10
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+StateDirectory=skipper
+
+[Install]
+WantedBy=multi-user.target

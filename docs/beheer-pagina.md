@@ -101,6 +101,11 @@ versie te bouwen.
 
 Is er geen verbinding, dan staat dat op de pagina en werkt de rest gewoon.
 
+## Git-server
+
+Heb je een VM met de rol `git`, dan staat hier de link ernaartoe, wanneer hij voor het laatst in de back-up kwam
+en, onder **Eerste keer inloggen**, het beginwachtwoord. Zie [git-server.md](git-server.md).
+
 ## Wie erin mag
 
 - Alleen gebruikers van de beheer-VM die `sudo` mogen gebruiken. Iemand toegang geven:

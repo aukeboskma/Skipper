@@ -106,7 +106,7 @@ async function readLog() {
 function render() {
   $('#login').hidden = true; $('#main').hidden = false; $('#logout').hidden = false;
   $('#who').textContent = state.user;
-  renderUpdate(); renderJob(); renderVms(); HOSTS.render(); MIRROR.render(); renderCare(); renderHistory();
+  renderUpdate(); renderJob(); renderVms(); HOSTS.render(); MIRROR.render(); GIT.render(); renderCare(); renderHistory();
 }
 const go = (label, action, o = {}) => el('button', { class: o.cls, disabled: running(), 'data-commit': o.commit, on: () => ask(action, o) }, label);
 
@@ -212,13 +212,16 @@ function renderVms() {
   !v.encrypted && v.vms.some(x => x.version) && el('p', { class: 'warn small' }, t('vms.plain')));
 }
 
+/** The name of a backup is its time: 2026-12-23_023000 */
+function backupTime(name) {
+  const m = /^(\d{4}-\d\d-\d\d)_(\d\d)(\d\d)(\d\d)$/.exec(name || '');
+  return m ? when(`${m[1]}T${m[2]}:${m[3]}:${m[4]}`) : t('care.backup_none');
+}
 function renderCare() {
-  // The name of a backup is its time: 2026-12-23_023000
-  const m = /^(\d{4}-\d\d-\d\d)_(\d\d)(\d\d)(\d\d)$/.exec(state.backup || '');
   const task = (k, action, p) => el('div', { class: 'task' }, el('div', {}, el('b', {}, t('care.' + k)), el('p', { class: 'muted small' }, t(`care.${k}_about`, p))), go(t('go.' + k), action, { cls: 'sec' }));
   fill($('#care'),
     task('ubuntu', 'os-update'),
-    task('backup', 'backup', { date: m ? when(`${m[1]}T${m[2]}:${m[3]}:${m[4]}`) : t('care.backup_none') }),
+    task('backup', 'backup', { date: backupTime(state.backup) }),
     task('apply', 'apply'),
     (state.vms?.vms || []).some(x => x.role === 'plc-sim') && task('demo', 'demo'),
     el('p', { class: 'muted small task' }, t('care.terminal')));

@@ -23,12 +23,14 @@
   skipper-fleet mqtt add <naam> --write <topic>   account op de MQTT-broker voor een sensor of camera
                                               (--read voor wie waarden leest); ook: mqtt list, show,
                                               password, remove, en unencrypted on of off
+  skipper-fleet git show                      adres en beginwachtwoord van de git-server; ook: git password,
+                                              git backup en git restore <bestand>
   skipper-fleet password                      ander wachtwoord voor de eerste gebruiker
 
 Rollen: conf (configuratie en audit trail), hist (historian), db (die twee samen, voor een
 kleine test), plc (PLC's lezen; naam eindigt op a of b), hmi (schermserver: alle PLC-servers samen op
 één scherm), ide (ontwikkelen, los van de schermservers), script (de scripts, los van het lezen;
-naam eindigt op a of b), dwh (datawarehouse), mqtt (MQTT-broker voor sensoren, camera's en andere
+naam eindigt op a of b), dwh (datawarehouse), git (git-server met een kopie van elke deploy), mqtt (MQTT-broker voor sensoren, camera's en andere
 systemen) en plc-sim (gesimuleerde PLC's voor een test).
 
 Een database met een kopie: twee VM's waarvan de naam eindigt op a en b, zoals conf-1a en
@@ -65,7 +67,7 @@ BACKUPS = DATA / "backups"
 KEEP_BACKUPS = 30
 USER = "skipper-fleet"
 # Databases first: the others need them.
-ROLES = ["witness", "db", "conf", "hist", "mqtt", "plc-sim", "plc", "script", "ide", "hmi", "dwh"]
+ROLES = ["witness", "db", "conf", "hist", "mqtt", "git", "plc-sim", "plc", "script", "ide", "hmi", "dwh"]
 # Two servers, of which one is active.
 PAIRS = ("plc", "script")
 # They show what all PLC servers read; `ide` is the one for engineering.
@@ -120,6 +122,8 @@ def check_list(fleet):
         raise Failed("er kan maar één plc-sim zijn")
     if len(by_role(fleet, "mqtt")) > 1:
         raise Failed("er kan maar één MQTT-broker zijn")
+    if len(by_role(fleet, "git")) > 1:
+        raise Failed("er kan maar één git-server zijn")
     for role in DATABASE_ROLES:
         names = by_role(fleet, role)
         if len(names) > 1 and (len(names) > 2 or not database_pair(fleet, names[0])):
@@ -143,7 +147,7 @@ def check_list(fleet):
         raise Failed("er kan maar één paar scriptservers zijn")
     if by_role(fleet, "plc", "dwh") and not by_role(fleet, "db", "hist"):
         raise Failed("er is nog geen historian; voeg een VM toe met de rol hist")
-    if by_role(fleet, "plc") and not by_role(fleet, "db", "conf"):
+    if by_role(fleet, "plc", "git") and not by_role(fleet, "db", "conf"):
         raise Failed("er is nog geen configuratiedatabase; voeg een VM toe met de rol conf")
     return vms
 
@@ -208,6 +212,7 @@ def node_settings(fleet, name):
         "updates": part("skipper_updates").for_node(),
         **part("skipper_readers").for_node(fleet, vm["role"]),
         **part("skipper_mqtt").for_node(fleet, vm["role"]),
+        **part("skipper_git").for_node(fleet, vm["role"]),
     }
     if votes := voters(fleet):
         members = {n: address_of(fleet, n) for n in votes}
@@ -257,12 +262,13 @@ def ssh_options():
     ]  # fmt: skip
 
 
-def remote(address, command, data=None, quiet=False, check=True):
-    """Run a command as root on a VM. `data` is bytes or an open file."""
+def remote(address, command, data=None, quiet=False, check=True, out=subprocess.PIPE):
+    """Run a command as root on a VM. `data` is bytes or an open file, and so is `out` when the
+    answer is too large for the memory."""
     kw = {"stdin": data} if hasattr(data, "fileno") else {"input": data if data is not None else b""}
     r = subprocess.run(
         ["ssh", "-i", str(KEY), "-o", "BatchMode=yes", *ssh_options(), f"{USER}@{address}", f"sudo -n {command}"],
-        stdout=subprocess.PIPE, stderr=subprocess.PIPE if quiet else None, **kw,
+        stdout=out, stderr=subprocess.PIPE if quiet else None, **kw,
     )  # fmt: skip
     if check and r.returncode:
         raise Failed(f"mislukt op {address}: {command.split()[0]} {' '.join(command.split()[1:2])}")
@@ -296,6 +302,8 @@ def problem(st):
         return "de kopie van de database loopt niet mee"
     if st.get("vote") is False:
         return "de stemmen vinden elkaar niet"
+    if st.get("git_copy"):
+        return f"de kopie van de configuratie in git loopt niet: {st['git_copy']}"
     return None
 
 
@@ -560,6 +568,8 @@ def cmd_apply(args):
         save(fleet)
     if part("skipper_mqtt").ensure(fleet):
         save(fleet)
+    if part("skipper_git").ensure(fleet):
+        save(fleet)
     todo = stages(fleet)
     change = len(todo) > 1
     if change:
@@ -579,6 +589,8 @@ def cmd_apply(args):
         print(f"Scherm van {n}: https://{fleet['vms'][n]['address']}:8443/")
     for n in by_role(fleet, "ide"):
         print(f"Ontwikkelen op {n}: https://{fleet['vms'][n]['address']}:8443/ide")
+    for n in by_role(fleet, "git"):
+        print(f"Git op {n}: https://{fleet['vms'][n]['address']}/ (inloggen: sudo skipper-fleet git show)")
 
 
 def behind(fleet, name):
@@ -720,7 +732,7 @@ def cmd_update(args):
     def settle(name):
         """A new version can need other settings. In the same turn, so a pair switches over once."""
         # Without encryption everything is applied afterwards; a new VM waits for `apply`.
-        if fleet["vms"][name]["role"] not in (*RUNTIME_ROLES, "mqtt") or fleet.get("tls") != "only" or not status(fleet["vms"][name]).get("role"):
+        if fleet["vms"][name]["role"] not in (*RUNTIME_ROLES, "mqtt", "git") or fleet.get("tls") != "only" or not status(fleet["vms"][name]).get("role"):
             return False
         if not behind(fleet, name):
             return False
@@ -899,6 +911,10 @@ def cmd_mqtt(args):
     part("skipper_mqtt").command(sys.modules[__name__], args)
 
 
+def cmd_git(args):
+    part("skipper_git").command(sys.modules[__name__], args)
+
+
 def cmd_switch(args):
     switch(load(), args.pair)
 
@@ -936,6 +952,8 @@ def cmd_backup(args):
     for old in sorted(BACKUPS.glob("*.tar"))[:-KEEP_BACKUPS]:
         old.unlink()
     print(f"{target} ({target.stat().st_size // 1024} kB)")
+    if by_role(fleet, "git"):
+        part("skipper_git").make_backup(sys.modules[__name__], fleet)
 
 
 def cmd_restore(args):
@@ -1010,6 +1028,8 @@ def main():
     commands["update-server"][0].add_argument("--code")
     commands["mqtt"] = add("mqtt", cmd_mqtt)
     part("skipper_mqtt").arguments(commands["mqtt"][0])
+    commands["git"] = add("git", cmd_git)
+    part("skipper_git").arguments(commands["git"][0])
     commands["switch"][0].add_argument("pair")
     commands["reader"][0].add_argument("action", choices=["list", "add", "show", "password", "remove"])
     commands["reader"][0].add_argument("name", nargs="?")
