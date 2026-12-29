@@ -314,7 +314,9 @@ fn addresses_computed_from_address_strings() {
         .chunks(2)
         .map(|b| u16::from_le_bytes([b[0], b[1]]))
         .collect();
-    let mut text = String::from_utf16(&words).unwrap_or_default().replace("\r\n", "\n");
+    let mut text = String::from_utf16(&words)
+        .unwrap_or_default()
+        .replace("\r\n", "\n");
     text.push_str(&format!(
         "PV100103,Hall1,Default,,,,PLC1.Slow,,0,,{EMPTY_DEFS},\
          \"PLC1.Slow.DB11,DINT24\",\"PLC1.Slow.DB13,DINT92\",\"PLC1.Slow.DB12,DINT48\",\
