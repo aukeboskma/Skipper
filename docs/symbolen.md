@@ -97,6 +97,28 @@ Merktekens bij kleppen en pompen: blauwe driehoek = faceplate open, gele driehoe
 onbevestigd alarm. Stippen op de hoeken: oranje `Onderdrukt`, blauw `Hand`, wit `Simulatie`,
 geel `Fout`. Een object zonder die attributen toont ze niet.
 
+## Vormen met eigen voorwaarden
+
+Een vorm in een symbool kan, net als een element op een beeld, eigen voorwaarden en
+animaties hebben. Zo werken symbolen die uit AVEVA System Platform zijn overgenomen,
+waarin elk stipje of driehoekje los verschijnt:
+
+| Veld          | Betekenis                                                           |
+|---------------|---------------------------------------------------------------------|
+| `visibleWhen` | De vorm verschijnt alleen als alle voorwaarden kloppen              |
+| `anim`        | Dezelfde animaties als op een beeld: `color`, `blink`, `fillpct`, `rotate`, `tooltip` |
+| `expr`        | Bij `text`: de tekst is de uitkomst van een formule                 |
+
+De vorm `image` toont een ingebedde afbeelding (`href` met `data:image/png`, `jpeg` of
+`svg+xml`; nooit een adres van buiten). In de editor staan alle vormen zichtbaar en
+stilstaand. Formules kunnen ook `band(a, b)` en `bor(a, b)` (bitmaskers) en `usable(x)`
+(de waarde is er) gebruiken.
+
+```json
+{ "id": "s4", "type": "ellipse", "x": 0, "y": 22, "w": 6, "h": 6, "fill": "#0000ff",
+  "visibleWhen": [{ "expr": "bit(Status, 2)" }] }
+```
+
 ## Een symbool toevoegen
 
 Eén regel met `add(groep, naam, Engelse titel, Nederlandse titel, breedte, hoogte, vormen,
