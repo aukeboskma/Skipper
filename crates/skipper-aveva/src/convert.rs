@@ -67,6 +67,17 @@ pub struct DeviceMap {
     pub slot: u8,
 }
 
+/// The PLC chosen for a DI object. AVEVA does not care about case (`plc1100` and `PLC1100`
+/// are the same DI object), so neither does this.
+pub(crate) fn device_map<'a>(opts: &'a Options, di: &str) -> Option<&'a DeviceMap> {
+    opts.devices.get(di).or_else(|| {
+        opts.devices
+            .iter()
+            .find(|(k, _)| k.eq_ignore_ascii_case(di))
+            .map(|(_, m)| m)
+    })
+}
+
 fn default_slot() -> u8 {
     2
 }
@@ -1478,8 +1489,7 @@ pub fn convert(dump: &Dump, opts: &Options) -> Conversion {
                     opts.default_device.clone()
                 } else {
                     Some(
-                        opts.devices
-                            .get(d)
+                        device_map(opts, d)
                             .map(|m| m.name.clone())
                             .unwrap_or_else(|| clean_name(d)),
                     )
@@ -1499,9 +1509,7 @@ pub fn convert(dump: &Dump, opts: &Options) -> Conversion {
                 }
                 let e = di.entry(key.clone()).or_insert_with(|| DiObject {
                     name: key.clone(),
-                    device: opts
-                        .devices
-                        .get(&key)
+                    device: device_map(opts, &key)
                         .map(|m| m.name.clone())
                         .unwrap_or_else(|| clean_name(&key)),
                     ..Default::default()
@@ -1832,7 +1840,7 @@ pub fn convert(dump: &Dump, opts: &Options) -> Conversion {
     connections::merge_di(&mut di, &di_defs, opts);
     for (k, d) in di.iter_mut() {
         d.instances = di_insts.get(k).map(|s| s.len()).unwrap_or(0);
-        if let Some(m) = opts.devices.get(k) {
+        if let Some(m) = device_map(opts, k) {
             if let Some(addr) = m.address.as_deref().filter(|a| !a.trim().is_empty()) {
                 let mut groups: BTreeMap<String, u64> = [("default".to_string(), 1000)].into();
                 for g in &d.scan_groups {
