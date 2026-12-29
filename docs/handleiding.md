@@ -720,7 +720,7 @@ skipper import voorstel.csv
 ```
 
 - De mapping zegt welke template een DEXPI-klasse (`Tank`, `CentrifugalPump`,
-  `OperatedValve`) of ISA-lettercode (`TT`, `LSHH`) wordt. Wat niet in de mapping staat
+  `OperatedValve`) of ISA-lettercode (`TT`, `LSHH`, `PV`) wordt. Wat niet in de mapping staat
   wordt overgeslagen en geteld in het rapport.
 - Tags zijn in de hele fabriek gelijk (EPLAN, P&ID, PLC, SCADA): 2 tot 4 letters en
   6 cijfers, zonder streepje. `YV-110311` op de P&ID wordt dus object `YV110311`

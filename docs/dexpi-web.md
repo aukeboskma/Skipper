@@ -13,6 +13,10 @@ database.
    the templates that do not exist here.
 3. Click **Read / refresh preview** and choose a template for each class, or **Skip**. Refresh
    the preview after a change.
+   Valves are listed per class and tag letters, such as `ButterflyValve PV`. The standard mapping
+   makes objects of the automatic valves (`PV`, `YV`, `CV`) and skips hand valves (`HV`). A valve
+   that is marked with 4 ports in the file, such as a mixproof valve, is a `FourPortValve`, so it
+   can get its own template.
 4. Check the objects, missing templates, double names and skipped classes. The table shows the
    first 200 objects.
 5. A P&ID has no PLC addresses, and an object without them cannot be saved. So choose one:
@@ -28,6 +32,13 @@ parameter `dexpi_id`.
 
 If the templates for areas and lines are missing, the objects are proposed without a place in the
 plant; the screen names those templates.
+
+## From drawings (DXF)
+
+[DEXPI Engineering](https://github.com/aukeboskma/DEXPI-Engineering) is a separate program on
+your own computer. It makes the DEXPI file from DXF drawings: load the drawings, check the
+repairs and export. Then choose `fabriek.dexpi.xml` from the export folder in step 1. When the
+drawings change, export and import again; only new tags are proposed.
 
 The import does not draw process displays and does not read pipes or PLC addresses.
 

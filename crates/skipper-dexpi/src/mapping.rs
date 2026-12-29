@@ -10,7 +10,7 @@ use regex::Regex;
 use serde::{Deserialize, Serialize};
 use skipper_model::{EquipmentLevel, Instance};
 
-use crate::inventory::Inventory;
+use crate::inventory::{letters_of, Inventory, Item};
 
 /// How DEXPI items become Skipper objects. Stored as TOML or JSON; the engineering GUI
 /// edits the same structure.
@@ -25,7 +25,10 @@ pub struct Mapping {
     /// ISA letter code (e.g. `TT`, `LSHH`) -> template.
     #[serde(default)]
     pub instruments: BTreeMap<String, String>,
-    /// DEXPI piping class (e.g. `OperatedValve`) -> template.
+    /// Valves and other piping components -> template. The key is a class with tag letters
+    /// (`FourPortValve PV`), only the tag letters (`PV`) or only the class
+    /// (`OperatedValve`); the first of these that is present counts. An empty template
+    /// skips the component.
     #[serde(default)]
     pub components: BTreeMap<String, String>,
     /// Put an instrument below the equipment it measures on, when the template levels allow.
@@ -145,6 +148,36 @@ impl Mapping {
         }
     }
 
+    /// The most precise key for a piping component, e.g. `ButterflyValve PV`.
+    pub fn component_key(it: &Item) -> String {
+        format!("{} {}", it.class, letters_of(&it.tag))
+    }
+
+    fn component_template(&self, it: &Item) -> Option<&String> {
+        let operated = it.class.ends_with("PortValve").then_some("OperatedValve");
+        self.components
+            .get(&Self::component_key(it))
+            .or_else(|| self.components.get(&letters_of(&it.tag)))
+            .or_else(|| self.components.get(&it.class))
+            .or_else(|| self.components.get(operated?))
+            .filter(|t| !t.is_empty())
+    }
+
+    /// Replace the short keys in `components` by one key per class and tag letters in this
+    /// file, so that the engineer can choose a template for each of them.
+    pub fn expand_components(&mut self, inv: &Inventory) {
+        self.components = inv
+            .components
+            .iter()
+            .filter_map(|it| {
+                Some((
+                    Self::component_key(it),
+                    self.component_template(it)?.clone(),
+                ))
+            })
+            .collect();
+    }
+
     /// Build the instances. `levels` gives the ISA-88/95 level of every known template;
     /// `root_level` that of `hierarchy.root` when it is set.
     pub fn plan(
@@ -207,14 +240,15 @@ impl Mapping {
             }
         };
 
-        let groups = [
-            (&inv.equipment, &self.equipment),
-            (&inv.components, &self.components),
-        ];
-        for (items, map) in groups {
+        for (items, valves) in [(&inv.equipment, false), (&inv.components, true)] {
             for it in items {
-                let Some(tpl) = map.get(&it.class) else {
-                    *b.plan.unmapped.entry(it.class.clone()).or_default() += 1;
+                let (tpl, key) = if valves {
+                    (self.component_template(it), Self::component_key(it))
+                } else {
+                    (self.equipment.get(&it.class), it.class.clone())
+                };
+                let Some(tpl) = tpl else {
+                    *b.plan.unmapped.entry(key).or_default() += 1;
                     continue;
                 };
                 let name = self.tag_name(&it.tag);

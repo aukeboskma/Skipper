@@ -102,7 +102,7 @@ fn propose(req: Request, model: &Model) -> Result<Value, String> {
         .collect();
     // Templates of the standard hierarchy that do not exist here, so that it is left out.
     let mut no_hierarchy = Vec::new();
-    let mapping: Mapping = match (req.mapping, req.mapping_text) {
+    let mut mapping: Mapping = match (req.mapping, req.mapping_text) {
         (Some(m), _) => m,
         (_, Some(text)) if text.trim_start().starts_with('{') => {
             serde_json::from_str(&text).map_err(|e| e.to_string())?
@@ -129,6 +129,7 @@ fn propose(req: Request, model: &Model) -> Result<Value, String> {
             m
         }
     };
+    mapping.expand_components(&inventory);
     let root = mapping.hierarchy.as_ref().and_then(|h| h.root.as_deref());
     let root_level = match root {
         Some(name) => Some(
@@ -162,25 +163,21 @@ fn propose(req: Request, model: &Model) -> Result<Value, String> {
     for (group, class) in inventory
         .equipment
         .iter()
-        .map(|i| ("equipment", &i.class))
+        .map(|i| ("equipment", i.class.clone()))
         .chain(
             inventory
                 .instruments
                 .iter()
-                .map(|i| ("instruments", &i.letters)),
+                .map(|i| ("instruments", i.letters.clone())),
         )
         .chain(
             inventory
                 .components
                 .iter()
-                .map(|i| ("components", &i.class)),
+                .map(|i| ("components", Mapping::component_key(i))),
         )
     {
-        *groups
-            .entry(group)
-            .or_default()
-            .entry(class.clone())
-            .or_default() += 1;
+        *groups.entry(group).or_default().entry(class).or_default() += 1;
     }
     let mut templates: Vec<_> = levels.keys().cloned().collect();
     templates.sort();
