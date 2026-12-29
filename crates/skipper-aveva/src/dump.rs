@@ -286,8 +286,10 @@ pub fn parse_many(files: &[&[u8]]) -> Result<Dump, DumpError> {
 }
 
 fn strip_prefix_ci<'a>(s: &'a str, prefix: &str) -> Option<&'a str> {
-    (s.len() >= prefix.len() && s[..prefix.len()].eq_ignore_ascii_case(prefix))
-        .then(|| &s[prefix.len()..])
+    // `get` instead of slicing: the cut may fall inside a character (`Chemicaliën`).
+    s.get(..prefix.len())
+        .filter(|head| head.eq_ignore_ascii_case(prefix))
+        .map(|_| &s[prefix.len()..])
 }
 
 #[cfg(test)]
@@ -295,6 +297,13 @@ mod tests {
     use super::*;
 
     const SAMPLE: &str = ":TEMPLATE=$Valve\n:Tagname,Area,ShortDesc,Open.InputSource,Script1.ExecuteText\nYV110311,A1101,\"Inlet, tank 1\",PLC01.Fast.DB110,\"me.X = 1;\nme.Y = \"\"a\"\";\"\n; comment\n\n:TEMPLATE=$Pump\n:Tagname,Area\nPU110301,A1101\n";
+
+    #[test]
+    fn prefix_test_does_not_cut_a_character() {
+        assert_eq!(strip_prefix_ci("Chemicaliën", "Chemicalie"), None);
+        assert_eq!(strip_prefix_ci("Tagname,x", "TAGNAME"), Some(",x"));
+        assert_eq!(strip_prefix_ci("ab", "abc"), None);
+    }
 
     #[test]
     fn blocks_quotes_and_multiline() {
