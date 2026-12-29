@@ -9,6 +9,7 @@
   skipper-fleet apply [naam ...]              VM's inrichten volgens de lijst
   skipper-fleet update                        het nieuwste pakket op alle VM's, reserve eerst
   skipper-fleet os-update [naam ...]          Ubuntu bijwerken, zo nodig herstarten, reserve eerst
+  skipper-fleet ssh <naam> [opdracht]         inloggen op een VM, of er een opdracht geven
   skipper-fleet restart [naam ...]            opnieuw starten, reserve eerst; zonder naam wat dat nodig heeft
   skipper-fleet update-server <adres>         updates bij de updateserver halen, zonder internet;
                                               terug naar internet met: update-server internet,
@@ -645,6 +646,7 @@ def apply_all(fleet, names, stage=None):
         work(n)
     rolling(fleet, [n for n in names if n not in databases and n not in fresh], work, interrupts)
     move_environments(fleet)
+    part("skipper_names").refresh(sys.modules[__name__], fleet, names)
 
 
 def move_environments(fleet):
@@ -819,6 +821,13 @@ def cmd_restart(args):
 
     rolling(fleet, names, work)
     say("Klaar")
+
+
+def cmd_ssh(args):
+    fleet = load()
+    order(fleet, [args.name])  # says when it is not in the list
+    tty = ["-t"] if sys.stdin.isatty() else []
+    return subprocess.run(["ssh", *tty, "-i", str(KEY), *ssh_options(), f"{USER}@{address_of(fleet, args.name)}", *args.there]).returncode
 
 
 def cmd_os_update(args):
@@ -1001,7 +1010,7 @@ def main():
     add = lambda name, f: (sub.add_parser(name), f)  # noqa: E731
     commands = {}
     for name, f in [("init", cmd_init), ("list", cmd_list), ("create", cmd_create), ("template", cmd_template), ("add", cmd_add),
-                    ("remove", cmd_remove), ("apply", cmd_apply), ("update", cmd_update), ("os-update", cmd_os_update), ("restart", cmd_restart),
+                    ("remove", cmd_remove), ("apply", cmd_apply), ("update", cmd_update), ("os-update", cmd_os_update), ("restart", cmd_restart), ("ssh", cmd_ssh),
                     ("update-server", cmd_update_server), ("switch", cmd_switch), ("demo", cmd_demo), ("backup", cmd_backup), ("restore", cmd_restore), ("password", cmd_password), ("reader", cmd_reader)]:  # fmt: skip
         commands[name] = add(name, f)
     commands["list"][0].add_argument("--json", action="store_true")
@@ -1031,6 +1040,8 @@ def main():
     commands["git"] = add("git", cmd_git)
     part("skipper_git").arguments(commands["git"][0])
     commands["switch"][0].add_argument("pair")
+    commands["ssh"][0].add_argument("name")
+    commands["ssh"][0].add_argument("there", nargs=argparse.REMAINDER, metavar="opdracht")
     commands["reader"][0].add_argument("action", choices=["list", "add", "show", "password", "remove"])
     commands["reader"][0].add_argument("name", nargs="?")
     commands["reader"][0].add_argument("address", nargs="?")
@@ -1046,7 +1057,7 @@ def main():
     try:
         # One at a time: an update and a backup, or two people.
         with open("/run/skipper-fleet.lock", "w") as lock:
-            if args.command != "list":
+            if args.command not in ("list", "ssh"):
                 try:
                     fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
                 except BlockingIOError:
@@ -1055,7 +1066,12 @@ def main():
                 sys.exit(commands[args.command][1](args))
             detail = [getattr(args, x, None) or [] for x in ("action", "host", "name", "pair", "file", "address", "names")]
             with part("skipper_manage").recorded(args.command, " ".join(y for x in detail for y in ([x] if isinstance(x, str) else x))):
-                sys.exit(commands[args.command][1](args))
+                try:
+                    sys.exit(commands[args.command][1](args))
+                finally:
+                    # Also when it stopped halfway: the list can have changed.
+                    if args.command != "ssh":
+                        part("skipper_names").from_list(STATE)
     except Failed as e:
         sys.exit(f"FOUT: {e}")
     except KeyboardInterrupt:

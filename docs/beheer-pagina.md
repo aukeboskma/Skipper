@@ -33,6 +33,8 @@ Log in met de naam en het wachtwoord waarmee je ook op de beheer-VM zelf inlogt.
 | **Herstarten** | `skipper-fleet restart` | Alleen te zien als Ubuntu erom vraagt. Per VM, of alle tegelijk gevraagd en één voor één gedaan. Elk paar schakelt een keer om. Bij een losse database staat er een waarschuwing |
 | **Herstarten** van de beheer-VM zelf | `skipper-fleet restart --self` | Nee. De pagina is even weg |
 | **Omschakelen** | `skipper-fleet switch` | Ja, even |
+| **Terminal** bij een VM, of bij de beheer-VM zelf | `skipper-fleet ssh <naam>` | Alleen van wat je er typt |
+| **Omgevingen** | Opent de [omgevingen](omgevingen.md) van Skipper | Nee |
 | **Back-up**, **Toepassen**, **Demofabriek** | `skipper-fleet backup`, `apply`, `demo` | Zie [beheer-vm.md](beheer-vm.md) |
 
 - Je ziet eerst wat er in de nieuwe versie verandert. Geïnstalleerd wordt precies die versie, ook als
@@ -106,6 +108,24 @@ Is er geen verbinding, dan staat dat op de pagina en werkt de rest gewoon.
 Heb je een VM met de rol `git`, dan staat hier de link ernaartoe, wanneer hij voor het laatst in de back-up kwam
 en, onder **Eerste keer inloggen**, het beginwachtwoord. Zie [git-server.md](git-server.md).
 
+## Terminal
+
+**Terminal** opent een opdrachtregel op die VM in een nieuw tabblad. Je hebt op je eigen pc geen SSH,
+sleutel of wachtwoord van die VM nodig, en ook geen melding meer over een gewijzigde *host key* als je
+een VM opnieuw maakt op hetzelfde adres: de beheer-VM legt de verbinding.
+
+- Op een andere VM kun je met `sudo` alles. Op de beheer-VM zelf ben je gewoon jezelf en vraagt `sudo`
+  om je wachtwoord.
+- Was je wachtwoord langer dan een kwartier geleden, dan vraagt de pagina het eerst opnieuw.
+- De terminal stopt als je uitlogt, een minuut na het sluiten van het tabblad, of als je een half uur
+  niets typt. Wat dan nog loopt, stopt ook. Start een lange update dus met de knoppen.
+- Onder *Wat er gedaan is* staat wie wanneer een terminal opende en op welke VM. Wat er getypt is,
+  wordt niet bewaard.
+- Kopiëren en plakken gaat met `Ctrl+Shift+C` en `Ctrl+Shift+V`, of met de rechtermuisknop.
+
+Wie op deze pagina kan inloggen, kan hiermee dus alles op elke VM. Wil je dat niet, zet de terminals
+dan uit met `sudo touch /etc/skipper-fleet/no-terminal`. Met `sudo rm` van dat bestand komen ze terug.
+
 ## Wie erin mag
 
 - Alleen gebruikers van de beheer-VM die `sudo` mogen gebruiken. Iemand toegang geven:
@@ -125,7 +145,7 @@ ook werken als de databases uitstaan.
 
 Het deel dat op het netwerk luistert (`skipper-manage-web`) heeft geen rechten en geeft vragen alleen
 door. Een tweede deel (`skipper-manage`) controleert wie het vraagt en start alleen de opdrachten uit
-een vaste lijst. Elke opdracht draait apart, zodat een update ook de pagina zelf kan vernieuwen.
+een vaste lijst; alleen een [terminal](#terminal) is vrij. Elke opdracht draait apart, zodat een update ook de pagina zelf kan vernieuwen.
 
 ## Als het niet werkt
 

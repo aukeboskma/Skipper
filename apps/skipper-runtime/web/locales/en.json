@@ -1296,8 +1296,8 @@
       "unknown": "This environment does not exist (any more)."
     },
     "grant": {
-      "one": "To make an extra environment, Skipper must be allowed to make databases. Give this command once, on the server named here. Your present environment does not need it.",
-      "other": "To make an extra environment, Skipper must be allowed to make databases. Give each command once, on the server named with it. Your present environment does not need it."
+      "one": "To make an extra environment, Skipper must be allowed to make databases. With a management page: choose Apply there and check again here. Or give this command once, on the server named here. Your present environment does not need it.",
+      "other": "To make an extra environment, Skipper must be allowed to make databases. With a management page: choose Apply there and check again here. Or give each command once, on the server named with it. Your present environment does not need it."
     },
     "grant_done": "Check again",
     "help": "Environments share nothing: no templates, objects, displays, IO, history or users. You log in per environment.",

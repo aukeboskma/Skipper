@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/manage.css">
+<link rel="stylesheet" href="/xterm.css">
+<title>Terminal</title>
+</head>
+<body class="terminal">
+<header>
+  <img src="/logo.svg" alt="" width="30" height="30">
+  <h1 id="name"></h1>
+  <span class="spacer"></span>
+  <span id="state" role="status"></span>
+  <button class="flat" id="again" hidden></button>
+  <button class="flat" id="close" hidden></button>
+</header>
+<form id="door" hidden>
+  <h2 id="door-title"></h2>
+  <p class="muted" id="door-text"></p>
+  <label><span id="door-label"></span><input id="password" type="password" autocomplete="current-password" required></label>
+  <p class="bad" id="error" role="alert"></p>
+  <button id="go"></button>
+</form>
+<div id="screen"></div>
+<script src="/texts.js"></script>
+<script src="/xterm.js"></script>
+<script src="/xterm-fit.js"></script>
+<script src="/terminal.js"></script>
+</body>
+</html>

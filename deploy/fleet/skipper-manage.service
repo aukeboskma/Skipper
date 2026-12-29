@@ -3,6 +3,8 @@
 [Unit]
 Description=Skipper: management page, worker
 ConditionPathExists=/etc/skipper-fleet/fleet.json
+# That writes /etc/hosts anew; our names go in after it.
+After=cloud-init.service cloud-init-network.service
 
 [Service]
 ExecStart=/usr/bin/python3 /usr/share/skipper/skipper_manage.py worker

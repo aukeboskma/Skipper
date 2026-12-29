@@ -11,7 +11,7 @@ heeft een eigen poort (8444, 8445, ...) en je logt er apart in.
 
 Met **Nieuwe omgeving** kies je een naam, een soort en de inhoud: leeg, of een kopie van een
 bestaande omgeving. Een kopie bevat alles wat een engineer gemaakt heeft plus de accounts,
-maar geen historie. Ook berichten, e-mailinstellingen en de Windows-client gaan niet mee.
+maar geen historie. Ook referentiebatches, berichten, e-mailinstellingen en de Windows-client gaan niet mee.
 
 | Soort | PLC's |
 |---|---|
@@ -59,8 +59,9 @@ Met [skipper-fleet](beheer-vm.md) beheer je extra omgevingen op de [schermserver
 - De runtime die systemd start is de eerste omgeving. Een bestaande installatie wordt dat
   vanzelf, zonder wijziging. Hij start de andere als eigen proces, en herstart ze na een crash.
 - Databases heten `<naam>_<omgeving>`, bijvoorbeeld `skipper_config_simulatie`. De databaserol
-  heeft daarvoor eenmalig `CREATEDB` nodig op elke databaseserver. Ontbreekt dat, dan toont
-  **Nieuwe omgeving** per server het commando. Voor de bestaande omgeving is het niet nodig.
+  heeft daarvoor `CREATEDB` nodig op elke databaseserver. Met een beheer-VM regelt **Toepassen**
+  (`skipper-fleet apply`) dat. Zonder beheer-VM toont **Nieuwe omgeving** per server het commando.
+  Voor de bestaande omgeving is het niet nodig.
 - **Verwijderen** haalt een omgeving uit de lijst. De databases blijven staan.
 - Stopt de eerste omgeving, dan stoppen de andere ook. Zet productie daarom op een eigen server.
 - Met `[redundancy]` staat het beheer van omgevingen uit.

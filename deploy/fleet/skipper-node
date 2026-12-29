@@ -234,7 +234,8 @@ def make_databases(s, databases, compressed):
     if not re.fullmatch(r"[A-Za-z0-9]+", password):
         raise Failed("unexpected characters in the database password")
     verb = "ALTER" if psql("SELECT 1 FROM pg_roles WHERE rolname = 'skipper'") else "CREATE"
-    psql(f"{verb} ROLE skipper LOGIN PASSWORD '{password}'")
+    # CREATEDB: an extra environment has databases of its own, which Skipper makes itself.
+    psql(f"{verb} ROLE skipper LOGIN CREATEDB PASSWORD '{password}'")
     for db in databases:
         if not psql(f"SELECT 1 FROM pg_database WHERE datname = '{db}'"):
             psql(f"CREATE DATABASE {db} OWNER skipper")

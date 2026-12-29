@@ -647,6 +647,52 @@ class Create(unittest.TestCase):
                 node.SETTINGS.write_text('{"name": "scherm-1", "role": "scherm"}')
                 self.assertEqual((node.settings()["role"], node.services(node.settings())), ("hmi", ["skipper-runtime"]))
 
+    def test_names_on_the_management_vm(self):
+        import skipper_names as names
+
+        typed = "127.0.0.1 localhost\n127.0.1.1 manage-1\n192.0.2.9 ide-1\n"
+        vms = {"ide-1": {"address": "192.0.2.58"}, "manage-1": {"address": "192.0.2.60"}}
+        text = names.with_names(typed, vms, "manage-1")
+        # Above the line somebody typed, which stays; its own name stays its own.
+        self.assertEqual(text, f"{names.BEGIN}\n192.0.2.58 ide-1\n{names.END}\n{typed}")
+        self.assertEqual(names.with_names(text, vms, "manage-1"), text)
+        self.assertEqual(names.with_names(text, {}, "manage-1"), typed)
+
+    def test_certificates_on_the_management_vm(self):
+        import skipper_names as names
+
+        pem = b"-----BEGIN CERTIFICATE-----\nTUlJ\n-----END CERTIFICATE-----\n"
+        f = {"vms": {"ide-1": {"role": "ide", "address": "a"}, "conf-1": {"role": "conf", "address": "b"}}}
+        said = argparse.Namespace(returncode=0, stdout=pem)
+        tool = argparse.Namespace(remote=mock.Mock(return_value=said))
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(names, "TRUSTED", Path(d)), mock.patch.object(names.subprocess, "run") as run:
+            Path(d, "skipper-updates.crt").touch()
+            names.trust(tool, f, ["conf-1", "ide-1"])
+            names.trust(tool, f, ["ide-1"])
+            self.assertEqual((Path(d, "skipper-vm-ide-1.crt").read_bytes(), run.call_count), (pem, 1))
+            # Two certificates, or none: nothing changes.
+            for wrong in (pem + pem, b"", b"x"):
+                said.stdout = wrong
+                names.trust(tool, f, ["ide-1"])
+            self.assertEqual((Path(d, "skipper-vm-ide-1.crt").read_bytes(), run.call_count), (pem, 1))
+            names.trust(tool, {"vms": {}}, [])
+            self.assertEqual([p.name for p in Path(d).iterdir()], ["skipper-updates.crt"])
+
+    def test_an_environment_needs_no_command_on_the_database(self):
+        said = []
+        with mock.patch.object(node, "psql", lambda sql, *_: said.append(sql) or "1"), mock.patch.object(node, "readers"), mock.patch.dict(sys.modules, node=node):
+            node.make_databases({"db_password": "pw"}, ["skipper_config"], False)
+        self.assertIn("ALTER ROLE skipper LOGIN CREATEDB PASSWORD 'pw'", said)
+
+    def test_ssh_only_to_a_vm_in_the_list(self):
+        f = {"vms": {"conf-1": {"role": "conf", "address": "192.0.2.50"}}}
+        with mock.patch.object(fleet, "load", return_value=f), mock.patch.object(fleet.subprocess, "run") as run:
+            run.return_value.returncode = 3
+            self.assertEqual(fleet.cmd_ssh(argparse.Namespace(name="conf-1", there=["uptime"])), 3)
+            self.assertEqual(run.call_args[0][0][-2:], [f"{fleet.USER}@192.0.2.50", "uptime"])
+            with self.assertRaises(fleet.Failed):
+                fleet.cmd_ssh(argparse.Namespace(name="-oProxyCommand=x", there=[]))
+
     def settle(self, facts, **where):
         return skipper_create.settle(fleet, skipper_create.parse_facts(facts), where or {"conf-1": "192.0.2.61"})
 

@@ -158,6 +158,36 @@ class Starting(Lab):
         self.assertEqual(self.start(token, action="restart", names=["conf-1"])[0], 200)
         self.assertIn("reboot", self.ask("GET", "state", token=token)[1]["own"])
 
+    def test_a_terminal(self):
+        with mock.patch.object(manage, "NO_TERMINAL", self.d / "etc/no-terminal"), mock.patch.object(manage, "terminal_command", lambda address: ["cat"]):
+            fleet = {"vms": {"conf-1": {"address": "192.0.2.50"}}}
+            (self.d / "etc/fleet.json").write_text(json.dumps(fleet))
+            token, other = self.login(), self.login()
+            size = {"cols": 80, "rows": 24}
+            for wrong in ("conf-2", "-oProxyCommand=x"):
+                self.assertNotEqual(self.ask("POST", "terminal-open", {"vm": wrong, **size}, token)[0], 200)
+            self.assertEqual(self.ask("POST", "terminal-open", {"vm": "conf-1", **size})[0], 401)
+            status, opened, _ = self.ask("POST", "terminal-open", {"vm": "conf-1", **size}, token)
+            self.assertEqual(status, 200)
+            of = self.w.terminals.get(opened["id"], self.w.door.key(token))
+            self.addCleanup(of.kill)
+            write = {"id": opened["id"], "data": "geheim"}
+            self.assertEqual(self.ask("POST", "terminal-write", write, other)[0], 404)
+            self.assertEqual(self.ask("GET", "terminal-read", {"id": opened["id"], "from": 0}, other)[0], 404)
+            self.assertEqual(self.ask("POST", "terminal-write", write, token)[0], 200)
+            # Who and where is kept, not what was typed.
+            self.assertIn("conf-1", manage.HISTORY.read_text())
+            self.assertNotIn("geheim", manage.HISTORY.read_text())
+            self.ask("POST", "logout", {}, token)
+            self.assertIsNone(self.w.terminals.get(opened["id"], self.w.door.key(token)))
+            manage.NO_TERMINAL.touch()
+            self.assertEqual(self.ask("POST", "terminal-open", {"vm": "conf-1", **size}, other)[0], 403)
+
+    def test_a_terminal_asks_the_password_again(self):
+        token = self.login()
+        with mock.patch.object(manage.time, "time", lambda now=manage.time.time() + 3600: now):
+            self.assertEqual(self.ask("POST", "terminal-open", {"vm": "conf-1", "cols": 80, "rows": 24}, token)[0], 403)
+
     def test_a_failure_that_was_put_right_later(self):
         job = {"id": "20261226-094500-abcd", "action": "create", "names": ["ide-1"], "step": 1, "exit": 1, "at": "2026-12-26T09:45:00+01:00",
                "end": "2026-12-26T09:50:00+01:00", "steps": [["create", []], ["apply", []]]}  # fmt: skip
@@ -393,6 +423,10 @@ class Network(Lab):
             self.assertEqual(status, 200)
             self.assertIn("default-src 'none'", headers["Content-Security-Policy"])
             self.assertIn(b"manage.js", body)
+            self.assertNotIn("unsafe", headers["Content-Security-Policy"])
+            status, headers, _ = self.send("/terminal?vm=conf-1")
+            self.assertEqual(status, 200)
+            self.assertIn("script-src 'self';", headers["Content-Security-Policy"])
             for path in ("/../skipper_manage.py", "/etc/passwd", "/manage.html/", "/api"):
                 self.assertEqual(self.send(path)[0], 404, path)
 
@@ -402,7 +436,7 @@ class Texts(unittest.TestCase):
         text = (Path(__file__).parent / "manage/texts.js").read_text()
         nl, en = (set(re.findall(r"'([a-z_.A-Z-]+)': '", part)) for part in text.split("\n  en: {"))
         self.assertEqual(nl, en)
-        page = (Path(__file__).parent / "manage/manage.js").read_text() + (Path(__file__).parent / "manage/hosts.js").read_text() + (Path(__file__).parent / "manage/mirror.js").read_text() + (Path(__file__).parent / "manage/manage.html").read_text()
+        page = (Path(__file__).parent / "manage/manage.js").read_text() + (Path(__file__).parent / "manage/hosts.js").read_text() + (Path(__file__).parent / "manage/mirror.js").read_text() + (Path(__file__).parent / "manage/manage.html").read_text() + "".join((Path(__file__).parent / f"manage/terminal.{x}").read_text() for x in ("js", "html"))
         used = set(re.findall(r"(?<![\w.])t\('([\w.-]+)'[,)]", page)) | set(re.findall(r'data-t="([^"]+)"', page))
         self.assertEqual(used - nl, set())
         for a in manage.ACTIONS:
