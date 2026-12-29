@@ -9,8 +9,9 @@ the AVEVA IDE.
 ## 1. Export from AVEVA
 
 To read a whole galaxy in one go, including the code of scripts that are locked in a parent
-template, use the read-only export tool: [aveva-galaxy-export.md](aveva-galaxy-export.md).
-It writes the same Galaxy dump plus `templates.json`; choose both files in the import.
+template, use the read-only export tool `SkipperGalaxyExport`, which has its own repository.
+It writes the same Galaxy dump plus `templates.json`; choose both files in the import. See
+[templates.json](#templatesjson) for what the second file adds.
 By hand:
 
 1. In the IDE, select one or more **templates** (all their instances are exported) or
@@ -88,6 +89,14 @@ skipper import aveva.json --comment "Taken over from AVEVA"
   "create_missing_areas": true
 }
 ```
+
+### templates.json
+
+- A script that the dump has without code gets its code and trigger from the template
+  (or the nearest parent template that has it). Scripts stay QuickScript: the import shows
+  them to be rewritten as Skipper (Python) scripts.
+- Own templates (derived from `$UserDefined`) without instances are listed: the dump
+  cannot rebuild a template without an instance.
 
 ## How the mapping works
 

@@ -1,4 +1,4 @@
-//! Templates and scripts read from the Galaxy by the export tool (`tools/galaxy-export`).
+//! Templates and scripts read from the Galaxy by the export tool, which has its own repository.
 //!
 //! A Galaxy dump only holds instances, and AVEVA leaves out the code of a script that is
 //! locked in a parent template. The export tool therefore also writes `templates.json`:
@@ -216,75 +216,6 @@ mod tests {
         assert!(t.script("$Valve", "Missing").is_none());
         assert!(t.script("$Other", "Init").is_none());
         assert_eq!(t.without_instances(), vec!["$Base".to_string()]);
-    }
-
-    /// The export tool runs against a production galaxy: it may only read. Calls that check
-    /// out, change, deploy or move objects must never appear in it.
-    #[test]
-    fn export_tool_only_reads() {
-        let source = [
-            include_str!("../../../tools/galaxy-export/GalaxyExport.cs"),
-            include_str!("../../../tools/galaxy-export/Graphics.cs"),
-            include_str!("../../../tools/galaxy-export/Package.cs"),
-        ]
-        .join("\n");
-        let code: String = source
-            .lines()
-            .map(|l| l.split("//").next().unwrap_or(""))
-            .collect::<Vec<_>>()
-            .join("\n");
-        let forbidden = [
-            ".CheckOut(",
-            ".CheckIn(",
-            ".UndoCheckOut(",
-            ".Save(",
-            ".Unload(",
-            ".Deploy(",
-            ".Undeploy(",
-            ".Upload(",
-            ".SetValue(",
-            ".SetLocked(",
-            ".AddUDA(",
-            ".UpdateUDA(",
-            ".DeleteUDA(",
-            ".RenameUDA(",
-            ".AddExtensionPrimitive(",
-            ".DeleteExtensionPrimitive(",
-            ".CreateInstance(",
-            ".CreateTemplate(",
-            ".DeleteObject",
-            ".Delete(",
-            ".ImportObjects(",
-            ".Backup(",
-            ".Put",
-            ".Area =",
-            ".Host =",
-            ".Container =",
-            ".ContainedName =",
-            ".Tagname =",
-            ".Description =",
-            ".EngUnits =",
-            "GetGalaxyConfiguration",
-            // Graphics: export only, and the galaxy database is only read.
-            "ImportGraphicFromXml",
-            "ExecuteNonQuery",
-            "ExecuteScalar",
-            "INSERT ",
-            "UPDATE ",
-            "DELETE ",
-            "MERGE ",
-            "EXEC",
-            "CREATE ",
-            "ALTER ",
-            "DROP ",
-            "TRUNCATE ",
-        ];
-        for f in forbidden {
-            assert!(!code.contains(f), "the export tool must not call `{f}`");
-        }
-        assert!(code.contains("ExportObjects(EExportType.exportAsCSV"));
-        assert!(code.contains("ExportGraphicToXml"));
-        assert!(code.contains("\"SELECT "));
     }
 
     #[test]
