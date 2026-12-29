@@ -222,7 +222,11 @@ mod tests {
     /// out, change, deploy or move objects must never appear in it.
     #[test]
     fn export_tool_only_reads() {
-        let source = include_str!("../../../tools/galaxy-export/GalaxyExport.cs");
+        let source = [
+            include_str!("../../../tools/galaxy-export/GalaxyExport.cs"),
+            include_str!("../../../tools/galaxy-export/Graphics.cs"),
+        ]
+        .join("\n");
         let code: String = source
             .lines()
             .map(|l| l.split("//").next().unwrap_or(""))
@@ -260,11 +264,26 @@ mod tests {
             ".Description =",
             ".EngUnits =",
             "GetGalaxyConfiguration",
+            // Graphics: export only, and the galaxy database is only read.
+            "ImportGraphicFromXml",
+            "ExecuteNonQuery",
+            "ExecuteScalar",
+            "INSERT ",
+            "UPDATE ",
+            "DELETE ",
+            "MERGE ",
+            "EXEC",
+            "CREATE ",
+            "ALTER ",
+            "DROP ",
+            "TRUNCATE ",
         ];
         for f in forbidden {
             assert!(!code.contains(f), "the export tool must not call `{f}`");
         }
         assert!(code.contains("ExportObjects(EExportType.exportAsCSV"));
+        assert!(code.contains("ExportGraphicToXml"));
+        assert!(code.contains("\"SELECT "));
     }
 
     #[test]

@@ -14,6 +14,6 @@ if not exist "%GRACCESS%" (
   echo Set GRACCESS to its full path and run this again.
   exit /b 1
 )
-"%CSC%" /nologo /optimize+ /platform:x86 /target:exe /out:"%~dp0SkipperGalaxyExport.exe" /reference:"%GRACCESS%" "%~dp0GalaxyExport.cs"
+"%CSC%" /nologo /optimize+ /platform:x86 /target:exe /out:"%~dp0SkipperGalaxyExport.exe" /reference:"%GRACCESS%" /reference:System.Data.dll "%~dp0GalaxyExport.cs" "%~dp0Graphics.cs"
 if errorlevel 1 exit /b 1
 echo Built %~dp0SkipperGalaxyExport.exe
