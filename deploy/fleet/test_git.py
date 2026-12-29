@@ -144,7 +144,7 @@ class Copy(unittest.TestCase):
     def test_one_commit_for_every_deploy(self):
         self.deploy(1, "Start", TA100100=("1.0.0", {"a": 1}), TA100200=("1.0.0", {}))
         self.deploy(2, by="eva <x>", TA100100=("1.1.0", {"a": 2}))
-        self.assertEqual(self.server("log", "--format=%s|%an|%aI").splitlines(), ["Deploy 2|eva x|2026-01-01T00:00:02+00:00", "Start|jansen|2026-01-01T00:00:01+00:00"])
+        self.assertEqual(self.server("log", "--format=%s|%an|%at").splitlines(), ["Deploy 2|eva x|1767225602", "Start|jansen|1767225601"])
         self.assertIn("- instance TA100100 1.0.0 -> 1.1.0\n- instance TA100200 removed", self.server("log", "-1", "--format=%b"))
         self.assertEqual(self.server("ls-tree", "-r", "--name-only", "main").split(), ["README.md", "objects/TA100100.json", "versions.json"])
         copy.copy(self.repo)
