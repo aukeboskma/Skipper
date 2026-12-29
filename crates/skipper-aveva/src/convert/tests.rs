@@ -268,6 +268,24 @@ fn devices_from_mapping() {
 }
 
 #[test]
+fn device_mapping_ignores_case() {
+    // AVEVA does not care about case: a mapping for `plc01` also catches `PLC01`.
+    let mut o = Options::default();
+    o.devices.insert(
+        "plc01".into(),
+        DeviceMap {
+            name: "S7_1101".into(),
+            address: Some("10.1.1.10".into()),
+            rack: 0,
+            slot: 2,
+        },
+    );
+    let c = conv(&o);
+    assert_eq!(inst(&c, "YV110311").device.as_deref(), Some("S7_1101"));
+    assert_eq!(c.devices.len(), 1);
+}
+
+#[test]
 fn result_resolves_in_the_model() {
     use skipper_model::Resolver;
     let c = conv(&Options::default());

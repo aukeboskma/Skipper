@@ -221,9 +221,7 @@ pub fn merge_di(
     for (name, d) in defs {
         let e = di.entry(name.clone()).or_insert_with(|| DiObject {
             name: name.clone(),
-            device: opts
-                .devices
-                .get(name)
+            device: device_map(opts, name)
                 .map(|m| m.name.clone())
                 .unwrap_or_else(|| clean_name(name)),
             ..Default::default()
