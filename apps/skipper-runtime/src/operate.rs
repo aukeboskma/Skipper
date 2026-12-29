@@ -501,6 +501,7 @@ mod tests {
             link_token: None,
             i18n: Arc::new(ok(crate::i18n::Catalogs::load(&cfg.i18n))),
             secrets: Default::default(),
+            repository: crate::repository::Repository::at(std::path::Path::new("unused")),
             environments,
         });
         let b = Bench {

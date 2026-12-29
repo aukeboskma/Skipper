@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<title>Skipper · Git</title>
+<link rel="stylesheet" href="/style.css">
+<style>
+  body { margin:0; font:14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--text); }
+  header { display:flex; gap:16px; align-items:center; padding:10px 16px; background:var(--panel); border-bottom:1px solid var(--line); }
+  header h1 { font-size:16px; margin:0; } header .meta { color:var(--muted); font-size:12px; } header .spacer { flex:1; }
+  main { padding:16px; max-width:1300px; }
+  section { background:var(--panel); border:1px solid var(--line); border-radius:8px; margin-bottom:16px; }
+  section h2 { font-size:13px; margin:0; padding:10px 12px; border-bottom:1px solid var(--line); }
+  table { width:100%; border-collapse:collapse; }
+  th, td { text-align:left; padding:6px 12px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--muted); font-weight:500; font-size:12px; white-space:nowrap; }
+  th:first-child, td:first-child { width:1px; }
+  td.name { overflow-wrap:anywhere; min-width:180px; } td.state { white-space:nowrap; } td.what { font-size:12px; color:var(--muted); overflow-wrap:anywhere; min-width:200px; }
+  td small { color:var(--muted); display:block; }
+  input, select { font:inherit; color:var(--text); background:var(--bg); border:1px solid var(--line); border-radius:6px; padding:4px 7px; }
+  code { font-size:12px; overflow-wrap:anywhere; }
+  .muted { color:var(--muted); } .err { color:var(--bad); } .good { color:var(--good); } .warn { color:var(--warn); }
+  .pad { padding:10px 12px; margin:0; }
+  .form { display:grid; grid-template-columns:repeat(auto-fit, minmax(230px, 1fr)); gap:4px 16px; padding:12px; align-items:start; }
+  .form label { color:var(--muted); font-size:12px; display:block; margin:6px 0 3px; } .form input { width:100%; } .wide { grid-column:1 / -1; }
+  .help { color:var(--muted); font-size:12px; margin:3px 0 0; }
+  .bar { display:flex; gap:8px; align-items:center; padding:10px 12px; flex-wrap:wrap; } .grow { flex:1; min-width:0; overflow-wrap:anywhere; }
+  .note { padding:10px 12px; border:1px solid var(--line); border-left:4px solid var(--accent); border-radius:6px; background:var(--panel); margin:0 0 16px; }
+  .key { display:flex; gap:8px; align-items:center; padding:8px; border:1px solid var(--line); border-radius:6px; background:var(--bg); margin:6px 0; } .key code { flex:1; }
+  .key-box { padding:0 12px 10px; } .key-box summary { cursor:pointer; color:var(--muted); font-size:13px; margin-bottom:6px; }
+  .scroll { overflow-x:auto; }
+  #states { display:flex; gap:6px; flex-wrap:wrap; } #states button { font:inherit; font-size:13px; padding:3px 10px; border:1px solid var(--line); border-radius:14px; background:none; color:var(--text); cursor:pointer; }
+  #states button[aria-pressed=true] { border-color:var(--accent-fill); background:var(--accent-fill); color:#fff; }
+  #pull-bar { position:sticky; bottom:28px; background:var(--panel); border-top:1px solid var(--line); border-radius:0 0 8px 8px; }
+  #trouble ul, #failure ul { margin:4px 0 0; padding-left:20px; } #trouble li, #failure li { overflow-wrap:anywhere; }
+  progress { width:180px; accent-color:var(--accent-fill); }
+  dialog { background:var(--panel); color:var(--text); border:1px solid var(--line); border-radius:10px; max-width:520px; } dialog .row { display:flex; gap:8px; justify-content:flex-end; margin-top:16px; } dialog h2 { font-size:16px; margin:0 0 8px; }
+</style>
+</head>
+<body>
+<header>
+  <h1 data-i18n="repository.title">Git</h1>
+  <span class="spacer"></span>
+  <span class="meta" id="who"></span><span id="lang"></span>
+</header>
+<script src="/workspaces.js"></script>
+<main>
+  <p class="note" id="only-compare" hidden data-i18n="repository.only_compare"></p>
+  <section>
+    <h2 data-i18n="repository.link"></h2>
+    <div class="bar" id="linked" hidden><span class="grow" id="link-text"></span><button class="btn sec" id="edit" data-i18n="repository.edit"></button></div>
+    <form id="form" hidden>
+      <div class="form">
+        <div class="wide"><label for="url" data-i18n="repository.url"></label><input id="url" spellcheck="false" autocomplete="off" placeholder="git@git.example.com:team/plant.git"><p class="help" data-i18n="repository.url_help"></p></div>
+        <div><label for="branch" data-i18n="repository.branch"></label><input id="branch" spellcheck="false" autocomplete="off" data-i18n-ph="repository.branch_none"></div>
+        <div><label for="folder" data-i18n="repository.folder"></label><input id="folder" spellcheck="false" autocomplete="off" data-i18n-ph="repository.folder_none"></div>
+        <div data-https><label for="user" data-i18n="repository.user"></label><input id="user" spellcheck="false" autocomplete="off" data-i18n-ph="repository.user_none"></div>
+        <div data-https><label for="password" data-i18n="repository.password"></label><input id="password" type="password" autocomplete="new-password"></div>
+      </div>
+      <div class="bar"><button class="btn danger" type="button" id="unlink" data-i18n="repository.unlink"></button><span class="grow"></span><button class="btn sec" type="button" id="cancel" data-i18n="common.cancel"></button><button class="btn" data-i18n="common.save"></button></div>
+    </form>
+    <details class="key-box" id="key-box" hidden>
+      <summary data-i18n="repository.key"></summary>
+      <span data-i18n="repository.key_help"></span>
+      <div class="key"><code id="key"></code><button class="btn sec small" type="button" id="copy" data-i18n="repository.copy"></button></div>
+      <button class="btn sec small" type="button" id="new-key" data-i18n="repository.new_key"></button>
+    </details>
+    <p class="pad err" id="link-error" role="alert" hidden></p>
+    <p class="pad warn" id="readable" hidden data-i18n="devices.mqtt.no_key"></p>
+  </section>
+  <section id="differences" hidden>
+    <h2 data-i18n="repository.differences"></h2>
+    <div class="bar"><button class="btn" id="compare" data-i18n="repository.compare"></button><progress id="progress" hidden></progress><span class="grow" id="status" role="status"></span></div>
+    <div class="pad err" id="failure" role="alert" hidden></div>
+    <div id="result" hidden>
+      <div class="pad warn" id="trouble" hidden></div>
+      <div class="bar"><div id="states"></div><span class="grow"></span>
+        <select id="kind" data-i18n-title="repository.col.kind"></select><input id="q" type="search" data-i18n-ph="repository.search"></div>
+      <div class="scroll"><table><thead><tr><th><input type="checkbox" id="all" data-i18n-title="repository.all"></th><th data-i18n="repository.col.name"></th><th data-i18n="repository.col.kind"></th><th data-i18n="repository.col.state"></th><th data-i18n="repository.col.what"></th></tr></thead><tbody id="rows"></tbody></table></div>
+      <p class="pad muted" id="more"></p>
+      <div class="bar" id="pull-bar"><span class="grow" id="chosen"></span><label><input type="checkbox" id="deploy" checked> <span data-i18n="repository.deploy"></span></label><button class="btn" id="pull" data-i18n="repository.pull"></button></div>
+    </div>
+  </section>
+</main>
+<dialog id="ask"><h2 data-i18n="repository.sure"></h2><div id="ask-text"></div><div class="row"><button class="btn sec" id="ask-no" data-i18n="common.cancel"></button><button class="btn" id="ask-yes"></button></div></dialog>
+<script src="/i18n.js"></script>
+<script src="/session.js"></script>
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// In this order on the screen. `safe`: chosen by itself, because nothing of this environment is lost.
+const STATES = ['new', 'changed_there', 'changed_both', 'different', 'changed_here', 'deleted_here', 'removed', 'only_here'];
+const SAFE = ['new', 'changed_there'], LOSES = ['changed_both', 'different', 'changed_here', 'removed'];
+const KINDS = ['template', 'instance', 'device', 'display', 'symbol', 'faceplate', 'layout'];
+const SHOWN = 300;
+let S = null, R = null, seen = null, state = '', chosen = new Set(), timer = null;
+const keyOf = i => i.kind + '/' + i.name;
+
+class Refused extends Error { constructor(code, errors) { super(errors.join('\n')); this.code = code; this.errors = errors; } }
+async function api(method, path, body) {
+  const r = await fetch(path, { method, headers: { 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) }), text = await r.text();
+  let v = null; try { v = JSON.parse(text); } catch { /* a text or nothing */ }
+  if (!r.ok) throw new Refused(v?.code || '', v?.errors || [text || String(r.status)]);
+  return v;
+}
+// In plain words when there are any, with what git or the check said below it.
+function failureHtml(f) {
+  const known = f.code && I18n.has('repository.error.' + f.code), list = f.errors.filter(Boolean);
+  return (known ? esc(T('repository.error.' + f.code)) : esc(T('common.error', { msg: '' })))
+    + (list.length && !(known && f.errors.length === 1 && ['compare_first', 'busy', 'choice', 'not_simulation', 'url', 'url_password', 'password_again', 'branch_name', 'folder_name'].includes(f.code)) ? `<ul>${list.map(e => `<li>${esc(e)}</li>`).join('')}</ul>` : '');
+}
+function wrong(e) { const f = e instanceof Refused ? e : { code: '', errors: [e.message] }; $('#link-error').innerHTML = failureHtml(f); $('#link-error').hidden = false; }
+
+// --- the link ---
+const https = () => /^https:/i.test($('#url').value.trim());
+function fields() { document.querySelectorAll('[data-https]').forEach(e => { e.hidden = !https(); }); }
+function edit(on) {
+  const l = S.link?.settings;
+  $('#form').hidden = !on; $('#linked').hidden = on; $('#cancel').hidden = $('#unlink').hidden = !l;
+  if (!on) return;
+  for (const k of ['url', 'branch', 'folder', 'user']) $('#' + k).value = l?.[k] || '';
+  $('#password').value = ''; $('#password').placeholder = S.link?.has_password ? T('mail.password_keep') : '';
+  fields();
+}
+function drawLink() {
+  const l = S.link;
+  $('#only-compare').hidden = S.simulation;
+  $('#differences').hidden = !l; $('#readable').hidden = !l?.readable;
+  $('#key-box').hidden = !l || !l.public_key || /^https:/i.test(l.settings.url);
+  // Needed until git lets Skipper in.
+  $('#key-box').open = !S.compared && !S.running || S.failure?.code === 'login';
+  $('#key').textContent = l?.public_key || '';
+  if (l) $('#link-text').innerHTML = `<b>${esc(l.settings.url)}</b><br><span class="muted">${esc(T('repository.where', { branch: l.settings.branch || T('repository.branch_none'), folder: l.settings.folder || T('repository.folder_none') }))}</span>`;
+}
+$('#url').oninput = fields;
+$('#edit').onclick = () => edit(true);
+$('#cancel').onclick = () => { $('#link-error').hidden = true; edit(false); };
+$('#form').onsubmit = async ev => {
+  ev.preventDefault(); $('#link-error').hidden = true;
+  const v = id => $('#' + id).value;
+  try {
+    await api('PUT', '/api/repository', { settings: { url: v('url'), branch: v('branch'), folder: v('folder'), user: https() ? v('user') : '' }, password: v('password') || null });
+    await load(); edit(false);
+  } catch (e) { wrong(e); }
+};
+$('#unlink').onclick = async () => {
+  if (!await sure(`<p>${esc(T('repository.unlink_text'))}</p>`, T('repository.unlink'))) return;
+  try { await api('DELETE', '/api/repository'); await load(); edit(true); } catch (e) { wrong(e); }
+};
+$('#new-key').onclick = async () => {
+  if (!await sure(`<p>${esc(T('repository.new_key_text'))}</p>`, T('repository.new_key'))) return;
+  try { await api('POST', '/api/repository/key'); await load(); } catch (e) { wrong(e); }
+};
+$('#copy').onclick = async () => {
+  try { await navigator.clipboard.writeText($('#key').textContent); $('#copy').textContent = T('repository.copied'); }
+  catch { getSelection().selectAllChildren($('#key')); }
+};
+function sure(html, yes) {
+  $('#ask-text').innerHTML = html; $('#ask-yes').textContent = yes; $('#ask').returnValue = ''; $('#ask').showModal();
+  return new Promise(done => {
+    $('#ask-no').onclick = () => $('#ask').close(); $('#ask-yes').onclick = () => $('#ask').close('yes');
+    $('#ask').onclose = () => done($('#ask').returnValue === 'yes');
+  });
+}
+
+// --- the differences ---
+function drawWork() {
+  const r = S.running, p = S.pulled;
+  $('#compare').disabled = !!r; $('#pull').disabled = !!r || !chosen.size;
+  $('#progress').hidden = !r;
+  if (r?.total) { $('#progress').max = r.total; $('#progress').value = r.done; } else $('#progress').removeAttribute('value');
+  $('#status').className = 'grow ' + (r ? 'muted' : p ? 'good' : '');
+  $('#status').textContent = r ? T('repository.step.' + r.step) + (r.total ? ` ${I18n.num(r.done)} / ${I18n.num(r.total)}` : '')
+    : p ? T(p.deployed ? 'repository.pulled_deployed' : 'repository.pulled', { saved: I18n.num(p.saved), displays: I18n.num(p.displays), removed: I18n.num(p.removed) })
+    : R ? '' : T('repository.not_yet');
+  $('#failure').hidden = !S.failure || !!r; if (S.failure) $('#failure').innerHTML = failureHtml(S.failure);
+}
+function take(result) {
+  R = result; chosen = new Set(S.simulation ? R.items.filter(i => SAFE.includes(i.state)).map(keyOf) : []);
+  if (!R.items.some(i => i.state === state)) state = '';
+  const kinds = KINDS.filter(k => R.items.some(i => i.kind === k)), old = $('#kind').value;
+  $('#kind').innerHTML = `<option value="">${esc(T('repository.all_kinds'))}</option>` + kinds.map(k => `<option value="${k}">${esc(T('repository.kind.' + k))}</option>`).join('');
+  $('#kind').value = kinds.includes(old) ? old : '';
+  const notes = [];
+  if (R.problems.length) notes.push(`<b>${esc(T('repository.problems'))}</b><ul>${R.problems.map(p => `<li>${esc(p)}</li>`).join('')}</ul>`);
+  if (R.other_files.length) notes.push(esc(T('repository.other_files', { files: R.other_files.slice(0, 10).join(', ') + (R.other_files.length > 10 ? ', …' : '') })));
+  if (R.io_points) notes.push(esc(T('repository.io_points', { n: I18n.num(R.io_points) })));
+  $('#trouble').innerHTML = notes.map(n => `<div>${n}</div>`).join(''); $('#trouble').hidden = !notes.length;
+}
+function filtered() {
+  const q = $('#q').value.trim().toLowerCase(), kind = $('#kind').value;
+  return R.items.filter(i => (state ? i.state === state : i.state !== 'only_here') && (!kind || i.kind === kind) && (!q || (i.path || i.name).toLowerCase().includes(q)));
+}
+const may = i => S.simulation && i.state !== 'only_here';
+function draw() {
+  $('#result').hidden = !R; if (!R) return;
+  const count = s => R.items.filter(i => i.state === s).length, differ = R.items.length - count('only_here');
+  $('#states').innerHTML = [['', T('repository.any', { n: I18n.num(differ) })], ...STATES.filter(count).map(s => [s, `${T('repository.state.' + s)} ${I18n.num(count(s))}`])]
+    .map(([s, t]) => `<button type="button" data-s="${s}" aria-pressed="${s === state}" title="${s ? esc(T('repository.about.' + s)) : ''}">${esc(t)}</button>`).join('');
+  const list = filtered().sort((a, b) => STATES.indexOf(a.state) - STATES.indexOf(b.state) || KINDS.indexOf(a.kind) - KINDS.indexOf(b.kind) || (a.path || a.name).localeCompare(b.path || b.name));
+  $('#rows').innerHTML = list.slice(0, SHOWN).map(i => `<tr><td>${may(i) ? `<input type="checkbox" data-k="${esc(keyOf(i))}" aria-label="${esc(i.name)}" ${chosen.has(keyOf(i)) ? 'checked' : ''}>` : ''}</td>
+    <td class="name">${esc(i.name)}${i.path && i.path !== i.name ? `<small>${esc(i.path)}</small>` : ''}</td><td>${esc(T('repository.kind.' + i.kind))}</td>
+    <td class="state ${LOSES.includes(i.state) ? 'warn' : ''}" title="${esc(T('repository.about.' + i.state))}">${esc(T('repository.state.' + i.state))}</td>
+    <td class="what">${i.user ? `<div class="warn">${esc(T('repository.checked_out', { user: i.user }))}</div>` : ''}${(i.details || []).map(d => `<div>${esc(d)}</div>`).join('')}</td></tr>`).join('')
+    || `<tr><td></td><td colspan="4" class="muted">${esc(T(differ ? 'common.nothing_found' : 'repository.same'))}</td></tr>`;
+  const c = R.commit;
+  $('#more').textContent = [list.length > SHOWN ? T('repository.more', { n: I18n.num(SHOWN), all: I18n.num(list.length) }) : '', T('repository.commit', { id: c.id.slice(0, 8), title: c.title, author: c.author, at: new Date(c.at).toLocaleString(I18n.lang) }), T('repository.same_count', { n: I18n.num(R.same) })].filter(Boolean).join(' ');
+  drawChosen(list);
+}
+function drawChosen(list = filtered()) {
+  const can = list.filter(may), on = can.filter(i => chosen.has(keyOf(i))).length;
+  $('#all').checked = !!can.length && on === can.length; $('#all').indeterminate = on > 0 && on < can.length; $('#all').disabled = !can.length;
+  $('#pull-bar').hidden = !S.simulation || !R.items.some(may);
+  $('#chosen').textContent = T('repository.chosen', { n: I18n.num(chosen.size) });
+  $('#pull').disabled = !!S.running || !chosen.size;
+}
+$('#states').onclick = ev => { const b = ev.target.closest('button'); if (b) { state = b.dataset.s; draw(); } };
+$('#kind').onchange = $('#q').oninput = draw;
+$('#rows').onchange = ev => { const k = ev.target.dataset.k; if (k) { chosen[ev.target.checked ? 'add' : 'delete'](k); drawChosen(); } };
+$('#all').onchange = () => { for (const i of filtered().filter(may)) chosen[$('#all').checked ? 'add' : 'delete'](keyOf(i)); draw(); };
+$('#compare').onclick = async () => { try { await api('POST', '/api/repository/compare'); } catch (e) { S.failure = e; drawWork(); return; } await load(); };
+$('#pull').onclick = async () => {
+  const items = R.items.filter(i => chosen.has(keyOf(i))), lose = LOSES.map(s => [s, items.filter(i => i.state === s)]).filter(x => x[1].length);
+  if (lose.length) {
+    const html = lose.map(([s, l]) => `<p><b>${esc(T('repository.state.' + s))}: ${I18n.num(l.length)}</b><br>${esc(T('repository.lose.' + s))}<br><span class="muted">${esc(l.slice(0, 8).map(i => i.name).join(', ') + (l.length > 8 ? ', …' : ''))}</span></p>`).join('');
+    if (!await sure(html, T('repository.pull'))) return;
+  }
+  try { await api('POST', '/api/repository/pull', { commit: R.commit.id, items: items.map(i => [i.kind, i.name]), deploy: $('#deploy').checked }); } catch (e) { S.failure = e; drawWork(); return; }
+  await load();
+};
+async function load() {
+  clearTimeout(timer);
+  try {
+    S = await api('GET', '/api/repository');
+    drawLink();
+    if (!S.running && S.number !== seen) {
+      seen = S.number;
+      if (S.compared) take(await api('GET', '/api/repository/differences')); else R = null;
+      draw();
+    }
+    drawWork();
+  } catch (e) { wrong(e); }
+  if (S?.running) timer = setTimeout(load, 700);
+}
+(async () => {
+  await I18n.init();
+  $('#lang').append(I18n.picker());
+  try { $('#who').textContent = (await api('GET', '/api/info')).user; } catch { /* the next call says it */ }
+  await load();
+  if (S) edit(!S.link);
+})();
+</script>
+</body>
+</html>

@@ -1328,6 +1328,7 @@
     "only_simulation": "This is a screen server, so only a simulation can be made here. For a test with real PLCs, use a separate Skipper.",
     "open": "Open",
     "open_eng": "Engineering",
+    "open_git": "Git",
     "open_hmi": "Operate",
     "remove": "Remove…",
     "remove_help": "The environment stops and disappears from the list. Its databases stay on the server. Type the name {name} to confirm.",
@@ -3075,6 +3076,7 @@
     "parameters": "Parameters",
     "parameter_sets": "Change sets",
     "recipes": "Recipes",
+    "repository": "Git",
     "rights": "Rights",
     "roles": "Roles",
     "screenshots": "Screenshots",
@@ -3693,6 +3695,130 @@
     "via_plc": "from the PLC",
     "waiting": "Submitted by {user} on {time}; waiting for approval.",
     "yes": "yes"
+  },
+  "repository": {
+    "title": "Git",
+    "link": "Link with a git repository",
+    "edit": "Change",
+    "url": "Address of the repository",
+    "url_help": "SSH, such as git@git.example.com:team/plant.git, or an address that starts with https://. For SSH, Skipper makes a key itself. Skipper only reads and changes nothing in git.",
+    "branch": "Branch",
+    "branch_none": "main branch",
+    "folder": "Folder in the repository",
+    "folder_none": "everything",
+    "user": "User name",
+    "user_none": "not needed with a token",
+    "password": "Password or token",
+    "where": "Branch: {branch} · Folder: {folder}",
+    "unlink": "Unlink",
+    "unlink_text": "The environment stays as it is. Only the link, the key and what Skipper remembered of earlier comparisons go away.",
+    "key": "Key of Skipper",
+    "key_help": "Add this public key to the repository as a deploy key, read-only:",
+    "copy": "Copy",
+    "copied": "Copied",
+    "new_key": "New key",
+    "new_key_text": "The old key stops working. Add the new one to the repository.",
+    "only_compare": "This environment is not a simulation. You can compare here but not pull, so that nothing from git reaches a real PLC by accident.",
+    "differences": "Differences",
+    "compare": "Compare",
+    "not_yet": "Not compared yet since Skipper started.",
+    "step": {
+      "fetch": "Fetching from git…",
+      "read": "Reading files…",
+      "compare": "Comparing with this environment…",
+      "objects": "Saving objects…",
+      "displays": "Saving displays…",
+      "deploy": "Deploying…"
+    },
+    "pulled": "Pulled: {saved} objects, {displays} displays, {removed} removed. Not deployed yet.",
+    "pulled_deployed": "Pulled and deployed: {saved} objects, {displays} displays, {removed} removed.",
+    "any": "All differences {n}",
+    "state": {
+      "new": "New",
+      "changed_there": "Changed in git",
+      "changed_both": "Changed on both sides",
+      "different": "Different",
+      "changed_here": "Changed here",
+      "deleted_here": "Deleted here",
+      "removed": "Gone from git",
+      "only_here": "Only here"
+    },
+    "about": {
+      "new": "In git and not in this environment yet",
+      "changed_there": "Changed in git, not here",
+      "changed_both": "Changed in git and here since they were the same",
+      "different": "Never been the same, so it is not known who changed it",
+      "changed_here": "Changed here, not in git",
+      "deleted_here": "Deleted here, still in git",
+      "removed": "Was in git and is not any more",
+      "only_here": "Has never been in git. Pulling leaves it alone"
+    },
+    "lose": {
+      "changed_both": "The change made here is replaced by the one from git.",
+      "different": "What is here is replaced by what is in git.",
+      "changed_here": "The change made here is undone.",
+      "removed": "Is removed here too."
+    },
+    "kind": {
+      "template": "Template",
+      "instance": "Object",
+      "device": "PLC",
+      "display": "Display",
+      "symbol": "Symbol",
+      "faceplate": "Faceplate",
+      "layout": "Screen layout"
+    },
+    "col": {
+      "name": "Name",
+      "kind": "Kind",
+      "state": "Difference",
+      "what": "What pulling changes"
+    },
+    "all": "Everything in this list",
+    "all_kinds": "All kinds",
+    "search": "Search by name or area",
+    "more": "The first {n} of {all}; search to see the others.",
+    "commit": "Git: {id} “{title}” by {author}, {at}.",
+    "same_count": "{n} the same.",
+    "same": "No differences with git.",
+    "checked_out": "Checked out by {user}",
+    "problems": "Pulling everything at once would be refused now:",
+    "other_files": "Skipped, not files of Skipper: {files}",
+    "io_points": "The files also hold {n} lines of the I/O list. Those are not compared and not pulled.",
+    "chosen": "{n} chosen. What they need and is not here yet comes along.",
+    "deploy": "then deploy",
+    "pull": "Pull",
+    "sure": "Are you sure?",
+    "error": {
+      "url": "Give an address like git@server:folder/name.git or https://server/folder/name.git.",
+      "url_password": "Put the password in its own field, not in the address.",
+      "branch_name": "This name of a branch is not possible.",
+      "folder_name": "Give a folder in the repository, without .. in it.",
+      "password_again": "Give the password again: the old one was for another server or user.",
+      "password": "The stored password or key cannot be read.",
+      "login": "The git server does not let Skipper in. Has the key been added to the repository, or is the password right?",
+      "branch": "This branch is not in the repository.",
+      "folder": "This folder is not in the repository.",
+      "not_found": "The repository was not found. Is the address right, and does this key or user have access?",
+      "network": "This server cannot reach the git server.",
+      "certificate": "The certificate of the git server is not trusted.",
+      "host_key": "The git server has another key than before. If that is right, save the link again.",
+      "timeout": "Git takes too long.",
+      "no_git": "Git is not installed on this server. Update the server on the management page.",
+      "git": "Git gives an error:",
+      "disk": "Skipper cannot write on this server:",
+      "database": "The configuration database gives an error:",
+      "content": "A file in the repository is not right, so nothing was compared:",
+      "nothing": "There are no files of Skipper in this folder.",
+      "moved": "These were changed here after comparing. Nothing was pulled; look at the new differences first.",
+      "save": "Saving was refused. What is still listed below as a difference was not pulled:",
+      "deploy": "Everything was saved, but deploying failed:",
+      "busy": "A comparison or pull is already running.",
+      "compare_first": "Compare again first.",
+      "choice": "Choose from the list of differences.",
+      "not_simulation": "Pulling is only possible in a simulation.",
+      "no_link": "There is no link."
+    }
   },
   "rights": {
     "add_user": "Add exception for user",
@@ -4625,6 +4751,24 @@
         "list": { "title": "Packages", "text": "A package holds changes to displays that belong together." },
         "package": { "title": "Test, approve, publish", "text": "You go through these steps here. Operators get everything in one go, and you can also go back." },
         "new": { "title": "New package", "text": "Start here when you want to publish several changes together." }
+      },
+      "repository": {
+        "link": {
+          "title": "The link",
+          "text": "The git repository, branch and folder that this environment can pull from."
+        },
+        "compare": {
+          "title": "Compare",
+          "text": "Fetches the newest version from git and shows what differs. Nothing changes yet."
+        },
+        "differences": {
+          "title": "The differences",
+          "text": "New, changed or gone, and on which side. Tick what you want to have."
+        },
+        "pull": {
+          "title": "Pull",
+          "text": "Puts what you ticked in this environment. Only possible in a simulation."
+        }
       },
       "layout": {
         "list": { "title": "Layouts", "text": "A layout puts a fixed menu around the process displays." },

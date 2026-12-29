@@ -78,6 +78,9 @@ git config --global http.https://192.168.1.61/.sslCAInfo C:/Users/naam/skipper-c
 Daarna werken `git clone`, `git pull` en `git push` met je gebruiker en wachtwoord van Forgejo. Alles gaat via
 `https`, niet via SSH.
 
+Een [omgeving](omgevingen.md) van Skipper kan zo'n repository [vergelijken en ophalen](repository.md). Gebruik daar het
+adres met `https` en een token van Forgejo.
+
 **Een kopie van een repository op GitHub:** kies bij het plusje **Nieuwe migratie** en zet *spiegel* aan. Daarvoor moet
 `git-1` zelf bij GitHub kunnen; via de updateserver gaat dat niet.
 

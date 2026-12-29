@@ -40,6 +40,9 @@ const NOT_COPIED: &[&str] = &[
     // Messages between the operators of the original.
     "operator_notice",
     "operator_notice_read",
+    // The copy gets a link of its own.
+    "repository_known",
+    "repository_link",
     "runtime_device",
     "runtime_lease",
     "runtime_node",

@@ -132,6 +132,12 @@
       ['package', ['#package']],
       ['new', ['#new']],
     ] },
+    { id: 'repository', screen: '/repository', name: 'nav.repository', steps: [
+      ['link', ['section:has(#linked)']],
+      ['compare', ['#compare']],
+      ['differences', ['#states']],
+      ['pull', ['#pull-bar']],
+    ] },
     { id: 'layout', screen: '/hmi/layout', name: 'nav.layout', steps: [
       ['list', ['section:has(> #add)']],
       ['plan', ['#plan']],

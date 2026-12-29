@@ -171,45 +171,64 @@ async fn preview(State(st): State<St>, headers: HeaderMap, Json(req): Json<SaveR
     }
 }
 
-async fn save(State(st): State<St>, headers: HeaderMap, Json(mut req): Json<SaveReq>) -> Response {
+async fn save(State(st): State<St>, headers: HeaderMap, Json(req): Json<SaveReq>) -> Response {
     let (user, store) = match engineer(&st, &headers) {
-        Ok(x) => match crate::snmp::protect_all(&mut req.changes, &st.secrets) {
-            Ok(()) => x,
-            Err(r) => return r,
-        },
+        Ok(x) => x,
         Err(r) => return r,
     };
-    let errors = crate::opcua::protect_all(&mut req.changes, &st.secrets);
-    if !errors.is_empty() {
-        let body = Json(json!({ "errors": errors }));
-        return (StatusCode::UNPROCESSABLE_ENTITY, body).into_response();
-    }
-    let errors = crate::fetch::protect_all(&mut req.changes, &st.secrets);
-    if !errors.is_empty() {
-        let body = Json(json!({ "errors": errors }));
-        return (StatusCode::UNPROCESSABLE_ENTITY, body).into_response();
-    }
-    let comment = req.comment.as_deref().filter(|c| !c.trim().is_empty());
-    if let Err(r) = crate::mqtt_receive::protect_all(&mut req.changes, &st.secrets) {
-        return r;
-    }
     let need = match req.take {
         true => Need::Free,
         false => Need::CheckedOut,
     };
-    match store.save_with(&req.changes, &user, comment, need).await {
+    match save_changes(
+        &st,
+        &store,
+        &user,
+        req.changes,
+        req.comment.as_deref(),
+        need,
+    )
+    .await
+    {
+        Ok(saved) => Json(json!({ "saved": saved })).into_response(),
+        Err(r) => r,
+    }
+}
+
+/// Check, save and audit, with the passwords in `changes` encrypted.
+pub async fn save_changes(
+    st: &ApiState,
+    store: &ConfigStore,
+    user: &str,
+    mut changes: Changes,
+    comment: Option<&str>,
+    need: Need,
+) -> Result<Vec<Saved>, Response> {
+    let refuse = |errors: Vec<String>| match errors.is_empty() {
+        true => Ok(()),
+        false => {
+            let body = Json(json!({ "errors": errors }));
+            Err((StatusCode::UNPROCESSABLE_ENTITY, body).into_response())
+        }
+    };
+    crate::snmp::protect_all(&mut changes, &st.secrets)?;
+    refuse(crate::opcua::protect_all(&mut changes, &st.secrets))?;
+    refuse(crate::fetch::protect_all(&mut changes, &st.secrets))?;
+    crate::mqtt_receive::protect_all(&mut changes, &st.secrets)?;
+    let comment = comment.filter(|c| !c.trim().is_empty());
+    match store.save_with(&changes, user, comment, need).await {
         Ok((saved, io)) => {
-            crate::io::audit_saved(&st, &io, &user, comment).await;
-            audit_saved(&st, &saved, &user, comment).await;
-            Json(json!({ "saved": saved })).into_response()
+            crate::io::audit_saved(st, &io, user, comment).await;
+            audit_saved(st, &saved, user, comment).await;
+            Ok(saved)
         }
         Err(e) => {
             if !matches!(e, ConfigError::Invalid(_)) {
                 st.audit
-                    .record(AuditEvent::new(Category::Engineering, "save", &user).failed(&e))
+                    .record(AuditEvent::new(Category::Engineering, "save", user).failed(&e))
                     .await;
             }
-            fail(e)
+            Err(fail(e))
         }
     }
 }
@@ -325,29 +344,40 @@ async fn deploy(State(st): State<St>, headers: HeaderMap, Json(req): Json<Deploy
         Err(r) => return r,
     };
     let node = req.node.unwrap_or_else(|| st.deploy_node.clone());
-    let comment = req.comment.as_deref().filter(|c| !c.trim().is_empty());
-    match store.deploy(&node, &user, comment, false).await {
+    let (comment, notice) = (req.comment.as_deref(), req.notice.as_deref());
+    match deploy_all(&st, &store, &user, &node, comment, notice).await {
         Ok(p) => {
-            let mut e = AuditEvent::new(Category::Engineering, "deploy", &user)
-                .object(node.clone())
-                .details(serde_json::to_value(&p).unwrap_or_default());
+            let id = store.latest_deployment(&node).await.ok().flatten();
+            Json(json!({ "node": node, "deployment": id, "plan": p })).into_response()
+        }
+        Err(e) => fail(e),
+    }
+}
+
+/// Deploy everything that is configured, audited and with the message for the operators.
+pub async fn deploy_all(
+    st: &ApiState,
+    store: &ConfigStore,
+    user: &str,
+    node: &str,
+    comment: Option<&str>,
+    notice: Option<&str>,
+) -> Result<skipper_model::deploy::DeployPlan, ConfigError> {
+    let comment = comment.filter(|c| !c.trim().is_empty());
+    let event = AuditEvent::new(Category::Engineering, "deploy", user).object(node.to_string());
+    match store.deploy(node, user, comment, false).await {
+        Ok(p) => {
+            let mut e = event.details(serde_json::to_value(&p).unwrap_or_default());
             if let Some(c) = comment {
                 e = e.comment(c);
             }
             st.audit.record(e).await;
-            crate::notices::deployed(&st, &user, req.notice.as_deref(), &p).await;
-            let id = store.latest_deployment(&node).await.ok().flatten();
-            Json(json!({ "node": node, "deployment": id, "plan": p })).into_response()
+            crate::notices::deployed(st, user, notice, &p).await;
+            Ok(p)
         }
         Err(e) => {
-            st.audit
-                .record(
-                    AuditEvent::new(Category::Engineering, "deploy", &user)
-                        .object(node.clone())
-                        .failed(&e),
-                )
-                .await;
-            fail(e)
+            st.audit.record(event.failed(&e)).await;
+            Err(e)
         }
     }
 }

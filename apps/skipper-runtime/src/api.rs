@@ -399,6 +399,8 @@ pub struct ApiState {
     pub environments: Arc<crate::environments::Environments>,
     /// For passwords in the database that Skipper has to use itself.
     pub secrets: crate::secrets::Secrets,
+    /// The git repository that this environment is linked to.
+    pub repository: crate::repository::Repository,
 }
 
 type St = Arc<ApiState>;
@@ -446,6 +448,7 @@ pub fn router(state: St) -> Router {
         .merge(crate::nodes::routes())
         .merge(crate::notices::routes())
         .merge(crate::opcua::routes())
+        .merge(crate::repository::routes())
         .merge(crate::scripts::api::routes())
         .merge(crate::snmp::routes())
         .merge(crate::hmi::routes())
