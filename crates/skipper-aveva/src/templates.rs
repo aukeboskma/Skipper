@@ -225,6 +225,7 @@ mod tests {
         let source = [
             include_str!("../../../tools/galaxy-export/GalaxyExport.cs"),
             include_str!("../../../tools/galaxy-export/Graphics.cs"),
+            include_str!("../../../tools/galaxy-export/Package.cs"),
         ]
         .join("\n");
         let code: String = source

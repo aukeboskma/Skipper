@@ -43,11 +43,25 @@ namespace Skipper.GalaxyExport
             "WHERE g.namespace_id = 3 AND g.is_template = 0 AND g.tag_name LIKE @pattern " +
             "ORDER BY g.tag_name";
 
-        /// Exports the matching symbols. Returns the number that failed.
-        public static int Export(IGalaxy galaxy, string sqlServer, string pattern, string outDir, Log log)
+        /// Exports the matching symbols, or the named ones (`given`, comma separated: also
+        /// names the list does not hold, such as `$Valve.Faceplate` for a template's own
+        /// symbol). Returns the number that failed.
+        public static int Export(IGalaxy galaxy, string sqlServer, string pattern, string given, string outDir, Log log)
         {
-            List<string> names = List(sqlServer, galaxy.Name, pattern);
-            log.Line(names.Count + " graphic(s) in the Graphic Toolbox matching '" + pattern + "'");
+            List<string> names;
+            if (given.Length > 0)
+            {
+                names = new List<string>();
+                foreach (string n in given.Split(','))
+                    if (n.Trim().Length > 0)
+                        names.Add(n.Trim());
+                log.Line(names.Count + " graphic(s) named with -Symbol");
+            }
+            else
+            {
+                names = List(sqlServer, galaxy.Name, pattern);
+                log.Line(names.Count + " graphic(s) in the Graphic Toolbox matching '" + pattern + "'");
+            }
             if (names.Count == 0)
                 return 0;
 
