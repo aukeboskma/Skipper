@@ -32,6 +32,7 @@ cannot do that: keep it in a network of its own.
 | `ide-1` | Engineering | Optional; without it you engineer on `hmi-1` | 1 | Operators do not notice; no engineering for a while |
 | `script-1a`, `script-1b` | Scripts, apart from reading PLCs | Optional; without it scripts run on the PLC servers | 1 server or pair | The standby takes over and keeps the script memory |
 | `mqtt-1` | Broker for sensors, cameras and other systems | Optional | 1 | Only values over MQTT turn bad |
+| `git-1` | Git server: what changed with every deploy, and your own repositories | Optional | 1 | Everything keeps running; the copy catches up later |
 | `dwh-1` | Data warehouse for reports over long periods | Optional | 1 | Reports wait |
 | `manage-1` | Installs, updates and backs up all others | Yes, for installing and updating | 1 | Everything keeps running; no updates for a while |
 | `update-1` | Passes on updates when the VMs have no internet | Only when the VMs have no internet | 1 | Everything keeps running; no updates for a while |
@@ -74,4 +75,4 @@ More, in Dutch: [Every VM and how to install it](../../beheer-vm.md) ·
 [Management page](../../beheer-pagina.md) · [Databases with a copy](../../databases-dubbel.md) ·
 [Screen server](../../schermserver.md) · [Engineering server](../../ontwikkelserver.md) ·
 [Script server](../../scriptserver.md) · [MQTT broker](../../mqtt-broker.md) ·
-[Update server](../../updateserver.md).
+[Git server](../../git-server.md) · [Update server](../../updateserver.md).

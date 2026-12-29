@@ -32,6 +32,7 @@ protocol niet: houd dat in een eigen netwerk.
 | `ide-1` | Ontwikkelen | Optioneel; zonder ontwikkel je op `hmi-1` | 1 | Operators merken niets; even niet ontwikkelen |
 | `script-1a`, `script-1b` | Scripts, los van het lezen van PLC's | Optioneel; zonder draaien scripts op de PLC-servers | 1 server of paar | De reserve neemt het over, met het geheugen van de scripts |
 | `mqtt-1` | Broker voor sensoren, camera's en andere systemen | Optioneel | 1 | Alleen waarden via MQTT worden slecht |
+| `git-1` | Git-server: wat er per deploy is veranderd, en je eigen repositories | Optioneel | 1 | Alles draait door; de kopie wordt later bijgewerkt |
 | `dwh-1` | Datawarehouse voor rapporten over lange perioden | Optioneel | 1 | Rapporten wachten |
 | `manage-1` | Richt alle andere in, werkt ze bij en maakt back-ups | Ja, om te installeren en bij te werken | 1 | Alles draait door; even niet bijwerken |
 | `update-1` | Geeft updates door als de VM's geen internet hebben | Alleen als de VM's geen internet hebben | 1 | Alles draait door; even niet bijwerken |
@@ -73,4 +74,4 @@ Zet de `a` en de `b` van een paar nooit op dezelfde fysieke server.
 Meer: [Elke VM en hoe je hem installeert](../../beheer-vm.md) · [De beheerpagina](../../beheer-pagina.md) ·
 [Databases met een kopie](../../databases-dubbel.md) · [Schermserver](../../schermserver.md) ·
 [Ontwikkelserver](../../ontwikkelserver.md) · [Scriptserver](../../scriptserver.md) ·
-[MQTT-broker](../../mqtt-broker.md) · [Updateserver](../../updateserver.md).
+[MQTT-broker](../../mqtt-broker.md) · [Git-server](../../git-server.md) · [Updateserver](../../updateserver.md).

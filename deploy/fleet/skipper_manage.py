@@ -589,7 +589,8 @@ class Worker:
         try:
             route = {("POST", "login"): self.login, ("POST", "logout"): self.logout, ("GET", "state"): self.state,
                      ("GET", "log"): self.log, ("POST", "check"): self.check_now, ("POST", "start"): self.start, ("POST", "close"): self.close,
-                     ("POST", "facts"): self.facts, ("POST", "plan"): self.plan, ("POST", "link"): self.link, ("POST", "unlink"): self.unlink}  # fmt: skip
+                     ("POST", "facts"): self.facts, ("POST", "plan"): self.plan, ("POST", "link"): self.link, ("POST", "unlink"): self.unlink,
+                     ("POST", "git"): self.git_login}  # fmt: skip
             f = route.get((q["method"], q["path"]))
             if not f:
                 raise Refused(404, "unknown")
@@ -620,8 +621,23 @@ class Worker:
             "user": session["user"], "fresh": time.time() - session["typed"] < FRESH, "page": page_version(),
             "own": {"name": socket.gethostname(), "reboot": REBOOT.exists()},
             "vms": self.vms, "source": self.source, "job": job, "history": done,
-            "backup": backups[-1] if backups else None, "hosts": self.hosts, "unlinked": self.unlinked(), "mirror": self.mirror,
+            "backup": backups[-1] if backups else None, "hosts": self.hosts, "unlinked": self.unlinked(), "mirror": self.mirror, "git": self.git_server(),
         }  # fmt: skip
+
+    def git_server(self):
+        found = next(((n, v) for n, v in self.vm_list().items() if v.get("role") == "git"), None)
+        if not found:
+            return None
+        backups = sorted(p.stem for p in (BACKUPS / "git").glob("*.tar"))
+        return {"name": found[0], "address": found[1]["address"], "backup": backups[-1] if backups else None}
+
+    def git_login(self, q, session):
+        """The first user of the git server; the password works until that person chose another."""
+        password = (read(ETC / "fleet.json") or {}).get("git", {}).get("password")
+        if not password:
+            raise Refused(400, "git-none")
+        self.confirmed(q, session)
+        return {"user": module("skipper_git").FIRST, "password": password}
 
     def log(self, q, _):
         job = str(q["body"].get("job", ""))
@@ -850,7 +866,7 @@ def serve_worker():
 
 
 FILES = {"/": ("manage.html", "text/html"), "/manage.js": ("manage.js", "text/javascript"), "/texts.js": ("texts.js", "text/javascript"),
-         "/hosts.js": ("hosts.js", "text/javascript"), "/mirror.js": ("mirror.js", "text/javascript"),
+         "/hosts.js": ("hosts.js", "text/javascript"), "/mirror.js": ("mirror.js", "text/javascript"), "/git.js": ("git.js", "text/javascript"),
          "/manage.css": ("manage.css", "text/css"), "/logo.svg": ("logo.svg", "image/svg+xml")}  # fmt: skip
 COOKIE = "__Host-skipper-manage"
 

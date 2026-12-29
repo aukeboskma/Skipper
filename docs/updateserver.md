@@ -24,6 +24,9 @@ automatische beveiligingsupdates van Ubuntu uit. Bijwerken doe je met de knoppen
 [beheerpagina](beheer-pagina.md), of met `sudo skipper-fleet update` en `sudo skipper-fleet os-update`.
 Alleen de updateserver zelf werkt zijn eigen Ubuntu elke nacht bij en herstart zo nodig om 4 uur.
 
+Heb je een [git-server](git-server.md), dan komt ook Forgejo hiervandaan. Is de updateserver ouder dan
+dat, kies dan op de beheerpagina bij **Updateserver** eerst voor vernieuwen.
+
 ## 1. De firewall
 
 | Van | Naar | Poort |

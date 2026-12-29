@@ -161,6 +161,9 @@ what happens when it fails: **[The machines](docs/help/en/machines.md)**
 - **Recipe management** (ISA-88): master recipes per unit with parameters, limits and a
   procedure. Versions are approved by a second person and then fixed, taken over from the PLC
   and compared with it all the time ([docs](docs/recipes.md)).
+- **Local git server:** after every deploy a copy of the templates, objects, displays and scripts
+  goes to a git server (Forgejo) on a VM of its own, so you see what changed, by whom and when
+  ([docs](docs/git-server.md)).
 - **Logs page:** the technical logs of all VMs together, with search and filters on machine,
   service, time and severity ([docs](docs/logs.md)).
 - **Updates without internet:** one update server passes on Ubuntu, TimescaleDB, Rust and Skipper

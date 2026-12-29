@@ -27,6 +27,7 @@ install -m 755 deploy/fleet/skipper-node deploy/fleet/skipper-fleet "$ROOT/usr/b
 install -m 644 deploy/fleet/skipper_pair.py deploy/fleet/skipper_tls.py "$ROOT/usr/share/skipper/"
 install -m 644 deploy/fleet/skipper_updates.py "$ROOT/usr/share/skipper/"
 install -m 644 deploy/fleet/skipper_manage.py "$ROOT/usr/share/skipper/"
+install -m 644 deploy/fleet/skipper_git.py deploy/fleet/skipper_git_copy.py "$ROOT/usr/share/skipper/"
 install -m 644 deploy/fleet/skipper_mqtt.py "$ROOT/usr/share/skipper/"
 install -m 644 deploy/fleet/skipper_readers.py "$ROOT/usr/share/skipper/"
 install -m 644 deploy/fleet/skipper_roles.py "$ROOT/usr/share/skipper/"
@@ -44,6 +45,7 @@ for u in skipper-agent.service skipper-runtime.service skipper-dwh.service skipp
 done
 install -m 644 deploy/fleet/skipper-{votes,firewall}.service "$ROOT/usr/lib/systemd/system/"
 install -m 644 deploy/fleet/skipper-manage{,-web}.service "$ROOT/usr/lib/systemd/system/"
+install -m 644 deploy/fleet/skipper-git-copy.service "$ROOT/usr/lib/systemd/system/"
 install -m 644 deploy/fleet/skipper-backup.{service,timer} "$ROOT/usr/lib/systemd/system/"
 cat > "$ROOT/DEBIAN/control" <<CONTROL
 Package: skipper

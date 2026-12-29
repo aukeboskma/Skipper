@@ -27,6 +27,12 @@ PARTS = [
     ("Ubuntu voor een nieuwe VM", "images/noble/SHA256SUMS"),
 ]
 
+# Only with a git server in the list.
+GIT_PARTS = [
+    ("Forgejo", "forgejo/v15.0.15/forgejo-15.0.15-linux-amd64.asc"),
+    ("Sleutel van Forgejo", "keys/forgejo.asc"),
+]
+
 SETUP = r"""
 set -euo pipefail
 exec >&2
@@ -154,8 +160,9 @@ def check(fl, fleet):
 
     fl.say(f"Updateserver {s['address']}")
     show("Verbinding met GitHub", github(updates.mirror()))
+    parts = PARTS + (GIT_PARTS if any(v.get("role") == "git" for v in fleet["vms"].values()) else [])
     with ThreadPoolExecutor(8) as pool:
-        for (name, _), error in zip(PARTS, pool.map(lambda p: one_part(updates, s, p[1]), PARTS)):
+        for (name, _), error in zip(parts, pool.map(lambda p: one_part(updates, s, p[1]), parts)):
             show(name, error)
         if fleet["vms"]:
             fl.say("VM's")

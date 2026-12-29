@@ -22,6 +22,7 @@ Valt de beheer-VM uit, dan draait de rest gewoon door. Je kunt dan alleen even n
 | `conf` | Configuratie, audit trail en de keuze welke server actief is | `conf-1` |
 | `hist` | Historian: meetwaarden, alarmjournaal en batches | `hist-1` |
 | `mqtt` | Broker voor MQTT: sensoren, camera's en andere systemen, zie [mqtt-broker.md](mqtt-broker.md); niet verplicht | `mqtt-1` |
+| `git` | Git-server met een kopie van de configuratie na elke deploy, zie [git-server.md](git-server.md); niet verplicht | `git-1` |
 | `plc` | PLC's lezen, alarmen, scripts en het bedienscherm | `plc-1a` en `plc-1b` |
 | `script` | De scripts, los van het lezen van PLC's ([uitleg](scriptserver.md)); niet verplicht | `script-1a` en `script-1b` |
 | `hmi` | Schermserver: waarden en alarmen van alle PLC-servers samen op één scherm | `hmi-1` |
@@ -116,6 +117,7 @@ sudo skipper-fleet create 192.168.1.10 plc-3a dwh-1 --first 192.168.1.70
 | `plc`, `script`, `hmi` | 2 | 1536 MB | 20 GB |
 | `ide` | 2 | 3072 MB | 20 GB |
 | `dwh` | 2 | 2048 MB | 40 GB |
+| `git` | 2 | 2048 MB | 50 GB |
 | `mqtt`, `plc-sim`, `witness` | 1 | 1024 MB | 15 GB |
 
 Dit is genoeg voor een test. Voor echt gebruik geef je `hist` en `plc` meer: zet de VM uit, pas in
@@ -300,6 +302,7 @@ Eigen instellingen voor de PLC-servers zet je op de beheer-VM in
 |---|---|
 | Configuratie en audit trail, ook van [extra omgevingen](omgevingen.md) | Elke nacht om 02:30 vanzelf, de laatste 30 blijven bewaard op de beheer-VM |
 | `manage-1` (sleutels, wachtwoorden en de back-ups) | Proxmox: **Datacenter > Backup**, op een andere schijf of server |
+| `git-1` | Ook elke nacht, de laatste 7. Terugzetten: zie [git-server.md](git-server.md) |
 | `mqtt-1` | Niet nodig: de accounts staan op `manage-1` |
 | `hist-1` (meetwaarden) | Proxmox: **Datacenter > Backup**, op een andere schijf of server |
 

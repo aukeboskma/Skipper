@@ -144,10 +144,11 @@ def data(lang):
     d.box(e, 454, we, 84, ("Dashboards, MES", "Dashboards, MES"), ("listen over MQTT", "luisteren via MQTT"), outside=True)
 
     d.frame(b - 16, 600, c + wc - b + 32, 250, "DATABASES", 214)
-    d.text(b - 2, 834, (f"plc, script, {HMI} and ide read conf-1", f"plc, script, {HMI} en ide lezen conf-1"), "small")
+    d.text(b - 2, 843, (f"plc, script, {HMI} and ide read conf-1", f"plc, script, {HMI} en ide lezen conf-1"), "small")
     d.box(b, 640, wb, 84, "conf-1a / conf-1b", ("configuration, users,", "configuratie, gebruikers,"), ("audit trail, monitoring", "audit trail, bewaking"), note=("1b optional", "1b optioneel"))
     d.box(c, 640, wc, 84, "hist-1a / hist-1b", ("values, alarms, batches", "waarden, alarmen, batches"), note=("1b optional", "1b optioneel"))
     d.box(c, 752, wc, 84, "dwh-1", ("hours, KPIs, shifts", "uren, KPI's, ploegen"), optional=("optional", "optioneel"))
+    d.box(b, 748, wb, 78, "git-1", ("what changed per deploy", "wat er per deploy wijzigde"), optional=("optional", "optioneel"))
     d.box(a, 640, wa, 84, f"{WITNESS}-1", ("third vote: who is active?", "derde stem: wie is actief?"), optional=("only with conf-1b", "alleen met conf-1b"))
     d.box(e, 640, we, 196, ("Reports", "Rapportage"), "Power BI, Excel,", "SQL Server, DBeaver", "", ("with an account that", "met een account dat"),
           ("can only read", "alleen kan lezen"), outside=True)  # fmt: skip
@@ -175,6 +176,7 @@ def data(lang):
     d.line("conf", [(b + 215, 640), (b + 215, 376)])
     d.label(b + 225, 560, ("what to do", "wat te doen"), "conf", "start")
     d.line("conf", [(a + wa, 682), (b, 682)], start=True)
+    d.line("conf", [(b + 125, 724), (b + 125, 748)])
 
     # History
     d.line("hist", [(b + wb, 360), (660, 360), (660, 682), (c, 682)])
@@ -228,7 +230,8 @@ def manage(lang):
         (("Screens", "Schermen"), (
             (f"{HMI}-1, …", ("operating", "bedienen"), True), ("ide-1", ("engineering", "ontwikkelen"), True))),
         (("Others", "Overig"), (
-            ("mqtt-1", ("MQTT broker", "MQTT-broker"), True), ("plc-sim", ("simulated PLCs", "nagebootste PLC's"), True))),
+            ("mqtt-1", ("MQTT broker", "MQTT-broker"), True), ("git-1", ("git server", "git-server"), True),
+            ("plc-sim", ("simulated PLCs", "nagebootste PLC's"), True))),
     )  # fmt: skip
     w, xs = 268, (50, 342, 634, 926)
     d.line("work", [(xs[0] + w / 2, bus), (xs[-1] + w / 2, bus)], end=False, halo=False)
