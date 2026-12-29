@@ -8,6 +8,7 @@ everything the [AVEVA import](aveva-import.md) needs in one go:
 |---|---|
 | `galaxy-dump.csv` | Every instance (or those of one area): the same file as *Galaxy > Export > Galaxy Dump* in the IDE. |
 | `templates.json` | Every template with its parent, toolset, number of instances and scripts. The scripts are read from the templates themselves, so scripts that are locked in a parent template (exported without code in a dump) have their code. |
+| `graphics\*.xml` | With `-Graphics`: each Graphic Toolbox symbol as XML, see [Graphics](#graphics). |
 | `export-log.txt` | What was read, and objects that were checked out at the time. |
 
 In Skipper, **Engineering > Import > AVEVA Galaxy dump**, choose `galaxy-dump.csv` and
@@ -54,13 +55,42 @@ SkipperGalaxyExport.exe -Galaxy MyGalaxy -Area Area_1 -Out D:\export
 | `-Area` | Only the instances in this area and its sub-areas (templates: always all). |
 | `-Out` | Output folder; default `skipper-export-<galaxy>-<date>` here. |
 | `-NoDump` | Only `templates.json`. |
+| `-Graphics` | Also export Graphic Toolbox symbols whose name matches; `%` is any text, so `%` is all and `Valve%` those starting with Valve. |
+| `-GraphicsOnly` | Only the graphics: no dump and no `templates.json`. |
+| `-SqlServer` | SQL Server of the galaxy database, for the list of graphics; default the node. |
 
 Exit code 0 is success, 1 an error, 2 a usage error, 3 finished but some objects were
-checked out (their latest edits are not in the export).
+checked out (their latest edits are not in the export), 4 finished but some graphics were
+not exported (named in `export-log.txt`).
 
 A large galaxy takes a while: the dump is written by AVEVA itself, and reading the scripts
 of each template takes a fraction of a second. Run it outside busy hours on the Galaxy
 Repository.
+
+## Graphics
+
+`-Graphics` exports the symbols of the **Graphic Toolbox** (ArchestrA / Industrial Graphics),
+one XML file per symbol in `graphics\`, the same XML the IDE writes when you export a symbol.
+
+```bat
+SkipperGalaxyExport.exe -Galaxy MyGalaxy -GraphicsOnly -Graphics Valve%
+SkipperGalaxyExport.exe -Galaxy MyGalaxy -GraphicsOnly -Graphics %
+```
+
+- GRAccess does not see the Graphic Toolbox, so the tool reads the list of symbols from the
+  galaxy database (a `SELECT` on the table `gobject`, with your Windows login; nothing is
+  written). The database has the galaxy's name and is on the Galaxy Repository's SQL Server.
+- Each symbol is exported with `ExportGraphicToXml` of
+  `ArchestrA.Visualization.GraphicAccess.dll`, which comes with the IDE
+  (`C:\Program Files (x86)\ArchestrA\Framework\Bin`). The tool loads it, and the ArchestrA
+  assemblies it needs, from the IDE folders when it runs.
+- **Symbols owned by a template or instance** (on the object's Graphics tab) are not in the
+  Graphic Toolbox, and according to others who used it `ExportGraphicToXml` does not export
+  them. Embedded toolbox symbols are exported as their own files.
+- A large overview can take minutes. Start with a pattern for a few symbols.
+
+Skipper does not import these files yet: the first export from a real galaxy shows what the
+XML holds, and the conversion to Skipper symbols is built from that.
 
 ## What the import does with `templates.json`
 
@@ -75,5 +105,7 @@ Repository.
 The tool was written from AVEVA's GRAccess documentation and examples and compiles, but it
 has **not been run against a real galaxy** (there is no System Platform here). Expected
 risks: a template whose scripts are protected may return no code; GRAccess may need a
-moment to start (`GRAccessApp.exe`). Report the output of `export-log.txt` when something
+moment to start (`GRAccessApp.exe`). The graphics part is written from AVEVA community
+examples: the name of the table and its columns, the folders of the GraphicAccess assembly
+and the result of `ExportGraphicToXml` are not verified on version 2023. Report the output of `export-log.txt` when something
 fails.

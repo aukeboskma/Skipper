@@ -5,6 +5,7 @@
 //                     Galaxy > Export > Galaxy Dump in the IDE;
 //   templates.json    every template with its parent, toolset, number of instances and
 //                     scripts, read from the template itself, so locked scripts have their code;
+//   graphics\*.xml    with -Graphics: Graphic Toolbox symbols as XML (Graphics.cs);
 //   export-log.txt    what was read, and objects that were checked out at the time.
 //
 // READ ONLY. The tool logs in, queries and exports. It never checks out, saves, checks in,
@@ -31,6 +32,7 @@ namespace Skipper.GalaxyExport
             "  SkipperGalaxyExport.exe -List [-Node <GR node>]\r\n" +
             "  SkipperGalaxyExport.exe -Galaxy <name> [-Node <GR node>] [-User <user>]\r\n" +
             "                          [-Area <area>] [-Out <folder>] [-NoDump]\r\n" +
+            "                          [-Graphics <name pattern>] [-GraphicsOnly] [-SqlServer <server>]\r\n" +
             "\r\n" +
             "  -List    list the galaxies on the node\r\n" +
             "  -Galaxy  galaxy to read\r\n" +
@@ -39,6 +41,9 @@ namespace Skipper.GalaxyExport
             "  -Area    only the instances in this area and its sub-areas (templates: all)\r\n" +
             "  -Out     output folder (default: .\\skipper-export-<galaxy>-<date>)\r\n" +
             "  -NoDump  only templates.json, no Galaxy dump\r\n" +
+            "  -Graphics     also export Graphic Toolbox symbols as XML; % is any text (\"%\" = all)\r\n" +
+            "  -GraphicsOnly only the graphics, no Galaxy dump and no templates.json\r\n" +
+            "  -SqlServer    SQL Server of the galaxy database (default: the node); read with your Windows login\r\n" +
             "\r\n" +
             "Read only: nothing in the galaxy is checked out, changed or deployed.";
 
@@ -122,6 +127,15 @@ namespace Skipper.GalaxyExport
             Log log = new Log(Path.Combine(outDir, "export-log.txt"));
             log.Line("Galaxy " + galaxy.Name + ", read " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss")
                 + " by SkipperGalaxyExport (read only)");
+
+            if (opt.ContainsKey("graphicsonly"))
+            {
+                int failedOnly = Graphics.Export(galaxy, Get(opt, "sqlserver", Get(opt, "node", Environment.MachineName)),
+                    Get(opt, "graphics", "%"), outDir, log);
+                log.Line("Done in " + clock.Elapsed.TotalSeconds.ToString("0") + " s. Output: " + outDir);
+                log.Close();
+                return failedOnly > 0 ? 4 : 0;
+            }
 
             // Instances: all, or one area tree.
             List<IgObject> instances = opt.ContainsKey("area")
@@ -221,13 +235,17 @@ namespace Skipper.GalaxyExport
             }
             log.Line("templates.json: " + templates.Count + " template(s), " + scripts + " script(s), "
                 + withCode + " with code in the template that defines or overrides them");
+            int failedGraphics = opt.ContainsKey("graphics")
+                ? Graphics.Export(galaxy, Get(opt, "sqlserver", Get(opt, "node", Environment.MachineName)),
+                    Get(opt, "graphics", "%"), outDir, log)
+                : 0;
             if (checkedOut.Count > 0)
                 log.Line("Checked out while reading (their latest edits are not in the export): "
                     + string.Join(", ", checkedOut.ToArray()));
             log.Line("Done in " + clock.Elapsed.TotalSeconds.ToString("0") + " s. Output: " + outDir);
             log.Line("Next: in Skipper, Engineering > Import > AVEVA Galaxy dump, choose galaxy-dump.csv and templates.json together.");
             log.Close();
-            return checkedOut.Count > 0 ? 3 : 0;
+            return checkedOut.Count > 0 ? 3 : failedGraphics > 0 ? 4 : 0;
         }
 
         static List<IgObject> Query(IGalaxy galaxy, EgObjectIsTemplateOrInstance kind)
@@ -426,8 +444,8 @@ namespace Skipper.GalaxyExport
         static Dictionary<string, string> ParseArgs(string[] args)
         {
             Dictionary<string, string> opt = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-            string[] flags = { "list", "nodump", "help" };
-            string[] withValue = { "galaxy", "node", "user", "area", "out" };
+            string[] flags = { "list", "nodump", "graphicsonly", "help" };
+            string[] withValue = { "galaxy", "node", "user", "area", "out", "graphics", "sqlserver" };
             for (int i = 0; i < args.Length; i++)
             {
                 string a = args[i].TrimStart('-', '/').ToLowerInvariant();
