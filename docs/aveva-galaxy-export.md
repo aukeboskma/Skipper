@@ -56,6 +56,8 @@ SkipperGalaxyExport.exe -Galaxy MyGalaxy -Area Area_1 -Out D:\export
 | `-Out` | Output folder; default `skipper-export-<galaxy>-<date>` here. |
 | `-NoDump` | Only `templates.json`. |
 | `-Graphics` | Also export Graphic Toolbox symbols whose name matches; `%` is any text, so `%` is all and `Valve%` those starting with Valve. |
+| `-Symbol` | Export these graphics by name, comma separated, also names the list cannot find (`$Valve.Faceplate`). |
+| `-Package` | Only write `package.aaPKG` with these templates or instances, comma separated (as *Export > Object(s)* in the IDE). |
 | `-GraphicsOnly` | Only the graphics: no dump and no `templates.json`. |
 | `-SqlServer` | SQL Server of the galaxy database, for the list of graphics; default the node. |
 
@@ -86,7 +88,9 @@ SkipperGalaxyExport.exe -Galaxy MyGalaxy -GraphicsOnly -Graphics %
   assemblies it needs, from the IDE folders when it runs.
 - **Symbols owned by a template or instance** (on the object's Graphics tab) are not in the
   Graphic Toolbox, and according to others who used it `ExportGraphicToXml` does not export
-  them. Embedded toolbox symbols are exported as their own files.
+  them. Try it by name: `-GraphicsOnly -Symbol $Valve.Faceplate`. When that fails, write the
+  template as a package with `-Package $Valve`: the package holds the template with its
+  symbols. Embedded toolbox symbols are exported as their own files.
 - A large overview can take minutes. Start with a pattern for a few symbols.
 
 Skipper does not import these files yet: the first export from a real galaxy shows what the

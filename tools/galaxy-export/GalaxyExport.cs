@@ -25,14 +25,15 @@ using ArchestrA.GRAccess;
 
 namespace Skipper.GalaxyExport
 {
-    static class Program
+    static partial class Program
     {
         const string Usage =
             "Usage:\r\n" +
             "  SkipperGalaxyExport.exe -List [-Node <GR node>]\r\n" +
             "  SkipperGalaxyExport.exe -Galaxy <name> [-Node <GR node>] [-User <user>]\r\n" +
             "                          [-Area <area>] [-Out <folder>] [-NoDump]\r\n" +
-            "                          [-Graphics <name pattern>] [-GraphicsOnly] [-SqlServer <server>]\r\n" +
+            "                          [-Graphics <name pattern>] [-Symbol <names>] [-GraphicsOnly] [-SqlServer <server>]\r\n" +
+            "                          [-Package <tagnames>]\r\n" +
             "\r\n" +
             "  -List    list the galaxies on the node\r\n" +
             "  -Galaxy  galaxy to read\r\n" +
@@ -42,6 +43,8 @@ namespace Skipper.GalaxyExport
             "  -Out     output folder (default: .\\skipper-export-<galaxy>-<date>)\r\n" +
             "  -NoDump  only templates.json, no Galaxy dump\r\n" +
             "  -Graphics     also export Graphic Toolbox symbols as XML; % is any text (\"%\" = all)\r\n" +
+            "  -Symbol       export these graphics by name, comma separated (also $Template.Symbol)\r\n" +
+            "  -Package      only write package.aaPKG with these templates/instances, comma separated\r\n" +
             "  -GraphicsOnly only the graphics, no Galaxy dump and no templates.json\r\n" +
             "  -SqlServer    SQL Server of the galaxy database (default: the node); read with your Windows login\r\n" +
             "\r\n" +
@@ -128,10 +131,19 @@ namespace Skipper.GalaxyExport
             log.Line("Galaxy " + galaxy.Name + ", read " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss")
                 + " by SkipperGalaxyExport (read only)");
 
+            if (opt.ContainsKey("package"))
+            {
+                ExportPackage(galaxy, opt["package"], outDir, log);
+                log.Line("Done in " + clock.Elapsed.TotalSeconds.ToString("0") + " s. Output: " + outDir);
+                log.Close();
+                return 0;
+            }
+            if (opt.ContainsKey("symbol") && !opt.ContainsKey("graphics"))
+                opt["graphics"] = "";
             if (opt.ContainsKey("graphicsonly"))
             {
                 int failedOnly = Graphics.Export(galaxy, Get(opt, "sqlserver", Get(opt, "node", Environment.MachineName)),
-                    Get(opt, "graphics", "%"), outDir, log);
+                    Get(opt, "graphics", "%"), Get(opt, "symbol", ""), outDir, log);
                 log.Line("Done in " + clock.Elapsed.TotalSeconds.ToString("0") + " s. Output: " + outDir);
                 log.Close();
                 return failedOnly > 0 ? 4 : 0;
@@ -237,7 +249,7 @@ namespace Skipper.GalaxyExport
                 + withCode + " with code in the template that defines or overrides them");
             int failedGraphics = opt.ContainsKey("graphics")
                 ? Graphics.Export(galaxy, Get(opt, "sqlserver", Get(opt, "node", Environment.MachineName)),
-                    Get(opt, "graphics", "%"), outDir, log)
+                    Get(opt, "graphics", "%"), Get(opt, "symbol", ""), outDir, log)
                 : 0;
             if (checkedOut.Count > 0)
                 log.Line("Checked out while reading (their latest edits are not in the export): "
@@ -445,7 +457,7 @@ namespace Skipper.GalaxyExport
         {
             Dictionary<string, string> opt = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             string[] flags = { "list", "nodump", "graphicsonly", "help" };
-            string[] withValue = { "galaxy", "node", "user", "area", "out", "graphics", "sqlserver" };
+            string[] withValue = { "galaxy", "node", "user", "area", "out", "graphics", "symbol", "package", "sqlserver" };
             for (int i = 0; i < args.Length; i++)
             {
                 string a = args[i].TrimStart('-', '/').ToLowerInvariant();
