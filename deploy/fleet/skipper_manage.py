@@ -509,6 +509,7 @@ class Worker:
         self.start_unit, self.active = start, active
         self.jobs = threading.Lock()
         self.terminals = terminal.Terminals()
+        self.version = own_version()
         self.looking = threading.Lock()
         self.source = {"error": None}
         self.listing = threading.Lock()
@@ -630,7 +631,7 @@ class Worker:
         backups = sorted(p.stem for p in BACKUPS.glob("*.tar"))
         return {
             "user": session["user"], "fresh": time.time() - session["typed"] < FRESH, "page": page_version(),
-            "own": {"name": socket.gethostname(), "reboot": REBOOT.exists()}, "terminal": not NO_TERMINAL.exists(),
+            "own": {"name": socket.gethostname(), "address": address(), "version": self.version, "reboot": REBOOT.exists()}, "terminal": not NO_TERMINAL.exists(),
             "vms": self.vms, "source": self.source, "job": job, "history": done,
             "backup": backups[-1] if backups else None, "hosts": self.hosts, "unlinked": self.unlinked(), "mirror": self.mirror, "git": self.git_server(),
         }  # fmt: skip
@@ -708,14 +709,21 @@ class Worker:
         return x
 
     def terminal_read(self, q, _):
+        """`at`: the terminals of the page with the first byte it does not have, as id:12,id:0."""
         try:
-            start = max(0, int(q["body"].get("from", 0)))
+            at = {k: max(0, int(n)) for k, n in (x.split(":") for x in q["body"].get("at", "").split(",")[:terminal.MOST])}
         except ValueError:
             raise Refused(400, "unknown") from None
-        return self.terminal_of(q).read(start)
+        return self.terminals.read(at, self.door.key(q["token"]))
 
     def terminal_write(self, q, _):
-        x, b = self.terminal_of(q), q["body"]
+        b = q["body"]
+        if isinstance(b.get("close"), list):  # the page goes away
+            for key in b["close"]:
+                if x := self.terminals.get(key, self.door.key(q["token"])):
+                    x.kill()
+            return {}
+        x = self.terminal_of(q)
         if "cols" in b:
             x.resize(*terminal.size_of(b))
         if b.get("close") is True:
@@ -889,6 +897,14 @@ def certificate():
         path.chmod(0o640)  # the group is that of `web`
 
 
+def own_version():
+    """Of Skipper on this machine; an update of it also restarts the worker."""
+    try:
+        return subprocess.run(["dpkg-query", "-W", "-f", "${Version}", "skipper"], text=True, capture_output=True).stdout.strip() or None
+    except OSError:
+        return None
+
+
 def address():
     found = subprocess.run(["hostname", "-I"], text=True, capture_output=True).stdout.split()
     return next((a for a in found if ":" not in a), "127.0.0.1")
@@ -928,7 +944,7 @@ def serve_worker():
 
 FILES = {"/": ("manage.html", "text/html"), "/manage.js": ("manage.js", "text/javascript"), "/texts.js": ("texts.js", "text/javascript"),
          "/hosts.js": ("hosts.js", "text/javascript"), "/mirror.js": ("mirror.js", "text/javascript"), "/environments.js": ("environments.js", "text/javascript"), "/git.js": ("git.js", "text/javascript"),
-         "/terminal": ("terminal.html", "text/html"), "/terminal.js": ("terminal.js", "text/javascript"),
+         "/terminal": ("terminal.html", "text/html"), "/icons.js": ("icons.js", "text/javascript"), "/vms.js": ("vms.js", "text/javascript"), "/terminal.js": ("terminal.js", "text/javascript"),
          "/xterm.js": ("xterm.js", "text/javascript"), "/xterm-fit.js": ("xterm-fit.js", "text/javascript"), "/xterm.css": ("xterm.css", "text/css"),
          "/manage.css": ("manage.css", "text/css"), "/logo.svg": ("logo.svg", "image/svg+xml")}  # fmt: skip
 COOKIE = "__Host-skipper-manage"
