@@ -71,5 +71,9 @@ todo = "warn"
 unwrap_used = "warn"
 
 [profile.release]
-lto = "thin"
 codegen-units = 1
+lto = "off"
+
+# By far the largest crate, and rebuilt with every update: compile it on all cores.
+[profile.release.package.skipper-runtime]
+codegen-units = 16
