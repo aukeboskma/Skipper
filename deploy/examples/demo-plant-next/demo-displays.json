@@ -1,0 +1,351 @@
+{
+ "documents": [
+  {
+   "kind": "faceplate",
+   "name": "Demo tank",
+   "doc": {
+    "title": "{object}",
+    "appliesTo": [
+     "Demo_Tank"
+    ],
+    "tabs": true,
+    "width": 760,
+    "sections": [
+     {
+      "title": "Overview",
+      "title_i18n": {
+       "nl": "Overzicht"
+      },
+      "controls": [
+       {
+        "id": "overview_1",
+        "label": "Level",
+        "label_i18n": {
+         "nl": "Niveau"
+        },
+        "type": "value",
+        "attr": "Level",
+        "decimals": 1,
+        "big": true
+       },
+       {
+        "id": "overview_2",
+        "label": "Volume",
+        "label_i18n": {
+         "nl": "Volume"
+        },
+        "type": "value",
+        "attr": "Volume",
+        "decimals": 0
+       },
+       {
+        "id": "overview_3",
+        "label": "Temperature",
+        "label_i18n": {
+         "nl": "Temperatuur"
+        },
+        "type": "value",
+        "attr": "Temp",
+        "decimals": 1
+       }
+      ]
+     },
+     {
+      "title": "Phases",
+      "title_i18n": {
+       "nl": "Fasen"
+      },
+      "controls": [
+       {
+        "id": "phases_1",
+        "type": "unitboard",
+        "phaseTemplate": "Demo_Phase"
+       }
+      ]
+     },
+     {
+      "title": "Parameters",
+      "title_i18n": {
+       "nl": "Parameters"
+      },
+      "controls": [
+       {
+        "id": "parameters_1",
+        "type": "text",
+        "text": "Fill",
+        "text_i18n": {
+         "nl": "Vullen"
+        }
+       },
+       {
+        "id": "parameters_2",
+        "label": "Stop at",
+        "label_i18n": {
+         "nl": "Stop bij"
+        },
+        "type": "setpoint",
+        "attr": "Fill_MaxLevel",
+        "min": 10,
+        "max": 95,
+        "decimals": 0
+       },
+       {
+        "id": "parameters_3",
+        "label": "To drain",
+        "label_i18n": {
+         "nl": "Naar riool"
+        },
+        "type": "setpoint",
+        "attr": "Fill_DrainTime",
+        "min": 0,
+        "max": 120,
+        "decimals": 0
+       },
+       {
+        "id": "parameters_4",
+        "type": "text",
+        "text": "Empty",
+        "text_i18n": {
+         "nl": "Legen"
+        }
+       },
+       {
+        "id": "parameters_5",
+        "label": "Empty delay",
+        "label_i18n": {
+         "nl": "Leegvertraging"
+        },
+        "type": "setpoint",
+        "attr": "Empt_EmptyDelay",
+        "min": 0,
+        "max": 300,
+        "decimals": 0
+       },
+       {
+        "id": "parameters_6",
+        "label": "Flush",
+        "label_i18n": {
+         "nl": "Naspoelen"
+        },
+        "type": "setpoint",
+        "attr": "Empt_FlushAmount",
+        "min": 0,
+        "max": 1000,
+        "decimals": 0
+       }
+      ]
+     },
+     {
+      "title": "Alarms",
+      "title_i18n": {
+       "nl": "Alarmen"
+      },
+      "controls": [
+       {
+        "id": "alarms_1",
+        "type": "alarms",
+        "children": true
+       }
+      ]
+     },
+     {
+      "title": "Trend",
+      "title_i18n": {
+       "nl": "Trend"
+      },
+      "controls": [
+       {
+        "id": "trend_1",
+        "type": "trend",
+        "inline": true,
+        "attrs": [
+         "Level",
+         "Temp"
+        ],
+        "span_s": 3600
+       }
+      ]
+     },
+     {
+      "title": "Notes",
+      "title_i18n": {
+       "nl": "Notities"
+      },
+      "controls": [
+       {
+        "id": "notes_1",
+        "type": "notes"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "kind": "display",
+   "name": "Demo intake",
+   "doc": {
+    "title": "P&ID intake",
+    "title_i18n": {
+     "nl": "P&ID ontvangst"
+    },
+    "area": "Demo",
+    "order": 2,
+    "home": true,
+    "width": 1920,
+    "height": 856,
+    "background": "@background",
+    "crossings": "gap",
+    "layers": [
+     {
+      "id": "pipes",
+      "name": "Pipes"
+     },
+     {
+      "id": "eq",
+      "name": "Equipment"
+     },
+     {
+      "id": "val",
+      "name": "Values",
+      "operator": true
+     }
+    ],
+    "elements": [
+     {
+      "id": "e1",
+      "type": "symbol",
+      "layer": "eq",
+      "symbol": "Tank bolle bodem",
+      "object": "TA100100",
+      "x": 400,
+      "y": 200,
+      "w": 150,
+      "h": 290,
+      "faceplate": "Demo tank",
+      "attrMap": {
+       "Niveau": "Level"
+      },
+      "label": {
+       "pos": "above",
+       "bold": true,
+       "size": 16
+      }
+     },
+     {
+      "id": "e2",
+      "type": "value",
+      "layer": "val",
+      "tag": "TA100100.Level",
+      "x": 570,
+      "y": 260,
+      "w": 110,
+      "h": 30,
+      "size": 17,
+      "decimals": 1
+     }
+    ]
+   }
+  },
+  {
+   "kind": "layout",
+   "name": "Demo",
+   "doc": {
+    "title": "Demo plant",
+    "title_i18n": {
+     "nl": "Demofabriek"
+    },
+    "default": true,
+    "width": 1920,
+    "height": 1000,
+    "areas": []
+   }
+  }
+ ],
+ "step_texts": [
+  {
+   "scope": "Demo_Phase_Fill",
+   "step_no": 10,
+   "lang": "en",
+   "text": "Open the route"
+  },
+  {
+   "scope": "Demo_Phase_Fill",
+   "step_no": 10,
+   "lang": "nl",
+   "text": "Route openen"
+  },
+  {
+   "scope": "Demo_Phase_Fill",
+   "step_no": 20,
+   "lang": "en",
+   "text": "First product to drain"
+  },
+  {
+   "scope": "Demo_Phase_Fill",
+   "step_no": 20,
+   "lang": "nl",
+   "text": "Eerste product naar riool"
+  },
+  {
+   "scope": "Demo_Phase_Fill",
+   "step_no": 30,
+   "lang": "en",
+   "text": "Fill"
+  },
+  {
+   "scope": "Demo_Phase_Fill",
+   "step_no": 30,
+   "lang": "nl",
+   "text": "Vullen"
+  },
+  {
+   "scope": "Demo_Phase_Fill",
+   "step_no": 40,
+   "lang": "en",
+   "text": "Flush the line"
+  },
+  {
+   "scope": "Demo_Phase_Fill",
+   "step_no": 40,
+   "lang": "nl",
+   "text": "Leiding naspoelen"
+  },
+  {
+   "scope": "Demo_Phase_Empty",
+   "step_no": 10,
+   "lang": "en",
+   "text": "Open the route"
+  },
+  {
+   "scope": "Demo_Phase_Empty",
+   "step_no": 10,
+   "lang": "nl",
+   "text": "Route openen"
+  },
+  {
+   "scope": "Demo_Phase_Empty",
+   "step_no": 20,
+   "lang": "en",
+   "text": "Empty"
+  },
+  {
+   "scope": "Demo_Phase_Empty",
+   "step_no": 20,
+   "lang": "nl",
+   "text": "Legen"
+  },
+  {
+   "scope": "Demo_Phase_Empty",
+   "step_no": 30,
+   "lang": "en",
+   "text": "Flush the line"
+  },
+  {
+   "scope": "Demo_Phase_Empty",
+   "step_no": 30,
+   "lang": "nl",
+   "text": "Leiding naspoelen"
+  }
+ ]
+}

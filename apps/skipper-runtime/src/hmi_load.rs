@@ -154,7 +154,20 @@ mod tests {
 
     #[test]
     fn the_demo_displays_match_the_demo_plant() {
-        let v: Value = serde_json::from_str(PLANT).unwrap();
+        displays_match(PLANT, DISPLAYS);
+    }
+
+    /// The draft of the next demo plant, which is not installed anywhere yet.
+    #[test]
+    fn the_next_demo_plant_can_be_imported() {
+        displays_match(
+            include_str!("../../../deploy/examples/demo-plant-next/demo-plant.json"),
+            include_str!("../../../deploy/examples/demo-plant-next/demo-displays.json"),
+        );
+    }
+
+    fn displays_match(plant: &str, displays: &str) {
+        let v: Value = serde_json::from_str(plant).unwrap();
         let templates: Vec<Template> = serde_json::from_value(v["templates"].clone()).unwrap();
         let instances: Vec<Instance> = serde_json::from_value(v["instances"].clone()).unwrap();
         let resolver = Resolver::new(&templates, &instances).unwrap();
@@ -165,11 +178,13 @@ mod tests {
             .into_iter()
             .map(|t| format!("{}.{}", t.instance, t.attribute))
             .collect();
-        let (docs, texts) = parse(DISPLAYS).unwrap();
+        let (docs, texts) = parse(displays).unwrap();
         let names: BTreeSet<&str> = docs.iter().map(|d| d.name.as_str()).collect();
         for t in &texts {
             let template = templates.iter().find(|x| x.name == t.scope).unwrap();
-            assert!(template.batch.is_some(), "{}", t.scope);
+            // A unit with batches, or a phase with an object of its own.
+            let steps = template.batch.is_some() || template.parent.is_some();
+            assert!(steps, "{}", t.scope);
         }
         for d in docs.iter().filter(|d| d.kind != DocKind::Faceplate) {
             let (mut objects, mut used) = (BTreeSet::new(), BTreeSet::new());

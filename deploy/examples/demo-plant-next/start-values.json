@@ -1,0 +1,10 @@
+{
+ "start_values": {
+  "TA100100.Level": 35,
+  "TA100100.Temp": 5.2,
+  "TA100100.Fill_MaxLevel": 90,
+  "TA100100.Fill_DrainTime": 12,
+  "TA100100.Empt_EmptyDelay": 20,
+  "TA100100.Empt_FlushAmount": 150
+ }
+}
