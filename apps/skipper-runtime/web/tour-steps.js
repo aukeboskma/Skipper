@@ -141,6 +141,7 @@
     { id: 'layout', screen: '/hmi/layout', name: 'nav.layout', steps: [
       ['list', ['section:has(> #add)']],
       ['plan', ['#plan']],
+      ['start', ['#start']],
       ['areas', ['#areas']],
       ['release', ['#release']],
     ] },

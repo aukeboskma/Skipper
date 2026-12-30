@@ -60,6 +60,11 @@ operators te geven.
 > Test je een pakket buiten een simulatie, dan kijk je naar de echte fabriek. Commando's zijn
 > geblokkeerd tot je ze zelf toestaat.
 
+## Wat operators als eerste zien
+
+Kies het startscherm bij *Schermindeling* (`/hmi/layout`), bij **Midden**. Daarna komt Skipper terug op het
+beeld dat het laatst open was in dat tabblad.
+
 Meer: [Schermindeling](../../screen-layout.md) (Engels) · [Menu](../../menu.md) (Engels) ·
 [Pakketten](../../packages.md) (Engels) · [Symbolen](../../symbolen.md) ·
 [Formaat van beelden](../../procesbeelden.md).

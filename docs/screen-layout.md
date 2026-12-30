@@ -26,6 +26,7 @@ Open *Screen layout* (`/hmi/layout`, engineers) in the workspace *Engineering*, 
 |---|---|
 | Screen width and height | room below the bars of Skipper; about 1920 × 1000 on a 1920 × 1080 monitor |
 | Standard for all operator screens | the layout that operators get; only one layout has this mark |
+| Start display | the display that opens first in the middle, see below |
 | Show the list of displays and layers | the list on the left, off by default |
 | Fixed alarm line at the top | the alarm line of Skipper above the layout, on by default; see below |
 | Shows | the display in the area |
@@ -38,6 +39,25 @@ standard one.
 The areas keep their share of the screen at every resolution. The page shows the size left for
 the process displays, and a new display in the editor gets that size. An existing display of
 1920 × 1080 still fits, but smaller and with empty strips beside it.
+
+## The start display
+
+Choose the *Start display* at *Middle*. It opens when somebody opens the process displays for the
+first time, with the header and footer around it. The button *Home* goes there too.
+
+After that every browser tab remembers the display that was open last. Going to another screen of
+Skipper and back shows that display at once. A new tab, or logging in again after logging out,
+begins with the start display.
+
+What opens first, in this order:
+
+1. the display in the address (`/hmi?d=Tanks`), also for a pane of a workstation;
+2. the display this tab showed last;
+3. the start display of the layout;
+4. the display with `home: true`, a mark that the display editor had before;
+5. the first released display.
+
+A display that is no longer there, or that somebody may not see, is skipped.
 
 ## Menu and submenu
 
@@ -93,9 +113,10 @@ A layout is a document of kind `layout` in `hmi_doc`, with versions and a releas
 
 ```json
 { "title": "Control room", "default": true, "sidebar": false, "width": 1920, "height": 1000,
+  "start": "Tank overview",
   "areas": [
     { "id": "top", "size": 80, "display": "Menu" },
     { "id": "bottom", "size": 60, "by_area": [{ "area": "Tanks", "display": "Menu Tanks" }] } ] }
 ```
 
-`"alarm_line": false` leaves out the fixed alarm line. `id` is `top`, `bottom`, `left` or `right`. The header and footer take the full width.
+`"alarm_line": false` leaves out the fixed alarm line. `start` may be left out. `id` is `top`, `bottom`, `left` or `right`. The header and footer take the full width.

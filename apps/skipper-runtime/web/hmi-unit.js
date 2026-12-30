@@ -400,12 +400,13 @@
       const tpls = templates(ctx.objects?.get?.(obj));
       let name = c.display || '';
       if (!name) {
-        const docs = (await api('/api/hmi/list')).docs.filter(d => d.kind === 'display' && d.released && d.templates?.length);
+        const docs = (await api('/api/hmi/index')).docs.filter(d => d.kind === 'display' && d.released && d.templates?.length);
         name = tpls.map(t => docs.find(d => d.templates[0] === t)).find(Boolean)?.name;
       }
       doc = name ? (await api('/api/hmi/doc?kind=display&name=' + encodeURIComponent(name))).doc : null;
       const own = Object.assign({}, ctx, { layerVisible: undefined, selected: undefined });
       if (!doc) { doc = drawing(obj, ctx); err.textContent = T('hmi.unit.no_display', { template: tpls[0] || '' }); } else doc = JSON.parse(JSON.stringify(doc).replaceAll('{me}', JSON.stringify(obj).slice(1, -1)));
+      await window.SkipperOpen?.symbols(doc);
       view = H.renderDisplay(svg, doc, own);
       for (const e of doc.elements) for (const t of H.depsOf(e, ctx.lib)) shown.set(t, ctx.value(t)?.v);
     }

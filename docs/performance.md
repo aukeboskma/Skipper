@@ -46,6 +46,15 @@ keep one window fast is to draw less:
 - Hidden layers, and windows that are not visible, are not drawn until you look at them.
 - All blinking runs on one clock.
 
+## Opening the process displays
+
+The viewer first reads what the first display needs: the list of displays (`/api/hmi/index`), the
+small symbols, and the large symbols of that display only. All tags and objects of the plant come
+behind it. What an operator clicks in that moment waits until they are there.
+
+Measured with 12,279 objects, 157,626 tags, 188 displays and 163 large symbols, over a simulated
+connection of 100 Mbit/s and a processor at half speed: the first display after 7.3 seconds before, and 0.6 now.
+
 ## Measured
 
 On one machine with 4 cores, with the runtime, PostgreSQL and the load together. The PLCs are

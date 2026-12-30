@@ -27,7 +27,7 @@
 
   function stop(to) { sessionStorage.removeItem(KEY); sessionStorage.removeItem(NOW); location.href = to || '/packages?id=' + id; }
 
-  const VISUALS = /^\/api\/hmi\/(list|doc|library)$/;
+  const VISUALS = /^\/api\/hmi\/(index|list|doc|library)$/;
   // What a tester may do while commands are blocked: nothing of this reaches the plant.
   const HARMLESS = /^\/api\/(packages|notices|screenshots|logout)(\/|$)/;
   const refuse = text => new Response(text, { status: 423 });

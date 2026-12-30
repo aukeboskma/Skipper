@@ -61,6 +61,11 @@ at the same moment.
 > When testing a package outside a simulation you look at the real plant. Commands are blocked until
 > you allow them yourself.
 
+## What operators see first
+
+Choose the start display on *Screen layout* (`/hmi/layout`), at **Middle**. After that Skipper
+comes back to the display that was open last in that browser tab.
+
 More: [Screen layout](../../screen-layout.md) · [Menu](../../menu.md) ·
 [Packages](../../packages.md) · [Symbols](../../symbolen.md) (Dutch) ·
 [Format of displays](../../procesbeelden.md) (Dutch).

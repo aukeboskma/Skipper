@@ -45,7 +45,7 @@
 //! | `GET /hmi/symbols-pm.js`  | viewer   | Symbols in block style              |
 //! | `GET /api/hmi/list`       | viewer   | Documents with released (and latest) version  |
 //! | `GET /api/hmi/doc`        | viewer   | One document; drafts only for engineers       |
-//! | `GET /api/hmi/library`    | viewer   | All released symbols and faceplates           |
+//! | `GET /api/hmi/library`    | viewer   | All released symbols and faceplates; `?lean=1` without the large ones |
 //! | `GET /api/hmi/history`    | engineer | All versions of one document                  |
 //! | `POST /api/hmi/save`      | engineer | Save a new version; audited                   |
 //! | `POST /api/hmi/release`   | engineer | Release a version to operators; audited       |
@@ -995,9 +995,13 @@ async fn doc(State(st): State<St>, headers: HeaderMap, Query(q): Query<DocQ>) ->
             None => return err(StatusCode::BAD_REQUEST, "ongeldige versie"),
         },
     };
-    let rel = match released(&c, q.kind, &q.name, package).await {
-        Ok(r) => r.map(|(v, _)| v.to_string()),
-        Err(e) => return db_err(e),
+    let rel = match (want, &found) {
+        // A large document is not read twice.
+        ("released", Ok(r)) => r.as_ref().map(|(v, _)| v.to_string()),
+        _ => match released(&c, q.kind, &q.name, package).await {
+            Ok(r) => r.map(|(v, _)| v.to_string()),
+            Err(e) => return db_err(e),
+        },
     };
     let hidden =
         |d: &Value| q.kind == DocKind::Display && !Scope::asking(&st, &headers).sees_document(d);
@@ -1020,6 +1024,8 @@ async fn doc(State(st): State<St>, headers: HeaderMap, Query(q): Query<DocQ>) ->
 #[derive(Deserialize)]
 struct LibQ {
     drafts: Option<u8>,
+    /// `1`: of large symbols only the names, in `large` ([`crate::hmi_index`]).
+    lean: Option<u8>,
     package: Option<i64>,
 }
 
@@ -1037,27 +1043,39 @@ async fn library(State(st): State<St>, headers: HeaderMap, Query(q): Query<LibQ>
         Err(r) => return r,
     };
     let sql = if drafts {
-        "SELECT DISTINCT ON (kind, name) kind, name, major, minor, patch, doc FROM hmi_doc
-         WHERE kind IN ('symbol', 'faceplate')
+        "SELECT DISTINCT ON (kind, name) kind, name, major, minor, patch,
+                CASE WHEN kind = 'symbol' AND pg_column_size(doc) > $1 THEN NULL ELSE doc END
+         FROM hmi_doc WHERE kind IN ('symbol', 'faceplate')
          ORDER BY kind, name, major DESC, minor DESC, patch DESC"
     } else {
-        "SELECT d.kind, d.name, d.major, d.minor, d.patch, d.doc FROM hmi_released($1) r
+        "SELECT d.kind, d.name, d.major, d.minor, d.patch,
+                CASE WHEN d.kind = 'symbol' AND pg_column_size(d.doc) > $1 THEN NULL ELSE d.doc END
+         FROM hmi_released($2) r
          JOIN hmi_doc d ON d.kind = r.kind AND d.name = r.name
           AND format('%s.%s.%s', d.major, d.minor, d.patch) = r.version
          WHERE r.kind IN ('symbol', 'faceplate')"
     };
+    let most = if q.lean == Some(1) {
+        crate::hmi_index::LARGE_SYMBOL
+    } else {
+        i32::MAX
+    };
     let params: &[&(dyn tokio_postgres::types::ToSql + Sync)] =
-        if drafts { &[] } else { &[&package] };
+        if drafts { &[&most] } else { &[&most, &package] };
     match c.query(sql, params).await {
         Ok(rows) => {
             let (mut symbols, mut faceplates) = (serde_json::Map::new(), serde_json::Map::new());
+            let mut large = Vec::new();
             for r in &rows {
+                let Some(mut d) = r.get::<_, Option<Value>>(5) else {
+                    large.push(r.get::<_, &str>(1));
+                    continue;
+                };
                 let v = Version::new(
                     u64::try_from(r.get::<_, i32>(2)).unwrap_or(0),
                     u64::try_from(r.get::<_, i32>(3)).unwrap_or(0),
                     u64::try_from(r.get::<_, i32>(4)).unwrap_or(0),
                 );
-                let mut d: Value = r.get(5);
                 if let Some(m) = d.as_object_mut() {
                     m.insert("version".into(), json!(v.to_string()));
                 }
@@ -1068,7 +1086,8 @@ async fn library(State(st): State<St>, headers: HeaderMap, Query(q): Query<LibQ>
                 };
                 target.insert(r.get(1), d);
             }
-            Json(json!({ "symbols": symbols, "faceplates": faceplates })).into_response()
+            Json(json!({ "symbols": symbols, "faceplates": faceplates, "large": large }))
+                .into_response()
         }
         Err(e) => db_err(e),
     }

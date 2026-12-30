@@ -14,11 +14,13 @@ window.SkipperLayout = (() => {
 
   const get = async path => { const r = await fetch(path); if (!r.ok) throw new Error(await r.text() || r.status); return r.json(); };
   const load1 = (kind, name, latest) => get(`/api/hmi/doc?kind=${kind}&name=${encodeURIComponent(name)}${latest ? '&version=latest' : ''}`).then(r => r.doc);
+  // A menu, with the symbols it draws with.
+  const loadMenu = async (name, latest) => { const d = await load1('display', name, latest); await window.SkipperOpen?.symbols(d); return d; };
 
   // The layout that operators get: the released one marked as default.
   async function standard(docs) {
     for (const d of docs.filter(d => d.kind === 'layout' && d.released)) {
-      const l = await load1('layout', d.name).catch(() => null);
+      const l = d.doc || await load1('layout', d.name).catch(() => null); // `doc`: from /api/hmi/index
       if (l?.default) return l;
     }
     return null;
@@ -32,6 +34,7 @@ window.SkipperLayout = (() => {
   let layout = null, box = null, frame = null;
   const regions = [];        // { area, svg, name, doc, view, marks, ctx }
   const menus = new Map();   // name -> document, null if it cannot be read
+  let later = [];            // names of submenus that are not read yet
 
   const svgEl = (name, attrs, parent) => { const n = document.createElementNS(window.SkipperHMI.NS, name); for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v); parent?.append(n); return n; };
 
@@ -51,16 +54,23 @@ window.SkipperLayout = (() => {
       layout ||= await standard(docs);
       if (!layout) return docs;
       const names = new Set(layout.areas.flatMap(a => [a.display, ...(a.by_area || []).map(r => r.display)]).filter(Boolean));
-      // Also the submenus that a button of a menu puts in an area.
+      const read = n => loadMenu(n, draft).catch(() => null).then(d => { menus.set(n, d); return d; });
+      await Promise.all([...names].map(read));
+      // Also the submenus that a button of a menu puts in an area. There can be many, so they
+      // are read when somebody asks for them, or by preload(). Drafts are not in the index.
+      const line = new Map(docs.filter(d => d.kind === 'display').map(d => [d.name, d]));
       for (const n of names) {
-        const d = await load1('display', n, draft).catch(() => null);
-        menus.set(n, d);
-        for (const e of d?.elements || []) if (e.action?.type === 'area' && e.action.target) names.add(e.action.target);
+        const targets = draft ? ((menus.get(n) || await read(n))?.elements || []).filter(e => e.action?.type === 'area').map(e => e.action.target) : line.get(n)?.submenus || [];
+        for (const t of targets) if (t) names.add(t);
       }
+      later = [...names].filter(n => !menus.has(n));
       build();
-      return docs.filter(d => d.kind !== 'display' || !menus.has(d.name));
+      return docs.filter(d => d.kind !== 'display' || !names.has(d.name));
     } catch (e) { console.warn('layout:', e); layout = null; return docs; }
   }
+
+  // The submenus that nobody asked for yet, one by one, so that a click shows them at once.
+  async function preload() { for (const n of later) if (!menus.has(n)) await loadMenu(n).then(d => menus.set(n, d), () => {}); }
 
   function build() {
     document.head.append(Object.assign(document.createElement('style'), { textContent: `
@@ -150,7 +160,7 @@ window.SkipperLayout = (() => {
     if (!layout) return false;
     if (a.type === 'area') {
       const r = regions.find(x => x.area.id === (a.area || 'bottom'));
-      if (r && a.target) { if (menus.has(a.target)) { put(r, a.target); marks(); } else load1('display', a.target).then(d => { menus.set(a.target, d); put(r, a.target); marks(); }).catch(e => toast(T('hmi.load_failed', { msg: e.message }))); }
+      if (r && a.target) { if (menus.has(a.target)) { put(r, a.target); marks(); } else loadMenu(a.target).then(d => { menus.set(a.target, d); put(r, a.target); marks(); }).catch(e => toast(T('hmi.load_failed', { msg: e.message }))); }
       return true;
     }
     if (a.type === 'url') return show(a.target || '');
@@ -233,5 +243,8 @@ window.SkipperLayout = (() => {
   // New values for `tags`; without them everything is drawn again (also after alarms).
   function redraw(tags) { window.SkipperMenu?.values(tags); for (const r of regions) if (r.view) tags ? r.view.redraw(tags) : r.view.redrawAll(); }
 
-  return { SIDES, DESIGN, standard, middle, areaSize, load, shown, run, show, now, marks, redraw };
+  // The display that opens first, and the one of the button Home.
+  const start = () => layout?.start || null;
+
+  return { SIDES, DESIGN, standard, middle, areaSize, load, preload, start, shown, run, show, now, marks, redraw };
 })();
