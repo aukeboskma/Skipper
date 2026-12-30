@@ -221,13 +221,25 @@ async function api(path, opts) {
 const post = (path, data) => api(path, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(data) });
 
 // ---------- working model: saved model plus local changes ----------
-function list(kind) {
-  const out = S.model[kind].filter(o => !S.deleted[kind].has(o.name) && !S.pending[kind].has(o.name));
-  for (const o of S.pending[kind].values()) out.push(o);
-  return out.sort((a, b) => I18n.compare(a.name, b.name));
+// A plant has over ten thousand objects and a form looks up a template for each of them, so
+// a lookup must not walk through the list. The saved lists are only ever replaced as a
+// whole (load), so what is made from them stays right as long as the list is the same.
+const lookups = new WeakMap();
+function lookup(kind) {
+  const all = S.model[kind];
+  let l = lookups.get(all);
+  if (!l) lookups.set(all, l = { byName: new Map(all.map(o => [o.name, o])), sorted: [...all].sort(byName) });
+  return l;
 }
-const find = (kind, name) => list(kind).find(o => o.name === name);
-const saved = (kind, name) => S.model[kind].find(o => o.name === name);
+const byName = (a, b) => I18n.compare(a.name, b.name);
+function list(kind) {
+  const out = lookup(kind).sorted.filter(o => !S.deleted[kind].has(o.name) && !S.pending[kind].has(o.name));
+  if (!S.pending[kind].size) return out;
+  for (const o of S.pending[kind].values()) out.push(o);
+  return out.sort(byName);
+}
+const saved = (kind, name) => lookup(kind).byName.get(name);
+const find = (kind, name) => S.pending[kind].get(name) || (S.deleted[kind].has(name) ? undefined : saved(kind, name));
 function status(kind, name) {
   if (S.deleted[kind].has(name)) return 'del';
   if (S.pending[kind].has(name)) return saved(kind, name) ? 'chg' : 'new';
