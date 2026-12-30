@@ -303,3 +303,12 @@ cargo test --workspace
 ```
 
 Requires Rust 1.92 or newer. Changes are listed in [CHANGELOG.md](CHANGELOG.md).
+
+## License
+
+Skipper is licensed under the [Apache License 2.0](LICENSE). You may use, change and share it for free. If you pass on
+Skipper, or something you made from it, include the license and the [NOTICE](NOTICE) that names Skipper.
+It comes without any warranty.
+
+Packages that Skipper uses keep their own license. `scripts/licenses.py check` stops a package whose license does not
+fit, and a built version has all their texts in `THIRD-PARTY-LICENSES.txt`.
