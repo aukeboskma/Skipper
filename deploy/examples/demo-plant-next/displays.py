@@ -1,71 +1,289 @@
-"""The displays of the new demo plant: writes demo-displays.json (see README.md)."""
+"""Generate demo-displays.json. All positions are in sheet coordinates, in pixels."""
 
-from model import TEXT_LISTS, nl, write
+from common import nl
+from faceplates import PLATES, caption, label
+from model import BASIC, INSTANCES, PHASES, TEXT_LISTS, write
 
-
-def label(text, dutch, **more):
-    return {"label": text, "label_i18n": nl(dutch), **more}
-
-
-def tab(title, dutch, *controls):
-    """A tab of a faceplate; every control gets an id."""
-    key = title.lower().replace(" ", "_")
-    return {"title": title, "title_i18n": nl(dutch), "controls": [{"id": f"{key}_{n}", **c} for n, c in enumerate(controls, 1)]}
-
-
-def value(text, dutch, attr, decimals=1, **more):
-    return label(text, dutch, type="value", attr=attr, decimals=decimals, **more)
+OBJECTS = {obj["name"]: obj for obj in INSTANCES}
+FACEPLATE = {t: name for name, doc in PLATES.items() for t in doc["appliesTo"]}
+LAYERS = [("back", "Sheet", "Blad"), ("pipes", "Pipes", "Leidingen"), ("live", "Flow", "Stroming"),
+          ("eq", "Equipment", "Apparaten"), ("val", "Values", "Waarden"), ("tags", "Tags", "Tags"),
+          ("marks", "Modes", "Bedrijf")]
+RAW, CIP, WATER = "@product", "@cip", "@water"
+AXES = (904, 1280, 1656)
+INLET, OUTLET = "PU100010.Fwd_FB", "PU100050.Fwd_FB"
+ELEMENTS = []
 
 
-def setting(text, dutch, attr, low, high):
-    return label(text, dutch, type="setpoint", attr=attr, min=low, max=high, decimals=0)
+def add(uid, kind, layer, **fields):
+    ELEMENTS.append({"id": uid, "type": kind, "layer": layer, **fields})
 
 
-def heading(text, dutch):
-    return {"type": "text", "text": text, "text_i18n": nl(dutch)}
+def text(uid, x, y, en, dutch=None, size=14, anchor="start", bold=False, color="@text", layer="val", **more):
+    add(uid, "text", layer, x=x, y=y, **caption(en, dutch or en), size=size, anchor=anchor,
+        color=color, bold=bold, **more)
 
 
-TANK = {
-    "title": "{object}", "appliesTo": ["Demo_Tank"], "tabs": True, "width": 760, "sections": [
-        tab("Overview", "Overzicht",
-            value("Level", "Niveau", "Level", big=True), value("Volume", "Volume", "Volume", 0), value("Temperature", "Temperatuur", "Temp")),
-        # All objects below the tank that derive from Demo_Phase, with their commands and conditions.
-        tab("Phases", "Fasen", {"type": "unitboard", "phaseTemplate": "Demo_Phase"}),
-        tab("Parameters", "Parameters",
-            heading("Fill", "Vullen"),
-            setting("Stop at", "Stop bij", "Fill_MaxLevel", 10, 95), setting("To drain", "Naar riool", "Fill_DrainTime", 0, 120),
-            heading("Empty", "Legen"),
-            setting("Empty delay", "Leegvertraging", "Empt_EmptyDelay", 0, 300), setting("Flush", "Naspoelen", "Empt_FlushAmount", 0, 1000)),
-        tab("Alarms", "Alarmen", {"type": "alarms", "children": True}),
-        tab("Trend", "Trend", {"type": "trend", "inline": True, "attrs": ["Level", "Temp", "Empt_StepNo"], "step": "Fill_StepNo", "span_s": 3600}),
-        tab("Notes", "Notities", {"type": "notes"}),
-    ],
-}  # fmt: skip
+def tag(obj, x, y, anchor="middle"):
+    text("tag_" + obj, x, y, obj, size=13, anchor=anchor, layer="tags", color="@muted")
 
 
-def tank(name, number, x):
-    """A tank with its level; `number` is that of the first of its two elements."""
+def line(uid, *points, sw=1.5, stroke="@line", layer="back", **more):
+    add(uid, "line", layer, points=points, stroke=stroke, sw=sw, **more)
+
+
+def pipe(uid, points, medium, flow, when="", sw=5):
+    """Continuous grey pipe with a second, moving stroke on the selected route only."""
+    line(uid, *points, sw=sw, stroke="@level", layer="pipes", pipe=True)
+    visible = [{"tag": flow, "op": "==", "value": True}]
+    if when:
+        visible.append({"expr": when})
+    line(uid + "_flow", *points, sw=sw, stroke=medium, layer="live", pipe=True, flowTag=flow, visibleWhen=visible)
+
+
+def signal(uid, *points):
+    line(uid, *points, stroke="@signal", dash="5 4")
+
+
+def sym(uid, name, x, y, w, h, obj=None, **more):
+    if obj:
+        more.update(object=obj, faceplate=FACEPLATE[OBJECTS[obj]["template"]])
+    add(uid, "symbol", "eq", x=x, y=y, w=w, h=h, symbol=name, label={"show": False}, **more)
+
+
+def modes(obj, x, y):
+    for i, (field, letter, fill, ink) in enumerate((
+        ("Hand", "H", "@manual", "@inactive"), ("Simulatie", "S", "@inactive", "@text"),
+        ("Onderdrukt", "U", "@line", "@inactive"),
+    )):
+        uid = obj + "_" + field
+        when = [{"tag": obj + "." + field, "op": "==", "value": True}]
+        dx = x + 19 * i
+        add(uid, "rect", "marks", x=dx, y=y, w=17, h=18, rx=2, fill=fill, stroke="@line", sw=1, visibleWhen=when)
+        text(uid + "_key", dx + 8.5, y + 14, letter, size=12, bold=True, color=ink,
+             anchor="middle", layer="marks", visibleWhen=when)
+
+
+def valve(obj, x, y, vertical=False, left=False):
+    if vertical:
+        sym(obj, "Klep pneumatisch", x - 11, y - 22, 40, 44, obj, rot=90)
+        tx = x - 24 if left else x + 40
+        tag(obj, tx, y + 5, "end" if left else "start")
+        modes(obj, tx - 56 if left else tx, y - 28)
+    else:
+        sym(obj, "Klep pneumatisch", x - 20, y - 31, 40, 44, obj)
+        tag(obj, x, y + 34)
+        modes(obj, x + 20, y - 42)
+
+
+def pump(obj, x, y):
+    sym(obj, "Centrifugaalpomp", x - 6, y - 26, 48, 50, obj)
+    tag(obj, x + 18, y + 44)
+    modes(obj, x - 10, y - (50 if obj == "PU100010" else 84))
+
+
+def value(uid, x, y, w, field, decimals=1, size=15, **more):
+    add(uid, "value", "val", x=x, y=y, w=w, h=30, tag=field, decimals=decimals, size=size, **more)
+
+
+def port(uid, x, y, w, en, dutch, incoming=False, reverse=False):
+    sym(uid, "Van ander beeld" if incoming else "Naar ander beeld", x, y - 17, w, 34, flip=reverse)
+    text(uid + "_text", x + w / 2 + (9 if incoming or reverse else -9), y + 5, en, dutch, 13, "middle", True)
+
+
+def instrument(panel=False):
+    shapes = [
+        {"id": "ring", "type": "ellipse", "x": 0, "y": 0, "w": 64, "h": 64,
+         "stroke": "@line", "sw": 1.5, "fill": "state"},
+        {"id": "letters", "type": "text", "x": 32, "y": 26, "size": 14, "anchor": "middle",
+         "bold": True, "text": "{letters}", "color": "state-inv"},
+        {"id": "number", "type": "text", "x": 32, "y": 46, "size": 12, "anchor": "middle",
+         "text": "{number}", "color": "state-inv"},
+    ]
+    if panel:
+        shapes.insert(0, {"id": "panel", "type": "rect", "x": 0, "y": 0, "w": 64, "h": 64,
+                          "stroke": "@line", "sw": 1.5, "fill": "@equipment"})
+        shapes.append({"id": "split", "type": "line", "points": [[0, 32], [64, 32]], "stroke": "@line", "sw": 1})
+    return {"w": 64, "h": 64, "shapes": shapes, "states": [
+        {"name": "fault", "when": [{"attr": "Storing", "op": "==", "value": True}], "fill": "@fault"},
+        {"name": "normal", "when": [], "fill": "@inactive"}]}
+
+
+def card(name, x, full):
+    # Phase is a separate expression because card rows take attributes. Held wins over running.
+    keys = list(PHASES if full else BASIC)
+    expr = "0"
+    for status in (1152, 4224):
+        for i, key in reversed(list(enumerate(keys, 1))):
+            expr = f"if({key}_State == {status}, {i}, {expr})"
+    states = [caption("No phase", "Geen fase", value=0)]
+    for i, key in enumerate(keys, 1):
+        p = PHASES[key]
+        states.append(caption(p["description"], p["description_i18n"]["nl"], value=i))
+    left = x - 104
+    add(name + "_card", "card", "val", x=left, y=24, w=336, object=name,
+        faceplate="Demo tank" if full else "Demo buffer", title="{object}   {description}", size=14, rowH=25,
+        headValue={"attr": "Level", "decimals": 1}, statusAttr="AnyPhaseRunning",
+        statusMap=[caption("Running", "Loopt", value=True, color="@active")],
+        rows=[label("Batch", "Batch", attr="BatchID", decimals=0, split=0.36),
+              label("Quality", "Kwaliteit", attr="Quality", split=0.36)])
+    add(name + "_phase", "value", "val", x=left, y=112, w=198, h=32, object=name, expr=expr,
+        map=states, align="middle", size=14, bold=True, unit="", action={"type": "faceplate", "object": name})
+    add(name + "_activity", "value", "val", x=left + 202, y=112, w=134, h=32, object=name,
+        expr="if(AnyPhaseHeld, 2, if(AnyPhaseRunning, 1, 0))", size=14, align="middle", unit="",
+        map=[caption("Idle", "Rust", value=0), caption("Running", "Loopt", value=1),
+             caption("Held", "Gepauzeerd", value=2)], action={"type": "faceplate", "object": name},
+        anim=[{"type": "color", "target": "fill", "rules": [
+            {"when": [{"expr": "AnyPhaseHeld"}], "color": "@paused"},
+            {"when": [{"expr": "AnyPhaseRunning"}], "color": "@active"}], "else": "@field"}])
+
+
+def tank(n, x):
+    stem = f"100{n}"
+    name = "TA" + stem + "00"
+    inlet, outlet, mixer, feed, drain = [f"{kind}{stem}0{i}" for i, kind in enumerate(("PV", "PV", "RW", "PV", "PV"), 1)]
+    card(name, x, n == 1)
+    # Product and spray ball enter on opposite sides of the drive.
+    pipe(inlet + "_line", [(x - 44, 240), (x - 44, 368)], RAW, INLET, inlet + ".IsOpen")
+    pipe(feed + "_line", [(x + 44, 192), (x + 44, 368)], CIP, feed + ".IsOpen", sw=3)
+    valve(inlet, x - 44, 288, True, True)
+    valve(feed, x + 44, 288, True)
+    sym(f"e{2*n-1}", "Tank bolle bodem", x - 72, 360, 144, 252, name, attrMap={"Niveau": "Level"})
+    sym(feed + "_ball", "Sproeibol", x + 24, 365, 40, 44)
+    sym(mixer, "Propellerroerwerk", x - 24, 328, 48, 168, mixer)
+    tag(mixer, x - 64, 346, "end")
+    modes(mixer, x + 64, 324)
+    sym(name + "_hatch", "Mangat", x - 52, 396, 34, 34, name, attrMap={"Signaal": "ManwayOpen"})
+    for i, (prefix, y) in enumerate((("LSHH", 384), ("LSH", 424), ("LSL", 568)), 6):
+        obj = f"{prefix}{stem}0{i}"
+        sym(obj, "Niveauvork", x + 54, y - 9, 34, 18, obj, flip=True)
+        tag(obj, x + 100, y + 5, "start")
+        modes(obj, x + 100, y + 13 if prefix == "LSL" else y - 27)
+    for i, (key, dec) in enumerate((("Level", 1), ("Temp", 1), ("Volume", 0))):
+        value(f"e{2*n}" if not i else name + "_" + key, x + 100, 448 + i * 36, 132, name + "." + key,
+              dec, 18 if not i else 15, bold=not i, action={"type": "faceplate", "object": name})
+    # Separate outlet and CIP return valves below a common tank socket.
+    pipe(outlet + "_line", [(x, 592.4), (x, 712)], RAW, OUTLET, outlet + ".IsOpen")
+    pipe(drain + "_line", [(x, 592.4), (x, 616), (x + 104, 616), (x + 104, 768)], CIP, drain + ".IsOpen", sw=3)
+    line(name + "_sample", (x, 616), (x - 112, 616), sw=3, stroke="@level")
+    sym(name + "_tap", "Monsterkraan", x - 127, 615, 30, 44)
+    valve(outlet, x, 664, True, True)
+    valve(drain, x + 104, 664, True)
+
+
+def reception():
+    text("title", 32, 52, "10    Raw milk intake", "10    Ontvangst rauwe melk", 24, bold=True)
+    text("subtitle", 32, 82, "Unloading   /   cooling   /   storage", "Lossen   /   koelen   /   opslag", 15, color="@muted")
+    line("title_rule", (32, 104), (728, 104), stroke="@border")
+    text("total_label", 496, 40, "Intake total", "Totaal ontvangen", 14, color="@muted")
+    value("total", 496, 52, 200, "FT100020.Totaal", 1, 18, bold=True)
+    for n, y in enumerate((192, 336), 1):
+        key = f"bay{n}"
+        obj = f"PV10000{n}"
+        text(key + "_title", 32, y - 56, f"Bay 0{n}", f"Losplaats 0{n}", 15, bold=True)
+        sym(key + "_truck", "Tankwagen", 32, y - 44, 144, 59.4, flip=True)
+        pipe(key, [(176, y), (352, y), (352, 264)], RAW, INLET, obj + ".IsOpen")
+        sym(key + "_hand", "Handklep", 196, y - 27, 40, 40)
+        valve(obj, 272, y)
+        sym(key + "_check", "Terugslagklep", 304, y - 13, 40, 26)
+    pipe("collect", [(352, 264), (392, 264)], RAW, INLET)
+    sym("air", "Ontluchter", 392, 224, 60, 110)
+    line("vent", (422, 226), (422, 194), (438, 194), sw=3, stroke="@level")
+    text("air_label", 422, 174, "Deaerator", "Ontluchter", anchor="middle")
+    pipe("suction", [(422, 334), (422, 400), (456, 400)], RAW, INLET)
+    pump("PU100010", 456, 400)
+    pipe("filter_pipe", [(498, 386.5), (592, 386.5)], RAW, INLET)
+    sym("filter", "Zeef", 504, 376.5, 40, 40)
+    text("strainer", 532, 446, "Filter", anchor="middle")
+    sym("cooler", "Platenwarmtewisselaar", 592, 350.5, 72, 72)
+    text("cooler_name", 628, 336, "Cooler", "Koeler", anchor="middle")
+    pipe("cold", [(664, 386.5), (720, 386.5)], RAW, INLET)
+    pipe("riser", [(720, 386.5), (720, 240), (860, 240)], RAW, INLET, "not PV100040.IsOpen")
+    pipe("drain", [(720, 386.5), (720, 600)], RAW, INLET, "PV100040.IsOpen", 3)
+    valve("PV100040", 720, 448, True)
+    sym("sewer", "Afvoer", 705, 600, 30, 28)
+    text("sewer_label", 720, 650, "Drain", "Riool", anchor="middle")
+    line("flow_tap", (560, 386.5), (560, 304))
+    sym("FT100020", "Demo field", 528, 240, 64, 64, "FT100020")
+    modes("FT100020", 600, 256)
+    value("flow", 488, 192, 128, "FT100020.PV")
+    line("temp_tap", (680, 386.5), (680, 480))
+    sym("TT100030", "Demo field", 648, 480, 64, 64, "TT100030")
+    modes("TT100030", 584, 528)
+    value("temperature", 584, 560, 120, "TT100030.PV")
+    # Two-position cooling loop, with a temperature switch driving the ice water valve.
+    signal("temp_input", (648, 512), (440, 512))
+    sym("TS100031", "Demo panel", 376, 480, 64, 64, "TS100031")
+    modes("TS100031", 304, 480)
+    signal("temp_output", (408, 544), (408, 609))
+    text("cooling", 32, 514, "Ice water control", "IJswaterregeling", 16, bold=True)
+    text("cooling_mode", 32, 540, "Outlet temperature", "Uitlaattemperatuur", color="@muted")
+    port("water_supply", 32, 640, 200, "45   Ice water", "45   IJswater", True)
+    port("water_return", 32, 720, 200, "45   Return", "45   Retour", reverse=True)
+    pipe("water_in", [(232, 640), (520, 640), (520, 456), (608, 456), (608, 416)], WATER, "PV100031.IsOpen", sw=3)
+    valve("PV100031", 408, 640)
+    pipe("water_out", [(648, 416), (648, 472), (568, 472), (568, 720), (232, 720)], WATER, "PV100031.IsOpen", sw=3)
+
+
+def opened(indices, no):
+    return " or ".join(f"PV100{n}0{no}.IsOpen" for n in indices)
+
+
+def headers():
+    port("cip_from", 632, 192, 160, "40   CIP in", "40   CIP aanvoer", True)
+    for i, x in enumerate(AXES):
+        later = range(i + 1, 4)
+        earlier = range(1, i + 2)
+        if i:
+            pipe(f"feed_{i}", [(AXES[i-1] - 44, 240), (x - 44, 240)], RAW, INLET, opened(later, 1))
+        end = AXES[i + 1] if i < 2 else 1696
+        pipe(f"out_{i}", [(x, 712), (end, 712)], RAW, OUTLET, opened(earlier, 2))
+        for n in later:
+            pipe(f"cip_in_{i}_{n}", [(AXES[i-1] + 44 if i else 792, 192), (x + 44, 192)],
+                 CIP, f"PV100{n}04.IsOpen", sw=3)
+        for n in earlier:
+            pipe(f"cip_out_{i}_{n}", [(x + 104, 768), (end + 104 if i < 2 else 1776, 768)],
+                 CIP, f"PV100{n}05.IsOpen", sw=3)
+    pump("PU100050", 1696, 712)
+    pipe("forward", [(1738, 698.5), (1776, 698.5)], RAW, OUTLET)
+    port("product_to", 1776, 698.5, 120, "15   Pasteuriser", "15   Pasteur")
+    port("cip_to", 1776, 768, 120, "40   CIP out", "40   CIP terug")
+
+
+def legend():
+    line("foot", (24, 800), (1896, 800), stroke="@border")
+    for x, color, en, dutch in ((32, RAW, "Raw milk", "Rauwe melk"), (232, WATER, "Ice water", "IJswater"),
+                                (432, CIP, "CIP", "CIP"), (584, "@level", "No flow", "Geen stroming"),
+                                (816, "@signal", "Signal", "Signaal")):
+        line("key_" + str(x), (x, 828), (x + 40, 828), stroke=color,
+             **({"sw": 1.5, "dash": "5 4"} if color == "@signal" else {"sw": 5}))
+        text("key_label_" + str(x), x + 52, 833, en, dutch)
+    for x, mark, en, dutch in ((1064, "H", "Manual", "Hand"), (1240, "S", "Simulation", "Simulatie"),
+                               (1432, "U", "Alarms suppressed", "Alarmen onderdrukt")):
+        text("legend_" + mark, x, 833, mark, bold=True, color="@manual" if mark == "H" else "@text")
+        text("explain_" + mark, x + 24, 833, en, dutch)
+
+
+def documents():
+    ELEMENTS.clear()
+    reception()
+    headers()
+    for i, x in enumerate(AXES, 1):
+        tank(i, x)
+    legend()
+    intake = {"title": "P&ID intake", "title_i18n": nl("P&ID ontvangst"), "area": "Demo", "order": 2, "home": True,
+              "width": 1920, "height": 856, "background": "@sheet", "crossings": "gap",
+              "layers": [{"id": key, "name": en, "name_i18n": nl(dutch), "operator": key == "tags"}
+                         for key, en, dutch in LAYERS], "elements": ELEMENTS}
+    layout = {"title": "Demo plant", "title_i18n": nl("Demofabriek"), "default": True, "width": 1920, "height": 1000, "areas": []}
     return [
-        {"id": f"e{number}", "type": "symbol", "layer": "eq", "symbol": "Tank bolle bodem", "object": name, "x": x, "y": 200, "w": 150, "h": 290,
-         "faceplate": "Demo tank", "attrMap": {"Niveau": "Level"}, "label": {"pos": "above", "bold": True, "size": 16}},
-        {"id": f"e{number + 1}", "type": "value", "layer": "val", "tag": f"{name}.Level", "x": x + 170, "y": 260, "w": 110, "h": 30, "size": 17, "decimals": 1},
-    ]  # fmt: skip
+        {"kind": "symbol", "name": "Demo field", "doc": instrument()},
+        {"kind": "symbol", "name": "Demo panel", "doc": instrument(True)},
+        *({"kind": "faceplate", "name": n, "doc": doc} for n, doc in PLATES.items()),
+        {"kind": "display", "name": "Demo intake", "doc": intake},
+        {"kind": "layout", "name": "Demo", "doc": layout},
+    ]
 
-
-INTAKE = {
-    "title": "P&ID intake", "title_i18n": nl("P&ID ontvangst"), "area": "Demo", "order": 2, "home": True, "width": 1920, "height": 856,
-    "background": "@background", "crossings": "gap",
-    "layers": [{"id": "pipes", "name": "Pipes"}, {"id": "eq", "name": "Equipment"}, {"id": "val", "name": "Values", "operator": True}],
-    "elements": [
-        *tank("TA100100", 1, 400), *tank("TA100200", 3, 900),
-    ],
-}  # fmt: skip
-
-LAYOUT = {"title": "Demo plant", "title_i18n": nl("Demofabriek"), "default": True, "width": 1920, "height": 1000, "areas": []}
 
 if __name__ == "__main__":
-    write("demo-displays.json", {"documents": [
-        {"kind": "faceplate", "name": "Demo tank", "doc": TANK},
-        {"kind": "display", "name": "Demo intake", "doc": INTAKE},
-        {"kind": "layout", "name": "Demo", "doc": LAYOUT},
-    ], "text_lists": TEXT_LISTS})  # fmt: skip
+    write("demo-displays.json", {"documents": documents(), "text_lists": TEXT_LISTS})

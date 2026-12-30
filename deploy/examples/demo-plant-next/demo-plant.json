@@ -98,7 +98,8 @@
      "description_i18n": {
       "nl": "Vergrendeld: kan niet starten"
      },
-     "scan_group": "fast"
+     "scan_group": "fast",
+     "historize": true
     },
     {
      "name": "RF",
@@ -118,9 +119,9 @@
         "value": true
        },
        "priority": 300,
-       "message": "Phase stopped by a running fault",
+       "message": "Running fault. Check phase before restart",
        "message_i18n": {
-        "nl": "Fase gestopt door een running fault"
+        "nl": "Bedrijfsstoring. Controleer fase voor herstart"
        }
       }
      ]
@@ -156,6 +157,7 @@
       "nl": "Tekst van vergrendeling 1"
      },
      "text_list": "Demo_Conditions",
+     "historize": true,
      "sim_start": "101"
     },
     {
@@ -178,6 +180,7 @@
       "nl": "Tekst van vergrendeling 2"
      },
      "text_list": "Demo_Conditions",
+     "historize": true,
      "sim_start": "203"
     },
     {
@@ -200,6 +203,7 @@
       "nl": "Tekst van vergrendeling 3"
      },
      "text_list": "Demo_Conditions",
+     "historize": true,
      "sim_start": "202"
     },
     {
@@ -222,7 +226,123 @@
       "nl": "Tekst van vergrendeling 4"
      },
      "text_list": "Demo_Conditions",
+     "historize": true,
      "sim_start": "102"
+    },
+    {
+     "name": "IL5",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+20}.4",
+     "description": "Interlock 5",
+     "description_i18n": {
+      "nl": "Vergrendeling 5"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "IL5_Text",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+40}",
+     "description": "Text of interlock 5",
+     "description_i18n": {
+      "nl": "Tekst van vergrendeling 5"
+     },
+     "text_list": "Demo_Conditions",
+     "historize": true,
+     "sim_start": "107"
+    },
+    {
+     "name": "IL6",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+20}.5",
+     "description": "Interlock 6",
+     "description_i18n": {
+      "nl": "Vergrendeling 6"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "IL6_Text",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+42}",
+     "description": "Text of interlock 6",
+     "description_i18n": {
+      "nl": "Tekst van vergrendeling 6"
+     },
+     "text_list": "Demo_Conditions",
+     "historize": true,
+     "sim_start": "204"
+    },
+    {
+     "name": "IL7",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+20}.6",
+     "description": "Interlock 7",
+     "description_i18n": {
+      "nl": "Vergrendeling 7"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "IL7_Text",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+44}",
+     "description": "Text of interlock 7",
+     "description_i18n": {
+      "nl": "Tekst van vergrendeling 7"
+     },
+     "text_list": "Demo_Conditions",
+     "historize": true,
+     "sim_start": "108"
+    },
+    {
+     "name": "IL8",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+20}.7",
+     "description": "Interlock 8",
+     "description_i18n": {
+      "nl": "Vergrendeling 8"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "IL8_Text",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+46}",
+     "description": "Text of interlock 8",
+     "description_i18n": {
+      "nl": "Tekst van vergrendeling 8"
+     },
+     "text_list": "Demo_Conditions",
+     "historize": true,
+     "sim_start": "105"
+    },
+    {
+     "name": "IL9",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+21}.0",
+     "description": "Interlock 9",
+     "description_i18n": {
+      "nl": "Vergrendeling 9"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "IL9_Text",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+48}",
+     "description": "Text of interlock 9",
+     "description_i18n": {
+      "nl": "Tekst van vergrendeling 9"
+     },
+     "text_list": "Demo_Conditions",
+     "historize": true,
+     "sim_start": "311"
     },
     {
      "name": "RF1",
@@ -230,7 +350,7 @@
      "io": "DB{db}.DBX{base+24}.0",
      "description": "Running fault 1",
      "description_i18n": {
-      "nl": "Running fault 1"
+      "nl": "Bedrijfsstoring 1"
      },
      "scan_group": "fast",
      "historize": true
@@ -241,9 +361,10 @@
      "io": "DB{db}.DBW{base+64}",
      "description": "Text of running fault 1",
      "description_i18n": {
-      "nl": "Tekst van running fault 1"
+      "nl": "Tekst van bedrijfsstoring 1"
      },
      "text_list": "Demo_Conditions",
+     "historize": true,
      "sim_start": "301"
     },
     {
@@ -252,7 +373,7 @@
      "io": "DB{db}.DBX{base+24}.1",
      "description": "Running fault 2",
      "description_i18n": {
-      "nl": "Running fault 2"
+      "nl": "Bedrijfsstoring 2"
      },
      "scan_group": "fast",
      "historize": true
@@ -263,9 +384,10 @@
      "io": "DB{db}.DBW{base+66}",
      "description": "Text of running fault 2",
      "description_i18n": {
-      "nl": "Tekst van running fault 2"
+      "nl": "Tekst van bedrijfsstoring 2"
      },
      "text_list": "Demo_Conditions",
+     "historize": true,
      "sim_start": "104"
     },
     {
@@ -274,7 +396,7 @@
      "io": "DB{db}.DBX{base+24}.2",
      "description": "Running fault 3",
      "description_i18n": {
-      "nl": "Running fault 3"
+      "nl": "Bedrijfsstoring 3"
      },
      "scan_group": "fast",
      "historize": true
@@ -285,9 +407,10 @@
      "io": "DB{db}.DBW{base+68}",
      "description": "Text of running fault 3",
      "description_i18n": {
-      "nl": "Tekst van running fault 3"
+      "nl": "Tekst van bedrijfsstoring 3"
      },
      "text_list": "Demo_Conditions",
+     "historize": true,
      "sim_start": "105"
     },
     {
@@ -296,7 +419,7 @@
      "io": "DB{db}.DBX{base+24}.3",
      "description": "Running fault 4",
      "description_i18n": {
-      "nl": "Running fault 4"
+      "nl": "Bedrijfsstoring 4"
      },
      "scan_group": "fast",
      "historize": true
@@ -307,10 +430,103 @@
      "io": "DB{db}.DBW{base+70}",
      "description": "Text of running fault 4",
      "description_i18n": {
-      "nl": "Tekst van running fault 4"
+      "nl": "Tekst van bedrijfsstoring 4"
      },
      "text_list": "Demo_Conditions",
+     "historize": true,
      "sim_start": "401"
+    },
+    {
+     "name": "RF5",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+24}.4",
+     "description": "Running fault 5",
+     "description_i18n": {
+      "nl": "Bedrijfsstoring 5"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "RF5_Text",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+72}",
+     "description": "Text of running fault 5",
+     "description_i18n": {
+      "nl": "Tekst van bedrijfsstoring 5"
+     },
+     "text_list": "Demo_Conditions",
+     "historize": true,
+     "sim_start": "304"
+    },
+    {
+     "name": "RF6",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+24}.5",
+     "description": "Running fault 6",
+     "description_i18n": {
+      "nl": "Bedrijfsstoring 6"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "RF6_Text",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+74}",
+     "description": "Text of running fault 6",
+     "description_i18n": {
+      "nl": "Tekst van bedrijfsstoring 6"
+     },
+     "text_list": "Demo_Conditions",
+     "historize": true,
+     "sim_start": "310"
+    },
+    {
+     "name": "RF7",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+24}.6",
+     "description": "Running fault 7",
+     "description_i18n": {
+      "nl": "Bedrijfsstoring 7"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "RF7_Text",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+76}",
+     "description": "Text of running fault 7",
+     "description_i18n": {
+      "nl": "Tekst van bedrijfsstoring 7"
+     },
+     "text_list": "Demo_Conditions",
+     "historize": true,
+     "sim_start": "312"
+    },
+    {
+     "name": "RF8",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+24}.7",
+     "description": "Running fault 8",
+     "description_i18n": {
+      "nl": "Bedrijfsstoring 8"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "RF8_Text",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+78}",
+     "description": "Text of running fault 8",
+     "description_i18n": {
+      "nl": "Tekst van bedrijfsstoring 8"
+     },
+     "text_list": "Demo_Conditions",
+     "historize": true,
+     "sim_start": "311"
     }
    ]
   },
@@ -343,6 +559,7 @@
       "nl": "Tekst van vergrendeling 1"
      },
      "text_list": "Demo_Conditions",
+     "historize": true,
      "sim_start": "203"
     },
     {
@@ -365,6 +582,7 @@
       "nl": "Tekst van vergrendeling 2"
      },
      "text_list": "Demo_Conditions",
+     "historize": true,
      "sim_start": "201"
     },
     {
@@ -387,6 +605,7 @@
       "nl": "Tekst van vergrendeling 3"
      },
      "text_list": "Demo_Conditions",
+     "historize": true,
      "sim_start": "103"
     },
     {
@@ -409,7 +628,100 @@
       "nl": "Tekst van vergrendeling 4"
      },
      "text_list": "Demo_Conditions",
+     "historize": true,
      "sim_start": "106"
+    },
+    {
+     "name": "IL5",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+20}.4",
+     "description": "Interlock 5",
+     "description_i18n": {
+      "nl": "Vergrendeling 5"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "IL5_Text",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+40}",
+     "description": "Text of interlock 5",
+     "description_i18n": {
+      "nl": "Tekst van vergrendeling 5"
+     },
+     "text_list": "Demo_Conditions",
+     "historize": true,
+     "sim_start": "204"
+    },
+    {
+     "name": "IL6",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+20}.5",
+     "description": "Interlock 6",
+     "description_i18n": {
+      "nl": "Vergrendeling 6"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "IL6_Text",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+42}",
+     "description": "Text of interlock 6",
+     "description_i18n": {
+      "nl": "Tekst van vergrendeling 6"
+     },
+     "text_list": "Demo_Conditions",
+     "historize": true,
+     "sim_start": "402"
+    },
+    {
+     "name": "IL7",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+20}.6",
+     "description": "Interlock 7",
+     "description_i18n": {
+      "nl": "Vergrendeling 7"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "IL7_Text",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+44}",
+     "description": "Text of interlock 7",
+     "description_i18n": {
+      "nl": "Tekst van vergrendeling 7"
+     },
+     "text_list": "Demo_Conditions",
+     "historize": true,
+     "sim_start": "112"
+    },
+    {
+     "name": "IL8",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+20}.7",
+     "description": "Interlock 8",
+     "description_i18n": {
+      "nl": "Vergrendeling 8"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "IL8_Text",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+46}",
+     "description": "Text of interlock 8",
+     "description_i18n": {
+      "nl": "Tekst van vergrendeling 8"
+     },
+     "text_list": "Demo_Conditions",
+     "historize": true,
+     "sim_start": "311"
     },
     {
      "name": "RF1",
@@ -417,7 +729,7 @@
      "io": "DB{db}.DBX{base+24}.0",
      "description": "Running fault 1",
      "description_i18n": {
-      "nl": "Running fault 1"
+      "nl": "Bedrijfsstoring 1"
      },
      "scan_group": "fast",
      "historize": true
@@ -428,9 +740,10 @@
      "io": "DB{db}.DBW{base+64}",
      "description": "Text of running fault 1",
      "description_i18n": {
-      "nl": "Tekst van running fault 1"
+      "nl": "Tekst van bedrijfsstoring 1"
      },
      "text_list": "Demo_Conditions",
+     "historize": true,
      "sim_start": "302"
     },
     {
@@ -439,7 +752,7 @@
      "io": "DB{db}.DBX{base+24}.1",
      "description": "Running fault 2",
      "description_i18n": {
-      "nl": "Running fault 2"
+      "nl": "Bedrijfsstoring 2"
      },
      "scan_group": "fast",
      "historize": true
@@ -450,9 +763,10 @@
      "io": "DB{db}.DBW{base+66}",
      "description": "Text of running fault 2",
      "description_i18n": {
-      "nl": "Tekst van running fault 2"
+      "nl": "Tekst van bedrijfsstoring 2"
      },
      "text_list": "Demo_Conditions",
+     "historize": true,
      "sim_start": "303"
     },
     {
@@ -461,7 +775,7 @@
      "io": "DB{db}.DBX{base+24}.2",
      "description": "Running fault 3",
      "description_i18n": {
-      "nl": "Running fault 3"
+      "nl": "Bedrijfsstoring 3"
      },
      "scan_group": "fast",
      "historize": true
@@ -472,10 +786,917 @@
      "io": "DB{db}.DBW{base+68}",
      "description": "Text of running fault 3",
      "description_i18n": {
-      "nl": "Tekst van running fault 3"
+      "nl": "Tekst van bedrijfsstoring 3"
      },
      "text_list": "Demo_Conditions",
+     "historize": true,
      "sim_start": "402"
+    },
+    {
+     "name": "RF4",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+24}.3",
+     "description": "Running fault 4",
+     "description_i18n": {
+      "nl": "Bedrijfsstoring 4"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "RF4_Text",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+70}",
+     "description": "Text of running fault 4",
+     "description_i18n": {
+      "nl": "Tekst van bedrijfsstoring 4"
+     },
+     "text_list": "Demo_Conditions",
+     "historize": true,
+     "sim_start": "403"
+    },
+    {
+     "name": "RF5",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+24}.4",
+     "description": "Running fault 5",
+     "description_i18n": {
+      "nl": "Bedrijfsstoring 5"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "RF5_Text",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+72}",
+     "description": "Text of running fault 5",
+     "description_i18n": {
+      "nl": "Tekst van bedrijfsstoring 5"
+     },
+     "text_list": "Demo_Conditions",
+     "historize": true,
+     "sim_start": "311"
+    }
+   ]
+  },
+  {
+   "name": "Demo_Phase_Agit",
+   "level": "equipment_module",
+   "parent": "Demo_Phase",
+   "description": "Agitate",
+   "description_i18n": {
+    "nl": "Roeren"
+   },
+   "attributes": [
+    {
+     "name": "IL1",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+20}.0",
+     "description": "Interlock 1",
+     "description_i18n": {
+      "nl": "Vergrendeling 1"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "IL1_Text",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+32}",
+     "description": "Text of interlock 1",
+     "description_i18n": {
+      "nl": "Tekst van vergrendeling 1"
+     },
+     "text_list": "Demo_Conditions",
+     "historize": true,
+     "sim_start": "109"
+    },
+    {
+     "name": "IL2",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+20}.1",
+     "description": "Interlock 2",
+     "description_i18n": {
+      "nl": "Vergrendeling 2"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "IL2_Text",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+34}",
+     "description": "Text of interlock 2",
+     "description_i18n": {
+      "nl": "Tekst van vergrendeling 2"
+     },
+     "text_list": "Demo_Conditions",
+     "historize": true,
+     "sim_start": "105"
+    },
+    {
+     "name": "IL3",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+20}.2",
+     "description": "Interlock 3",
+     "description_i18n": {
+      "nl": "Vergrendeling 3"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "IL3_Text",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+36}",
+     "description": "Text of interlock 3",
+     "description_i18n": {
+      "nl": "Tekst van vergrendeling 3"
+     },
+     "text_list": "Demo_Conditions",
+     "historize": true,
+     "sim_start": "204"
+    },
+    {
+     "name": "RF1",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+24}.0",
+     "description": "Running fault 1",
+     "description_i18n": {
+      "nl": "Bedrijfsstoring 1"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "RF1_Text",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+64}",
+     "description": "Text of running fault 1",
+     "description_i18n": {
+      "nl": "Tekst van bedrijfsstoring 1"
+     },
+     "text_list": "Demo_Conditions",
+     "historize": true,
+     "sim_start": "305"
+    },
+    {
+     "name": "RF2",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+24}.1",
+     "description": "Running fault 2",
+     "description_i18n": {
+      "nl": "Bedrijfsstoring 2"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "RF2_Text",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+66}",
+     "description": "Text of running fault 2",
+     "description_i18n": {
+      "nl": "Tekst van bedrijfsstoring 2"
+     },
+     "text_list": "Demo_Conditions",
+     "historize": true,
+     "sim_start": "105"
+    },
+    {
+     "name": "RF3",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+24}.2",
+     "description": "Running fault 3",
+     "description_i18n": {
+      "nl": "Bedrijfsstoring 3"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "RF3_Text",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+68}",
+     "description": "Text of running fault 3",
+     "description_i18n": {
+      "nl": "Tekst van bedrijfsstoring 3"
+     },
+     "text_list": "Demo_Conditions",
+     "historize": true,
+     "sim_start": "109"
+    },
+    {
+     "name": "RF4",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+24}.3",
+     "description": "Running fault 4",
+     "description_i18n": {
+      "nl": "Bedrijfsstoring 4"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "RF4_Text",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+70}",
+     "description": "Text of running fault 4",
+     "description_i18n": {
+      "nl": "Tekst van bedrijfsstoring 4"
+     },
+     "text_list": "Demo_Conditions",
+     "historize": true,
+     "sim_start": "307"
+    }
+   ]
+  },
+  {
+   "name": "Demo_Phase_Cool",
+   "level": "equipment_module",
+   "parent": "Demo_Phase",
+   "description": "Cool",
+   "description_i18n": {
+    "nl": "Koelen"
+   },
+   "attributes": [
+    {
+     "name": "IL1",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+20}.0",
+     "description": "Interlock 1",
+     "description_i18n": {
+      "nl": "Vergrendeling 1"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "IL1_Text",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+32}",
+     "description": "Text of interlock 1",
+     "description_i18n": {
+      "nl": "Tekst van vergrendeling 1"
+     },
+     "text_list": "Demo_Conditions",
+     "historize": true,
+     "sim_start": "103"
+    },
+    {
+     "name": "IL2",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+20}.1",
+     "description": "Interlock 2",
+     "description_i18n": {
+      "nl": "Vergrendeling 2"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "IL2_Text",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+34}",
+     "description": "Text of interlock 2",
+     "description_i18n": {
+      "nl": "Tekst van vergrendeling 2"
+     },
+     "text_list": "Demo_Conditions",
+     "historize": true,
+     "sim_start": "306"
+    },
+    {
+     "name": "IL3",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+20}.2",
+     "description": "Interlock 3",
+     "description_i18n": {
+      "nl": "Vergrendeling 3"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "IL3_Text",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+36}",
+     "description": "Text of interlock 3",
+     "description_i18n": {
+      "nl": "Tekst van vergrendeling 3"
+     },
+     "text_list": "Demo_Conditions",
+     "historize": true,
+     "sim_start": "404"
+    },
+    {
+     "name": "RF1",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+24}.0",
+     "description": "Running fault 1",
+     "description_i18n": {
+      "nl": "Bedrijfsstoring 1"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "RF1_Text",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+64}",
+     "description": "Text of running fault 1",
+     "description_i18n": {
+      "nl": "Tekst van bedrijfsstoring 1"
+     },
+     "text_list": "Demo_Conditions",
+     "historize": true,
+     "sim_start": "308"
+    },
+    {
+     "name": "RF2",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+24}.1",
+     "description": "Running fault 2",
+     "description_i18n": {
+      "nl": "Bedrijfsstoring 2"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "RF2_Text",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+66}",
+     "description": "Text of running fault 2",
+     "description_i18n": {
+      "nl": "Tekst van bedrijfsstoring 2"
+     },
+     "text_list": "Demo_Conditions",
+     "historize": true,
+     "sim_start": "309"
+    },
+    {
+     "name": "RF3",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+24}.2",
+     "description": "Running fault 3",
+     "description_i18n": {
+      "nl": "Bedrijfsstoring 3"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "RF3_Text",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+68}",
+     "description": "Text of running fault 3",
+     "description_i18n": {
+      "nl": "Tekst van bedrijfsstoring 3"
+     },
+     "text_list": "Demo_Conditions",
+     "historize": true,
+     "sim_start": "111"
+    }
+   ]
+  },
+  {
+   "name": "Demo_Phase_CIP",
+   "level": "equipment_module",
+   "parent": "Demo_Phase",
+   "description": "Clean",
+   "description_i18n": {
+    "nl": "Reinigen"
+   },
+   "attributes": [
+    {
+     "name": "IL1",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+20}.0",
+     "description": "Interlock 1",
+     "description_i18n": {
+      "nl": "Vergrendeling 1"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "IL1_Text",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+32}",
+     "description": "Text of interlock 1",
+     "description_i18n": {
+      "nl": "Tekst van vergrendeling 1"
+     },
+     "text_list": "Demo_Conditions",
+     "historize": true,
+     "sim_start": "110"
+    },
+    {
+     "name": "IL2",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+20}.1",
+     "description": "Interlock 2",
+     "description_i18n": {
+      "nl": "Vergrendeling 2"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "IL2_Text",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+34}",
+     "description": "Text of interlock 2",
+     "description_i18n": {
+      "nl": "Tekst van vergrendeling 2"
+     },
+     "text_list": "Demo_Conditions",
+     "historize": true,
+     "sim_start": "205"
+    },
+    {
+     "name": "IL3",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+20}.2",
+     "description": "Interlock 3",
+     "description_i18n": {
+      "nl": "Vergrendeling 3"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "IL3_Text",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+36}",
+     "description": "Text of interlock 3",
+     "description_i18n": {
+      "nl": "Tekst van vergrendeling 3"
+     },
+     "text_list": "Demo_Conditions",
+     "historize": true,
+     "sim_start": "501"
+    },
+    {
+     "name": "IL4",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+20}.3",
+     "description": "Interlock 4",
+     "description_i18n": {
+      "nl": "Vergrendeling 4"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "IL4_Text",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+38}",
+     "description": "Text of interlock 4",
+     "description_i18n": {
+      "nl": "Tekst van vergrendeling 4"
+     },
+     "text_list": "Demo_Conditions",
+     "historize": true,
+     "sim_start": "502"
+    },
+    {
+     "name": "IL5",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+20}.4",
+     "description": "Interlock 5",
+     "description_i18n": {
+      "nl": "Vergrendeling 5"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "IL5_Text",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+40}",
+     "description": "Text of interlock 5",
+     "description_i18n": {
+      "nl": "Tekst van vergrendeling 5"
+     },
+     "text_list": "Demo_Conditions",
+     "historize": true,
+     "sim_start": "105"
+    },
+    {
+     "name": "RF1",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+24}.0",
+     "description": "Running fault 1",
+     "description_i18n": {
+      "nl": "Bedrijfsstoring 1"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "RF1_Text",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+64}",
+     "description": "Text of running fault 1",
+     "description_i18n": {
+      "nl": "Tekst van bedrijfsstoring 1"
+     },
+     "text_list": "Demo_Conditions",
+     "historize": true,
+     "sim_start": "503"
+    },
+    {
+     "name": "RF2",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+24}.1",
+     "description": "Running fault 2",
+     "description_i18n": {
+      "nl": "Bedrijfsstoring 2"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "RF2_Text",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+66}",
+     "description": "Text of running fault 2",
+     "description_i18n": {
+      "nl": "Tekst van bedrijfsstoring 2"
+     },
+     "text_list": "Demo_Conditions",
+     "historize": true,
+     "sim_start": "504"
+    },
+    {
+     "name": "RF3",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+24}.2",
+     "description": "Running fault 3",
+     "description_i18n": {
+      "nl": "Bedrijfsstoring 3"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "RF3_Text",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+68}",
+     "description": "Text of running fault 3",
+     "description_i18n": {
+      "nl": "Tekst van bedrijfsstoring 3"
+     },
+     "text_list": "Demo_Conditions",
+     "historize": true,
+     "sim_start": "505"
+    },
+    {
+     "name": "RF4",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+24}.3",
+     "description": "Running fault 4",
+     "description_i18n": {
+      "nl": "Bedrijfsstoring 4"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "RF4_Text",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+70}",
+     "description": "Text of running fault 4",
+     "description_i18n": {
+      "nl": "Tekst van bedrijfsstoring 4"
+     },
+     "text_list": "Demo_Conditions",
+     "historize": true,
+     "sim_start": "506"
+    },
+    {
+     "name": "RF5",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+24}.4",
+     "description": "Running fault 5",
+     "description_i18n": {
+      "nl": "Bedrijfsstoring 5"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "RF5_Text",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+72}",
+     "description": "Text of running fault 5",
+     "description_i18n": {
+      "nl": "Tekst van bedrijfsstoring 5"
+     },
+     "text_list": "Demo_Conditions",
+     "historize": true,
+     "sim_start": "507"
+    },
+    {
+     "name": "RF6",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+24}.5",
+     "description": "Running fault 6",
+     "description_i18n": {
+      "nl": "Bedrijfsstoring 6"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "RF6_Text",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+74}",
+     "description": "Text of running fault 6",
+     "description_i18n": {
+      "nl": "Tekst van bedrijfsstoring 6"
+     },
+     "text_list": "Demo_Conditions",
+     "historize": true,
+     "sim_start": "508"
+    }
+   ]
+  },
+  {
+   "name": "Demo_Phase_QC",
+   "level": "equipment_module",
+   "parent": "Demo_Phase",
+   "description": "Quality check",
+   "description_i18n": {
+    "nl": "Kwaliteitscontrole"
+   },
+   "attributes": [
+    {
+     "name": "IL1",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+20}.0",
+     "description": "Interlock 1",
+     "description_i18n": {
+      "nl": "Vergrendeling 1"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "IL1_Text",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+32}",
+     "description": "Text of interlock 1",
+     "description_i18n": {
+      "nl": "Tekst van vergrendeling 1"
+     },
+     "text_list": "Demo_Conditions",
+     "historize": true,
+     "sim_start": "103"
+    },
+    {
+     "name": "IL2",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+20}.1",
+     "description": "Interlock 2",
+     "description_i18n": {
+      "nl": "Vergrendeling 2"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "IL2_Text",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+34}",
+     "description": "Text of interlock 2",
+     "description_i18n": {
+      "nl": "Tekst van vergrendeling 2"
+     },
+     "text_list": "Demo_Conditions",
+     "historize": true,
+     "sim_start": "201"
+    },
+    {
+     "name": "IL3",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+20}.2",
+     "description": "Interlock 3",
+     "description_i18n": {
+      "nl": "Vergrendeling 3"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "IL3_Text",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+36}",
+     "description": "Text of interlock 3",
+     "description_i18n": {
+      "nl": "Tekst van vergrendeling 3"
+     },
+     "text_list": "Demo_Conditions",
+     "historize": true,
+     "sim_start": "202"
+    },
+    {
+     "name": "IL4",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+20}.3",
+     "description": "Interlock 4",
+     "description_i18n": {
+      "nl": "Vergrendeling 4"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "IL4_Text",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+38}",
+     "description": "Text of interlock 4",
+     "description_i18n": {
+      "nl": "Tekst van vergrendeling 4"
+     },
+     "text_list": "Demo_Conditions",
+     "historize": true,
+     "sim_start": "203"
+    },
+    {
+     "name": "IL5",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+20}.4",
+     "description": "Interlock 5",
+     "description_i18n": {
+      "nl": "Vergrendeling 5"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "IL5_Text",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+40}",
+     "description": "Text of interlock 5",
+     "description_i18n": {
+      "nl": "Tekst van vergrendeling 5"
+     },
+     "text_list": "Demo_Conditions",
+     "historize": true,
+     "sim_start": "306"
+    },
+    {
+     "name": "IL6",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+20}.5",
+     "description": "Interlock 6",
+     "description_i18n": {
+      "nl": "Vergrendeling 6"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "IL6_Text",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+42}",
+     "description": "Text of interlock 6",
+     "description_i18n": {
+      "nl": "Tekst van vergrendeling 6"
+     },
+     "text_list": "Demo_Conditions",
+     "historize": true,
+     "sim_start": "601"
+    },
+    {
+     "name": "RF1",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+24}.0",
+     "description": "Running fault 1",
+     "description_i18n": {
+      "nl": "Bedrijfsstoring 1"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "RF1_Text",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+64}",
+     "description": "Text of running fault 1",
+     "description_i18n": {
+      "nl": "Tekst van bedrijfsstoring 1"
+     },
+     "text_list": "Demo_Conditions",
+     "historize": true,
+     "sim_start": "602"
+    },
+    {
+     "name": "RF2",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+24}.1",
+     "description": "Running fault 2",
+     "description_i18n": {
+      "nl": "Bedrijfsstoring 2"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "RF2_Text",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+66}",
+     "description": "Text of running fault 2",
+     "description_i18n": {
+      "nl": "Tekst van bedrijfsstoring 2"
+     },
+     "text_list": "Demo_Conditions",
+     "historize": true,
+     "sim_start": "603"
+    },
+    {
+     "name": "RF3",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+24}.2",
+     "description": "Running fault 3",
+     "description_i18n": {
+      "nl": "Bedrijfsstoring 3"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "RF3_Text",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+68}",
+     "description": "Text of running fault 3",
+     "description_i18n": {
+      "nl": "Tekst van bedrijfsstoring 3"
+     },
+     "text_list": "Demo_Conditions",
+     "historize": true,
+     "sim_start": "305"
+    }
+   ]
+  },
+  {
+   "name": "Demo_Phase_Maint",
+   "level": "equipment_module",
+   "parent": "Demo_Phase",
+   "description": "Maintenance",
+   "description_i18n": {
+    "nl": "Onderhoud"
+   },
+   "attributes": [
+    {
+     "name": "IL1",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+20}.0",
+     "description": "Interlock 1",
+     "description_i18n": {
+      "nl": "Vergrendeling 1"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "IL1_Text",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+32}",
+     "description": "Text of interlock 1",
+     "description_i18n": {
+      "nl": "Tekst van vergrendeling 1"
+     },
+     "text_list": "Demo_Conditions",
+     "historize": true,
+     "sim_start": "110"
+    },
+    {
+     "name": "IL2",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+20}.1",
+     "description": "Interlock 2",
+     "description_i18n": {
+      "nl": "Vergrendeling 2"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "IL2_Text",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+34}",
+     "description": "Text of interlock 2",
+     "description_i18n": {
+      "nl": "Tekst van vergrendeling 2"
+     },
+     "text_list": "Demo_Conditions",
+     "historize": true,
+     "sim_start": "205"
     }
    ]
   },
@@ -486,9 +1707,17 @@
     "db",
     "base"
    ],
-   "description": "Tank with phases",
+   "batch": {
+    "batch_id": "BatchID",
+    "step": "StepNo",
+    "work_id": "WorkID",
+    "product": "Product",
+    "recipe": "Recipe",
+    "held": "AnyPhaseHeld"
+   },
+   "description": "Raw milk tank",
    "description_i18n": {
-    "nl": "Tank met fases"
+    "nl": "Rauwemelktank"
    },
    "attributes": [
     {
@@ -586,21 +1815,312 @@
      "historize": true
     },
     {
+     "name": "Weight",
+     "data_type": "REAL",
+     "io": "DB{db}.DBD{base+16}",
+     "description": "Weight",
+     "description_i18n": {
+      "nl": "Gewicht"
+     },
+     "unit": "kg",
+     "role": "analog"
+    },
+    {
+     "name": "LowLevel",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+13}.0",
+     "description": "Low level",
+     "description_i18n": {
+      "nl": "Laag niveau"
+     },
+     "historize": true
+    },
+    {
+     "name": "HighLevel",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+13}.1",
+     "description": "High level",
+     "description_i18n": {
+      "nl": "Hoog niveau"
+     },
+     "historize": true
+    },
+    {
+     "name": "HighHighLevel",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+13}.2",
+     "description": "High-high level",
+     "description_i18n": {
+      "nl": "Hoog-hoog niveau"
+     },
+     "historize": true,
+     "alarms": [
+      {
+       "name": "HH",
+       "condition": {
+        "op": "equals",
+        "value": true
+       },
+       "priority": 100,
+       "message": "High-high level. Check inlet",
+       "message_i18n": {
+        "nl": "Hoog-hoog niveau. Controleer inlaat"
+       }
+      }
+     ]
+    },
+    {
+     "name": "AgeWarningActive",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+13}.3",
+     "description": "Product age warning",
+     "description_i18n": {
+      "nl": "Waarschuwing producttijd"
+     },
+     "alarms": [
+      {
+       "name": "AGE",
+       "condition": {
+        "op": "equals",
+        "value": true
+       },
+       "priority": 600,
+       "message": "Product nearing age limit",
+       "message_i18n": {
+        "nl": "Producttijd bijna verstreken"
+       }
+      }
+     ]
+    },
+    {
+     "name": "AgeLimitActive",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+13}.4",
+     "description": "Product age exceeded",
+     "description_i18n": {
+      "nl": "Producttijd overschreden"
+     },
+     "alarms": [
+      {
+       "name": "LIMIT",
+       "condition": {
+        "op": "equals",
+        "value": true
+       },
+       "priority": 300,
+       "message": "Product age exceeded",
+       "message_i18n": {
+        "nl": "Producttijd overschreden"
+       }
+      }
+     ]
+    },
+    {
+     "name": "CleanStatus",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+20}",
+     "description": "Cleaning status",
+     "description_i18n": {
+      "nl": "Reinigingsstatus"
+     },
+     "text_list": "Demo_Clean",
+     "historize": true
+    },
+    {
+     "name": "Quality",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+22}",
+     "description": "Quality",
+     "description_i18n": {
+      "nl": "Kwaliteit"
+     },
+     "text_list": "Demo_Quality",
+     "historize": true
+    },
+    {
+     "name": "RemainTimeCleaned",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+24}",
+     "description": "Clean time left",
+     "description_i18n": {
+      "nl": "Schoontijd over"
+     },
+     "unit": "h"
+    },
+    {
+     "name": "ActualProductTime",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+26}",
+     "description": "Product age",
+     "description_i18n": {
+      "nl": "Producttijd"
+     },
+     "unit": "min",
+     "historize": true
+    },
+    {
+     "name": "BatchID",
+     "data_type": "D_INT",
+     "io": "DB{db}.DBD{base+28}",
+     "description": "Batch",
+     "description_i18n": {
+      "nl": "Batch"
+     },
+     "role": "identity",
+     "historize": true
+    },
+    {
+     "name": "WorkID",
+     "data_type": "D_INT",
+     "io": "DB{db}.DBD{base+32}",
+     "description": "Work order",
+     "description_i18n": {
+      "nl": "Werkorder"
+     },
+     "role": "identity"
+    },
+    {
+     "name": "StepNo",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+36}",
+     "description": "Batch step",
+     "description_i18n": {
+      "nl": "Batchstap"
+     },
+     "role": "state",
+     "historize": true,
+     "text_list": "Demo_Batch"
+    },
+    {
+     "name": "Product",
+     "data_type": {
+      "STRING": 20
+     },
+     "io": "DB{db}.DBB{base+38}",
+     "description": "Product",
+     "description_i18n": {
+      "nl": "Product"
+     },
+     "role": "identity"
+    },
+    {
+     "name": "Recipe",
+     "data_type": {
+      "STRING": 20
+     },
+     "io": "DB{db}.DBB{base+60}",
+     "description": "Recipe",
+     "description_i18n": {
+      "nl": "Recept"
+     },
+     "role": "identity"
+    },
+    {
+     "name": "SampleFat",
+     "data_type": "REAL",
+     "io": "DB{db}.DBD{base+250}",
+     "description": "Fat",
+     "description_i18n": {
+      "nl": "Vet"
+     },
+     "unit": "%",
+     "historize": true,
+     "access": "read_write",
+     "operate": {
+      "function": "value.write",
+      "entry": {
+       "min": 0,
+       "max": 15
+      }
+     }
+    },
+    {
+     "name": "SampleProtein",
+     "data_type": "REAL",
+     "io": "DB{db}.DBD{base+254}",
+     "description": "Protein",
+     "description_i18n": {
+      "nl": "Eiwit"
+     },
+     "unit": "%",
+     "historize": true,
+     "access": "read_write",
+     "operate": {
+      "function": "value.write",
+      "entry": {
+       "min": 0,
+       "max": 10
+      }
+     }
+    },
+    {
+     "name": "SamplePH",
+     "data_type": "REAL",
+     "io": "DB{db}.DBD{base+258}",
+     "description": "pH",
+     "description_i18n": {
+      "nl": "pH"
+     },
+     "unit": "",
+     "historize": true,
+     "access": "read_write",
+     "operate": {
+      "function": "value.write",
+      "entry": {
+       "min": 0,
+       "max": 14
+      }
+     }
+    },
+    {
+     "name": "SampleTemp",
+     "data_type": "REAL",
+     "io": "DB{db}.DBD{base+262}",
+     "description": "Sample temperature",
+     "description_i18n": {
+      "nl": "Monstertemperatuur"
+     },
+     "unit": "°C",
+     "historize": true,
+     "access": "read_write",
+     "operate": {
+      "function": "value.write",
+      "entry": {
+       "min": -5,
+       "max": 50
+      }
+     }
+    },
+    {
      "name": "Fill_State",
      "data_type": "INT",
      "io": "DB{db}.DBW{base+300}",
-     "description": "State of filling",
+     "description": "Fill · State",
      "description_i18n": {
-      "nl": "Toestand vullen"
-     }
+      "nl": "Vullen · Toestand"
+     },
+     "historize": true,
+     "role": "state"
+    },
+    {
+     "name": "Fill_StepNo",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+302}",
+     "description": "Fill · Step",
+     "description_i18n": {
+      "nl": "Vullen · Stap"
+     },
+     "historize": true,
+     "role": "state",
+     "text_list": "Demo_Phase_Fill"
     },
     {
      "name": "Fill_C",
      "data_type": "D_INT",
      "io": "DB{db}.DBD{base+304}",
-     "description": "Command to filling",
+     "description": "Fill · Command",
      "description_i18n": {
-      "nl": "Commando naar vullen"
+      "nl": "Vullen · Commando"
      },
      "access": "read_write",
      "operate": {
@@ -610,33 +2130,57 @@
      }
     },
     {
-     "name": "Fill_StepNo",
-     "data_type": "INT",
-     "io": "DB{db}.DBW{base+302}",
-     "description": "Step of filling",
+     "name": "Fill_IL",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+316}.0",
+     "description": "Fill · Start blocked",
      "description_i18n": {
-      "nl": "Stap vullen"
+      "nl": "Vullen · Start geblokkeerd"
      },
-     "historize": true,
-     "role": "state",
-     "text_list": "Demo_Phase_Fill"
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "Fill_RF",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+316}.1",
+     "description": "Fill · Running fault",
+     "description_i18n": {
+      "nl": "Vullen · Bedrijfsstoring"
+     },
+     "scan_group": "fast",
+     "historize": true
     },
     {
      "name": "Empt_State",
      "data_type": "INT",
      "io": "DB{db}.DBW{base+396}",
-     "description": "State of emptying",
+     "description": "Empty · State",
      "description_i18n": {
-      "nl": "Toestand legen"
-     }
+      "nl": "Legen · Toestand"
+     },
+     "historize": true,
+     "role": "state"
+    },
+    {
+     "name": "Empt_StepNo",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+398}",
+     "description": "Empty · Step",
+     "description_i18n": {
+      "nl": "Legen · Stap"
+     },
+     "historize": true,
+     "role": "state",
+     "text_list": "Demo_Phase_Empty"
     },
     {
      "name": "Empt_C",
      "data_type": "D_INT",
      "io": "DB{db}.DBD{base+400}",
-     "description": "Command to emptying",
+     "description": "Empty · Command",
      "description_i18n": {
-      "nl": "Commando naar legen"
+      "nl": "Legen · Commando"
      },
      "access": "read_write",
      "operate": {
@@ -646,24 +2190,334 @@
      }
     },
     {
-     "name": "Empt_StepNo",
-     "data_type": "INT",
-     "io": "DB{db}.DBW{base+398}",
-     "description": "Step of emptying",
+     "name": "Empt_IL",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+412}.0",
+     "description": "Empty · Start blocked",
      "description_i18n": {
-      "nl": "Stap legen"
+      "nl": "Legen · Start geblokkeerd"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "Empt_RF",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+412}.1",
+     "description": "Empty · Running fault",
+     "description_i18n": {
+      "nl": "Legen · Bedrijfsstoring"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "Agit_State",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+492}",
+     "description": "Agitate · State",
+     "description_i18n": {
+      "nl": "Roeren · Toestand"
+     },
+     "historize": true,
+     "role": "state"
+    },
+    {
+     "name": "Agit_StepNo",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+494}",
+     "description": "Agitate · Step",
+     "description_i18n": {
+      "nl": "Roeren · Stap"
      },
      "historize": true,
      "role": "state",
-     "text_list": "Demo_Phase_Empty"
+     "text_list": "Demo_Phase_Agit"
+    },
+    {
+     "name": "Agit_C",
+     "data_type": "D_INT",
+     "io": "DB{db}.DBD{base+496}",
+     "description": "Agitate · Command",
+     "description_i18n": {
+      "nl": "Roeren · Commando"
+     },
+     "access": "read_write",
+     "operate": {
+      "function": "phase.command",
+      "confirm": "none",
+      "status": "Agit_State"
+     }
+    },
+    {
+     "name": "Agit_IL",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+508}.0",
+     "description": "Agitate · Start blocked",
+     "description_i18n": {
+      "nl": "Roeren · Start geblokkeerd"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "Agit_RF",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+508}.1",
+     "description": "Agitate · Running fault",
+     "description_i18n": {
+      "nl": "Roeren · Bedrijfsstoring"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "Cool_State",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+588}",
+     "description": "Cool · State",
+     "description_i18n": {
+      "nl": "Koelen · Toestand"
+     },
+     "historize": true,
+     "role": "state"
+    },
+    {
+     "name": "Cool_StepNo",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+590}",
+     "description": "Cool · Step",
+     "description_i18n": {
+      "nl": "Koelen · Stap"
+     },
+     "historize": true,
+     "role": "state",
+     "text_list": "Demo_Phase_Cool"
+    },
+    {
+     "name": "Cool_C",
+     "data_type": "D_INT",
+     "io": "DB{db}.DBD{base+592}",
+     "description": "Cool · Command",
+     "description_i18n": {
+      "nl": "Koelen · Commando"
+     },
+     "access": "read_write",
+     "operate": {
+      "function": "phase.command",
+      "confirm": "none",
+      "status": "Cool_State"
+     }
+    },
+    {
+     "name": "Cool_IL",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+604}.0",
+     "description": "Cool · Start blocked",
+     "description_i18n": {
+      "nl": "Koelen · Start geblokkeerd"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "Cool_RF",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+604}.1",
+     "description": "Cool · Running fault",
+     "description_i18n": {
+      "nl": "Koelen · Bedrijfsstoring"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "CIP_State",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+684}",
+     "description": "Clean · State",
+     "description_i18n": {
+      "nl": "Reinigen · Toestand"
+     },
+     "historize": true,
+     "role": "state"
+    },
+    {
+     "name": "CIP_StepNo",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+686}",
+     "description": "Clean · Step",
+     "description_i18n": {
+      "nl": "Reinigen · Stap"
+     },
+     "historize": true,
+     "role": "state",
+     "text_list": "Demo_Phase_CIP"
+    },
+    {
+     "name": "CIP_C",
+     "data_type": "D_INT",
+     "io": "DB{db}.DBD{base+688}",
+     "description": "Clean · Command",
+     "description_i18n": {
+      "nl": "Reinigen · Commando"
+     },
+     "access": "read_write",
+     "operate": {
+      "function": "phase.command",
+      "confirm": "none",
+      "status": "CIP_State"
+     }
+    },
+    {
+     "name": "CIP_IL",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+700}.0",
+     "description": "Clean · Start blocked",
+     "description_i18n": {
+      "nl": "Reinigen · Start geblokkeerd"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "CIP_RF",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+700}.1",
+     "description": "Clean · Running fault",
+     "description_i18n": {
+      "nl": "Reinigen · Bedrijfsstoring"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "QC_State",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+780}",
+     "description": "Quality check · State",
+     "description_i18n": {
+      "nl": "Kwaliteitscontrole · Toestand"
+     },
+     "historize": true,
+     "role": "state"
+    },
+    {
+     "name": "QC_StepNo",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+782}",
+     "description": "Quality check · Step",
+     "description_i18n": {
+      "nl": "Kwaliteitscontrole · Stap"
+     },
+     "historize": true,
+     "role": "state",
+     "text_list": "Demo_Phase_QC"
+    },
+    {
+     "name": "QC_C",
+     "data_type": "D_INT",
+     "io": "DB{db}.DBD{base+784}",
+     "description": "Quality check · Command",
+     "description_i18n": {
+      "nl": "Kwaliteitscontrole · Commando"
+     },
+     "access": "read_write",
+     "operate": {
+      "function": "phase.command",
+      "confirm": "none",
+      "status": "QC_State"
+     }
+    },
+    {
+     "name": "QC_IL",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+796}.0",
+     "description": "Quality check · Start blocked",
+     "description_i18n": {
+      "nl": "Kwaliteitscontrole · Start geblokkeerd"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "QC_RF",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+796}.1",
+     "description": "Quality check · Running fault",
+     "description_i18n": {
+      "nl": "Kwaliteitscontrole · Bedrijfsstoring"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "Maint_State",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+876}",
+     "description": "Maintenance · State",
+     "description_i18n": {
+      "nl": "Onderhoud · Toestand"
+     },
+     "historize": true,
+     "role": "state"
+    },
+    {
+     "name": "Maint_StepNo",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+878}",
+     "description": "Maintenance · Step",
+     "description_i18n": {
+      "nl": "Onderhoud · Stap"
+     },
+     "historize": true,
+     "role": "state",
+     "text_list": "Demo_Phase_Maint"
+    },
+    {
+     "name": "Maint_C",
+     "data_type": "D_INT",
+     "io": "DB{db}.DBD{base+880}",
+     "description": "Maintenance · Command",
+     "description_i18n": {
+      "nl": "Onderhoud · Commando"
+     },
+     "access": "read_write",
+     "operate": {
+      "function": "phase.command",
+      "confirm": "none",
+      "status": "Maint_State"
+     }
+    },
+    {
+     "name": "Maint_IL",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+892}.0",
+     "description": "Maintenance · Start blocked",
+     "description_i18n": {
+      "nl": "Onderhoud · Start geblokkeerd"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "Maint_RF",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+892}.1",
+     "description": "Maintenance · Running fault",
+     "description_i18n": {
+      "nl": "Onderhoud · Bedrijfsstoring"
+     },
+     "scan_group": "fast",
+     "historize": true
     },
     {
      "name": "Fill_MaxLevel",
      "data_type": "REAL",
      "io": "DB{db}.DBD{base+100}",
-     "description": "Stop filling at",
+     "description": "Stop at",
      "description_i18n": {
-      "nl": "Stop met vullen bij"
+      "nl": "Stop bij"
      },
      "unit": "%",
      "parameter": true,
@@ -677,9 +2531,73 @@
      "name": "Fill_DrainTime",
      "data_type": "REAL",
      "io": "DB{db}.DBD{base+104}",
-     "description": "First product to drain",
+     "description": "Time to drain",
      "description_i18n": {
-      "nl": "Eerste product naar riool"
+      "nl": "Tijd naar riool"
+     },
+     "unit": "s",
+     "parameter": true,
+     "access": "read_write",
+     "operate": {
+      "function": "parameter.write",
+      "confirm": "confirm"
+     }
+    },
+    {
+     "name": "Fill_DrainAmount",
+     "data_type": "REAL",
+     "io": "DB{db}.DBD{base+116}",
+     "description": "Volume to drain",
+     "description_i18n": {
+      "nl": "Naar riool"
+     },
+     "unit": "l",
+     "parameter": true,
+     "access": "read_write",
+     "operate": {
+      "function": "parameter.write",
+      "confirm": "confirm"
+     }
+    },
+    {
+     "name": "Fill_FlushTime",
+     "data_type": "REAL",
+     "io": "DB{db}.DBD{base+120}",
+     "description": "Rinse time",
+     "description_i18n": {
+      "nl": "Naspoeltijd"
+     },
+     "unit": "s",
+     "parameter": true,
+     "access": "read_write",
+     "operate": {
+      "function": "parameter.write",
+      "confirm": "confirm"
+     }
+    },
+    {
+     "name": "Fill_FlushAmount",
+     "data_type": "REAL",
+     "io": "DB{db}.DBD{base+124}",
+     "description": "Rinse volume",
+     "description_i18n": {
+      "nl": "Naspoelvolume"
+     },
+     "unit": "l",
+     "parameter": true,
+     "access": "read_write",
+     "operate": {
+      "function": "parameter.write",
+      "confirm": "confirm"
+     }
+    },
+    {
+     "name": "Fill_DripTime",
+     "data_type": "REAL",
+     "io": "DB{db}.DBD{base+128}",
+     "description": "Drip time",
+     "description_i18n": {
+      "nl": "Uitlektijd"
      },
      "unit": "s",
      "parameter": true,
@@ -693,9 +2611,41 @@
      "name": "Empt_EmptyDelay",
      "data_type": "REAL",
      "io": "DB{db}.DBD{base+108}",
-     "description": "Empty after low level for",
+     "description": "Delay after low level",
      "description_i18n": {
-      "nl": "Leeg na laag niveau gedurende"
+      "nl": "Vertraging na laag niveau"
+     },
+     "unit": "s",
+     "parameter": true,
+     "access": "read_write",
+     "operate": {
+      "function": "parameter.write",
+      "confirm": "confirm"
+     }
+    },
+    {
+     "name": "Empt_Rinses",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+132}",
+     "description": "Rinses from above",
+     "description_i18n": {
+      "nl": "Spoelingen van boven"
+     },
+     "unit": "",
+     "parameter": true,
+     "access": "read_write",
+     "operate": {
+      "function": "parameter.write",
+      "confirm": "confirm"
+     }
+    },
+    {
+     "name": "Empt_RinseTime",
+     "data_type": "REAL",
+     "io": "DB{db}.DBD{base+136}",
+     "description": "Time per rinse",
+     "description_i18n": {
+      "nl": "Tijd per spoeling"
      },
      "unit": "s",
      "parameter": true,
@@ -709,11 +2659,2026 @@
      "name": "Empt_FlushAmount",
      "data_type": "REAL",
      "io": "DB{db}.DBD{base+112}",
-     "description": "Flush the line with",
+     "description": "Push through line",
      "description_i18n": {
-      "nl": "Leiding naspoelen met"
+      "nl": "Naar de leiding"
      },
      "unit": "l",
+     "parameter": true,
+     "access": "read_write",
+     "operate": {
+      "function": "parameter.write",
+      "confirm": "confirm"
+     }
+    },
+    {
+     "name": "Agit_Auto",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+140}",
+     "description": "Auto start (0/1)",
+     "description_i18n": {
+      "nl": "Autostart (0/1)"
+     },
+     "unit": "",
+     "parameter": true,
+     "access": "read_write",
+     "operate": {
+      "function": "parameter.write",
+      "confirm": "confirm"
+     }
+    },
+    {
+     "name": "Agit_OnTime",
+     "data_type": "REAL",
+     "io": "DB{db}.DBD{base+144}",
+     "description": "Run time",
+     "description_i18n": {
+      "nl": "Draaitijd"
+     },
+     "unit": "s",
+     "parameter": true,
+     "access": "read_write",
+     "operate": {
+      "function": "parameter.write",
+      "confirm": "confirm"
+     }
+    },
+    {
+     "name": "Agit_OffTime",
+     "data_type": "REAL",
+     "io": "DB{db}.DBD{base+148}",
+     "description": "Pause",
+     "description_i18n": {
+      "nl": "Pauze"
+     },
+     "unit": "s",
+     "parameter": true,
+     "access": "read_write",
+     "operate": {
+      "function": "parameter.write",
+      "confirm": "confirm"
+     }
+    },
+    {
+     "name": "Agit_LowLevel",
+     "data_type": "REAL",
+     "io": "DB{db}.DBD{base+152}",
+     "description": "Level for low speed",
+     "description_i18n": {
+      "nl": "Niveau voor laag toerental"
+     },
+     "unit": "%",
+     "parameter": true,
+     "access": "read_write",
+     "operate": {
+      "function": "parameter.write",
+      "confirm": "confirm"
+     }
+    },
+    {
+     "name": "Agit_HighLevel",
+     "data_type": "REAL",
+     "io": "DB{db}.DBD{base+156}",
+     "description": "Level for high speed",
+     "description_i18n": {
+      "nl": "Niveau voor hoog toerental"
+     },
+     "unit": "%",
+     "parameter": true,
+     "access": "read_write",
+     "operate": {
+      "function": "parameter.write",
+      "confirm": "confirm"
+     }
+    },
+    {
+     "name": "Agit_LowSpeed",
+     "data_type": "REAL",
+     "io": "DB{db}.DBD{base+160}",
+     "description": "Low speed",
+     "description_i18n": {
+      "nl": "Laag toerental"
+     },
+     "unit": "rpm",
+     "parameter": true,
+     "access": "read_write",
+     "operate": {
+      "function": "parameter.write",
+      "confirm": "confirm"
+     }
+    },
+    {
+     "name": "Agit_HighSpeed",
+     "data_type": "REAL",
+     "io": "DB{db}.DBD{base+164}",
+     "description": "High speed",
+     "description_i18n": {
+      "nl": "Hoog toerental"
+     },
+     "unit": "rpm",
+     "parameter": true,
+     "access": "read_write",
+     "operate": {
+      "function": "parameter.write",
+      "confirm": "confirm"
+     }
+    },
+    {
+     "name": "Cool_SP",
+     "data_type": "REAL",
+     "io": "DB{db}.DBD{base+168}",
+     "description": "Temperature",
+     "description_i18n": {
+      "nl": "Temperatuur"
+     },
+     "unit": "°C",
+     "parameter": true,
+     "access": "read_write",
+     "operate": {
+      "function": "parameter.write",
+      "confirm": "confirm"
+     }
+    },
+    {
+     "name": "Cool_Hysteresis",
+     "data_type": "REAL",
+     "io": "DB{db}.DBD{base+172}",
+     "description": "Hysteresis",
+     "description_i18n": {
+      "nl": "Hysterese"
+     },
+     "unit": "°C",
+     "parameter": true,
+     "access": "read_write",
+     "operate": {
+      "function": "parameter.write",
+      "confirm": "confirm"
+     }
+    },
+    {
+     "name": "Cool_MaxTime",
+     "data_type": "REAL",
+     "io": "DB{db}.DBD{base+176}",
+     "description": "Maximum cooling time",
+     "description_i18n": {
+      "nl": "Maximale koeltijd"
+     },
+     "unit": "min",
+     "parameter": true,
+     "access": "read_write",
+     "operate": {
+      "function": "parameter.write",
+      "confirm": "confirm"
+     }
+    },
+    {
+     "name": "CIP_Program",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+180}",
+     "description": "Program number",
+     "description_i18n": {
+      "nl": "Programmanummer"
+     },
+     "unit": "",
+     "parameter": true,
+     "access": "read_write",
+     "operate": {
+      "function": "parameter.write",
+      "confirm": "confirm"
+     },
+     "text_list": "Demo_Programs"
+    },
+    {
+     "name": "CIP_AgitSpeed",
+     "data_type": "REAL",
+     "io": "DB{db}.DBD{base+184}",
+     "description": "Agitator",
+     "description_i18n": {
+      "nl": "Roerwerk"
+     },
+     "unit": "rpm",
+     "parameter": true,
+     "access": "read_write",
+     "operate": {
+      "function": "parameter.write",
+      "confirm": "confirm"
+     }
+    },
+    {
+     "name": "CIP_ReturnSpeed",
+     "data_type": "REAL",
+     "io": "DB{db}.DBD{base+188}",
+     "description": "Return pump",
+     "description_i18n": {
+      "nl": "Retourpomp"
+     },
+     "unit": "rpm",
+     "parameter": true,
+     "access": "read_write",
+     "operate": {
+      "function": "parameter.write",
+      "confirm": "confirm"
+     }
+    },
+    {
+     "name": "CIP_DripTime",
+     "data_type": "REAL",
+     "io": "DB{db}.DBD{base+192}",
+     "description": "Drip time",
+     "description_i18n": {
+      "nl": "Uitlektijd"
+     },
+     "unit": "s",
+     "parameter": true,
+     "access": "read_write",
+     "operate": {
+      "function": "parameter.write",
+      "confirm": "confirm"
+     }
+    },
+    {
+     "name": "QC_MixTime",
+     "data_type": "REAL",
+     "io": "DB{db}.DBD{base+196}",
+     "description": "Mix before sampling",
+     "description_i18n": {
+      "nl": "Roeren voor monstername"
+     },
+     "unit": "s",
+     "parameter": true,
+     "access": "read_write",
+     "operate": {
+      "function": "parameter.write",
+      "confirm": "confirm"
+     }
+    },
+    {
+     "name": "QC_WaitTime",
+     "data_type": "REAL",
+     "io": "DB{db}.DBD{base+200}",
+     "description": "Result timeout",
+     "description_i18n": {
+      "nl": "Wachttijd op uitslag"
+     },
+     "unit": "min",
+     "parameter": true,
+     "access": "read_write",
+     "operate": {
+      "function": "parameter.write",
+      "confirm": "confirm"
+     }
+    },
+    {
+     "name": "QC_FatMin",
+     "data_type": "REAL",
+     "io": "DB{db}.DBD{base+204}",
+     "description": "Fat min.",
+     "description_i18n": {
+      "nl": "Vet min."
+     },
+     "unit": "%",
+     "parameter": true,
+     "access": "read_write",
+     "operate": {
+      "function": "parameter.write",
+      "confirm": "confirm"
+     }
+    },
+    {
+     "name": "QC_FatMax",
+     "data_type": "REAL",
+     "io": "DB{db}.DBD{base+208}",
+     "description": "Fat max.",
+     "description_i18n": {
+      "nl": "Vet max."
+     },
+     "unit": "%",
+     "parameter": true,
+     "access": "read_write",
+     "operate": {
+      "function": "parameter.write",
+      "confirm": "confirm"
+     }
+    },
+    {
+     "name": "QC_ProteinMin",
+     "data_type": "REAL",
+     "io": "DB{db}.DBD{base+212}",
+     "description": "Protein min.",
+     "description_i18n": {
+      "nl": "Eiwit min."
+     },
+     "unit": "%",
+     "parameter": true,
+     "access": "read_write",
+     "operate": {
+      "function": "parameter.write",
+      "confirm": "confirm"
+     }
+    },
+    {
+     "name": "QC_ProteinMax",
+     "data_type": "REAL",
+     "io": "DB{db}.DBD{base+216}",
+     "description": "Protein max.",
+     "description_i18n": {
+      "nl": "Eiwit max."
+     },
+     "unit": "%",
+     "parameter": true,
+     "access": "read_write",
+     "operate": {
+      "function": "parameter.write",
+      "confirm": "confirm"
+     }
+    },
+    {
+     "name": "QC_PHMin",
+     "data_type": "REAL",
+     "io": "DB{db}.DBD{base+220}",
+     "description": "pH min.",
+     "description_i18n": {
+      "nl": "pH min."
+     },
+     "unit": "",
+     "parameter": true,
+     "access": "read_write",
+     "operate": {
+      "function": "parameter.write",
+      "confirm": "confirm"
+     }
+    },
+    {
+     "name": "QC_PHMax",
+     "data_type": "REAL",
+     "io": "DB{db}.DBD{base+224}",
+     "description": "pH max.",
+     "description_i18n": {
+      "nl": "pH max."
+     },
+     "unit": "",
+     "parameter": true,
+     "access": "read_write",
+     "operate": {
+      "function": "parameter.write",
+      "confirm": "confirm"
+     }
+    },
+    {
+     "name": "QC_TempMin",
+     "data_type": "REAL",
+     "io": "DB{db}.DBD{base+228}",
+     "description": "Sample temperature min.",
+     "description_i18n": {
+      "nl": "Monstertemperatuur min."
+     },
+     "unit": "°C",
+     "parameter": true,
+     "access": "read_write",
+     "operate": {
+      "function": "parameter.write",
+      "confirm": "confirm"
+     }
+    },
+    {
+     "name": "QC_TempMax",
+     "data_type": "REAL",
+     "io": "DB{db}.DBD{base+232}",
+     "description": "Sample temperature max.",
+     "description_i18n": {
+      "nl": "Monstertemperatuur max."
+     },
+     "unit": "°C",
+     "parameter": true,
+     "access": "read_write",
+     "operate": {
+      "function": "parameter.write",
+      "confirm": "confirm"
+     }
+    },
+    {
+     "name": "AgeWarning",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+236}",
+     "description": "Warn after",
+     "description_i18n": {
+      "nl": "Waarschuw na"
+     },
+     "unit": "min",
+     "parameter": true,
+     "access": "read_write",
+     "operate": {
+      "function": "parameter.write",
+      "confirm": "confirm"
+     }
+    },
+    {
+     "name": "AgeLimit",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+240}",
+     "description": "Maximum product age",
+     "description_i18n": {
+      "nl": "Maximale producttijd"
+     },
+     "unit": "min",
+     "parameter": true,
+     "access": "read_write",
+     "operate": {
+      "function": "parameter.write",
+      "confirm": "confirm"
+     }
+    }
+   ]
+  },
+  {
+   "name": "Demo_Buffer",
+   "level": "unit",
+   "parameters": [
+    "db",
+    "base"
+   ],
+   "batch": {
+    "batch_id": "BatchID",
+    "step": "StepNo",
+    "work_id": "WorkID",
+    "product": "Product",
+    "recipe": "Recipe",
+    "held": "AnyPhaseHeld"
+   },
+   "description": "Raw milk tank",
+   "description_i18n": {
+    "nl": "Rauwemelktank"
+   },
+   "attributes": [
+    {
+     "name": "Level",
+     "data_type": "REAL",
+     "io": "DB{db}.DBD{base}",
+     "description": "Level",
+     "description_i18n": {
+      "nl": "Niveau"
+     },
+     "unit": "%",
+     "historize": true,
+     "log_deadband": 0.2,
+     "role": "analog",
+     "alarms": [
+      {
+       "name": "HIGH",
+       "condition": {
+        "op": "above",
+        "limit": 92
+       },
+       "priority": 500,
+       "message": "Level high: {value} %",
+       "message_i18n": {
+        "nl": "Niveau hoog: {value} %"
+       }
+      }
+     ]
+    },
+    {
+     "name": "Volume",
+     "data_type": "REAL",
+     "io": "DB{db}.DBD{base+4}",
+     "description": "Volume",
+     "description_i18n": {
+      "nl": "Volume"
+     },
+     "unit": "l",
+     "role": "analog"
+    },
+    {
+     "name": "Temp",
+     "data_type": "REAL",
+     "io": "DB{db}.DBD{base+8}",
+     "description": "Temperature",
+     "description_i18n": {
+      "nl": "Temperatuur"
+     },
+     "unit": "°C",
+     "historize": true,
+     "log_deadband": 0.1,
+     "role": "analog"
+    },
+    {
+     "name": "ManwayOpen",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+12}.0",
+     "description": "Manway open",
+     "description_i18n": {
+      "nl": "Mangat open"
+     },
+     "historize": true,
+     "alarms": [
+      {
+       "name": "MANWAY",
+       "condition": {
+        "op": "equals",
+        "value": true
+       },
+       "priority": 300,
+       "message": "Manway open",
+       "message_i18n": {
+        "nl": "Mangat open"
+       }
+      }
+     ]
+    },
+    {
+     "name": "AnyPhaseRunning",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+12}.1",
+     "description": "A phase is running",
+     "description_i18n": {
+      "nl": "Er loopt een fase"
+     }
+    },
+    {
+     "name": "AnyPhaseHeld",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+12}.2",
+     "description": "A phase is held",
+     "description_i18n": {
+      "nl": "Er staat een fase in held"
+     },
+     "historize": true
+    },
+    {
+     "name": "Weight",
+     "data_type": "REAL",
+     "io": "DB{db}.DBD{base+16}",
+     "description": "Weight",
+     "description_i18n": {
+      "nl": "Gewicht"
+     },
+     "unit": "kg",
+     "role": "analog"
+    },
+    {
+     "name": "LowLevel",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+13}.0",
+     "description": "Low level",
+     "description_i18n": {
+      "nl": "Laag niveau"
+     },
+     "historize": true
+    },
+    {
+     "name": "HighLevel",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+13}.1",
+     "description": "High level",
+     "description_i18n": {
+      "nl": "Hoog niveau"
+     },
+     "historize": true
+    },
+    {
+     "name": "HighHighLevel",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+13}.2",
+     "description": "High-high level",
+     "description_i18n": {
+      "nl": "Hoog-hoog niveau"
+     },
+     "historize": true,
+     "alarms": [
+      {
+       "name": "HH",
+       "condition": {
+        "op": "equals",
+        "value": true
+       },
+       "priority": 100,
+       "message": "High-high level. Check inlet",
+       "message_i18n": {
+        "nl": "Hoog-hoog niveau. Controleer inlaat"
+       }
+      }
+     ]
+    },
+    {
+     "name": "AgeWarningActive",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+13}.3",
+     "description": "Product age warning",
+     "description_i18n": {
+      "nl": "Waarschuwing producttijd"
+     },
+     "alarms": [
+      {
+       "name": "AGE",
+       "condition": {
+        "op": "equals",
+        "value": true
+       },
+       "priority": 600,
+       "message": "Product nearing age limit",
+       "message_i18n": {
+        "nl": "Producttijd bijna verstreken"
+       }
+      }
+     ]
+    },
+    {
+     "name": "AgeLimitActive",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+13}.4",
+     "description": "Product age exceeded",
+     "description_i18n": {
+      "nl": "Producttijd overschreden"
+     },
+     "alarms": [
+      {
+       "name": "LIMIT",
+       "condition": {
+        "op": "equals",
+        "value": true
+       },
+       "priority": 300,
+       "message": "Product age exceeded",
+       "message_i18n": {
+        "nl": "Producttijd overschreden"
+       }
+      }
+     ]
+    },
+    {
+     "name": "CleanStatus",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+20}",
+     "description": "Cleaning status",
+     "description_i18n": {
+      "nl": "Reinigingsstatus"
+     },
+     "text_list": "Demo_Clean",
+     "historize": true
+    },
+    {
+     "name": "Quality",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+22}",
+     "description": "Quality",
+     "description_i18n": {
+      "nl": "Kwaliteit"
+     },
+     "text_list": "Demo_Quality",
+     "historize": true
+    },
+    {
+     "name": "RemainTimeCleaned",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+24}",
+     "description": "Clean time left",
+     "description_i18n": {
+      "nl": "Schoontijd over"
+     },
+     "unit": "h"
+    },
+    {
+     "name": "ActualProductTime",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+26}",
+     "description": "Product age",
+     "description_i18n": {
+      "nl": "Producttijd"
+     },
+     "unit": "min",
+     "historize": true
+    },
+    {
+     "name": "BatchID",
+     "data_type": "D_INT",
+     "io": "DB{db}.DBD{base+28}",
+     "description": "Batch",
+     "description_i18n": {
+      "nl": "Batch"
+     },
+     "role": "identity",
+     "historize": true
+    },
+    {
+     "name": "WorkID",
+     "data_type": "D_INT",
+     "io": "DB{db}.DBD{base+32}",
+     "description": "Work order",
+     "description_i18n": {
+      "nl": "Werkorder"
+     },
+     "role": "identity"
+    },
+    {
+     "name": "StepNo",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+36}",
+     "description": "Batch step",
+     "description_i18n": {
+      "nl": "Batchstap"
+     },
+     "role": "state",
+     "historize": true,
+     "text_list": "Demo_Batch"
+    },
+    {
+     "name": "Product",
+     "data_type": {
+      "STRING": 20
+     },
+     "io": "DB{db}.DBB{base+38}",
+     "description": "Product",
+     "description_i18n": {
+      "nl": "Product"
+     },
+     "role": "identity"
+    },
+    {
+     "name": "Recipe",
+     "data_type": {
+      "STRING": 20
+     },
+     "io": "DB{db}.DBB{base+60}",
+     "description": "Recipe",
+     "description_i18n": {
+      "nl": "Recept"
+     },
+     "role": "identity"
+    },
+    {
+     "name": "Fill_State",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+300}",
+     "description": "Fill · State",
+     "description_i18n": {
+      "nl": "Vullen · Toestand"
+     },
+     "historize": true,
+     "role": "state"
+    },
+    {
+     "name": "Fill_StepNo",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+302}",
+     "description": "Fill · Step",
+     "description_i18n": {
+      "nl": "Vullen · Stap"
+     },
+     "historize": true,
+     "role": "state",
+     "text_list": "Demo_Phase_Fill"
+    },
+    {
+     "name": "Fill_C",
+     "data_type": "D_INT",
+     "io": "DB{db}.DBD{base+304}",
+     "description": "Fill · Command",
+     "description_i18n": {
+      "nl": "Vullen · Commando"
+     },
+     "access": "read_write",
+     "operate": {
+      "function": "phase.command",
+      "confirm": "none",
+      "status": "Fill_State"
+     }
+    },
+    {
+     "name": "Fill_IL",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+316}.0",
+     "description": "Fill · Start blocked",
+     "description_i18n": {
+      "nl": "Vullen · Start geblokkeerd"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "Fill_RF",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+316}.1",
+     "description": "Fill · Running fault",
+     "description_i18n": {
+      "nl": "Vullen · Bedrijfsstoring"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "Empt_State",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+396}",
+     "description": "Empty · State",
+     "description_i18n": {
+      "nl": "Legen · Toestand"
+     },
+     "historize": true,
+     "role": "state"
+    },
+    {
+     "name": "Empt_StepNo",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+398}",
+     "description": "Empty · Step",
+     "description_i18n": {
+      "nl": "Legen · Stap"
+     },
+     "historize": true,
+     "role": "state",
+     "text_list": "Demo_Phase_Empty"
+    },
+    {
+     "name": "Empt_C",
+     "data_type": "D_INT",
+     "io": "DB{db}.DBD{base+400}",
+     "description": "Empty · Command",
+     "description_i18n": {
+      "nl": "Legen · Commando"
+     },
+     "access": "read_write",
+     "operate": {
+      "function": "phase.command",
+      "confirm": "none",
+      "status": "Empt_State"
+     }
+    },
+    {
+     "name": "Empt_IL",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+412}.0",
+     "description": "Empty · Start blocked",
+     "description_i18n": {
+      "nl": "Legen · Start geblokkeerd"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "Empt_RF",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+412}.1",
+     "description": "Empty · Running fault",
+     "description_i18n": {
+      "nl": "Legen · Bedrijfsstoring"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "Fill_MaxLevel",
+     "data_type": "REAL",
+     "io": "DB{db}.DBD{base+100}",
+     "description": "Stop at",
+     "description_i18n": {
+      "nl": "Stop bij"
+     },
+     "unit": "%",
+     "parameter": true,
+     "access": "read_write",
+     "operate": {
+      "function": "parameter.write",
+      "confirm": "confirm"
+     }
+    },
+    {
+     "name": "Fill_DrainTime",
+     "data_type": "REAL",
+     "io": "DB{db}.DBD{base+104}",
+     "description": "Time to drain",
+     "description_i18n": {
+      "nl": "Tijd naar riool"
+     },
+     "unit": "s",
+     "parameter": true,
+     "access": "read_write",
+     "operate": {
+      "function": "parameter.write",
+      "confirm": "confirm"
+     }
+    },
+    {
+     "name": "Fill_DrainAmount",
+     "data_type": "REAL",
+     "io": "DB{db}.DBD{base+116}",
+     "description": "Volume to drain",
+     "description_i18n": {
+      "nl": "Naar riool"
+     },
+     "unit": "l",
+     "parameter": true,
+     "access": "read_write",
+     "operate": {
+      "function": "parameter.write",
+      "confirm": "confirm"
+     }
+    },
+    {
+     "name": "Fill_FlushTime",
+     "data_type": "REAL",
+     "io": "DB{db}.DBD{base+120}",
+     "description": "Rinse time",
+     "description_i18n": {
+      "nl": "Naspoeltijd"
+     },
+     "unit": "s",
+     "parameter": true,
+     "access": "read_write",
+     "operate": {
+      "function": "parameter.write",
+      "confirm": "confirm"
+     }
+    },
+    {
+     "name": "Fill_FlushAmount",
+     "data_type": "REAL",
+     "io": "DB{db}.DBD{base+124}",
+     "description": "Rinse volume",
+     "description_i18n": {
+      "nl": "Naspoelvolume"
+     },
+     "unit": "l",
+     "parameter": true,
+     "access": "read_write",
+     "operate": {
+      "function": "parameter.write",
+      "confirm": "confirm"
+     }
+    },
+    {
+     "name": "Fill_DripTime",
+     "data_type": "REAL",
+     "io": "DB{db}.DBD{base+128}",
+     "description": "Drip time",
+     "description_i18n": {
+      "nl": "Uitlektijd"
+     },
+     "unit": "s",
+     "parameter": true,
+     "access": "read_write",
+     "operate": {
+      "function": "parameter.write",
+      "confirm": "confirm"
+     }
+    },
+    {
+     "name": "Empt_EmptyDelay",
+     "data_type": "REAL",
+     "io": "DB{db}.DBD{base+108}",
+     "description": "Delay after low level",
+     "description_i18n": {
+      "nl": "Vertraging na laag niveau"
+     },
+     "unit": "s",
+     "parameter": true,
+     "access": "read_write",
+     "operate": {
+      "function": "parameter.write",
+      "confirm": "confirm"
+     }
+    },
+    {
+     "name": "Empt_Rinses",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+132}",
+     "description": "Rinses from above",
+     "description_i18n": {
+      "nl": "Spoelingen van boven"
+     },
+     "unit": "",
+     "parameter": true,
+     "access": "read_write",
+     "operate": {
+      "function": "parameter.write",
+      "confirm": "confirm"
+     }
+    },
+    {
+     "name": "Empt_RinseTime",
+     "data_type": "REAL",
+     "io": "DB{db}.DBD{base+136}",
+     "description": "Time per rinse",
+     "description_i18n": {
+      "nl": "Tijd per spoeling"
+     },
+     "unit": "s",
+     "parameter": true,
+     "access": "read_write",
+     "operate": {
+      "function": "parameter.write",
+      "confirm": "confirm"
+     }
+    },
+    {
+     "name": "Empt_FlushAmount",
+     "data_type": "REAL",
+     "io": "DB{db}.DBD{base+112}",
+     "description": "Push through line",
+     "description_i18n": {
+      "nl": "Naar de leiding"
+     },
+     "unit": "l",
+     "parameter": true,
+     "access": "read_write",
+     "operate": {
+      "function": "parameter.write",
+      "confirm": "confirm"
+     }
+    },
+    {
+     "name": "AgeWarning",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+236}",
+     "description": "Warn after",
+     "description_i18n": {
+      "nl": "Waarschuw na"
+     },
+     "unit": "min",
+     "parameter": true,
+     "access": "read_write",
+     "operate": {
+      "function": "parameter.write",
+      "confirm": "confirm"
+     }
+    },
+    {
+     "name": "AgeLimit",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+240}",
+     "description": "Maximum product age",
+     "description_i18n": {
+      "nl": "Maximale producttijd"
+     },
+     "unit": "min",
+     "parameter": true,
+     "access": "read_write",
+     "operate": {
+      "function": "parameter.write",
+      "confirm": "confirm"
+     }
+    }
+   ]
+  },
+  {
+   "name": "Demo_Device",
+   "description": "Control module",
+   "description_i18n": {
+    "nl": "Basisapparaat"
+   },
+   "level": "control_module",
+   "parameters": [
+    "db",
+    "base"
+   ],
+   "attributes": [
+    {
+     "name": "Hand",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base}.0",
+     "description": "Manual",
+     "description_i18n": {
+      "nl": "Hand"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "Simulatie",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base}.1",
+     "description": "Simulated feedback",
+     "description_i18n": {
+      "nl": "Terugmelding gesimuleerd"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "Onderdrukt",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base}.2",
+     "description": "Alarms suppressed",
+     "description_i18n": {
+      "nl": "Alarmen onderdrukt"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "Storing",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base}.3",
+     "description": "Fault",
+     "description_i18n": {
+      "nl": "Storing"
+     },
+     "scan_group": "fast",
+     "historize": true,
+     "alarms": [
+      {
+       "name": "FAULT",
+       "condition": {
+        "op": "equals",
+        "value": true
+       },
+       "priority": 300,
+       "message": "Device fault. Check diagnostics",
+       "message_i18n": {
+        "nl": "Apparaatstoring. Bekijk diagnose"
+       }
+      }
+     ]
+    },
+    {
+     "name": "UnAck_Fault",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base}.4",
+     "description": "Unacknowledged fault",
+     "description_i18n": {
+      "nl": "Onbevestigde storing"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "HW_Fault",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base}.5",
+     "description": "Hardware or bus fault",
+     "description_i18n": {
+      "nl": "Hardware- of busstoring"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "Alloc",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base}.6",
+     "description": "Allocated",
+     "description_i18n": {
+      "nl": "Toegewezen"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "IL",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base}.7",
+     "description": "Interlocked",
+     "description_i18n": {
+      "nl": "Vergrendeld"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "Owner",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+4}",
+     "description": "Assigned phase",
+     "description_i18n": {
+      "nl": "Toegewezen fase"
+     },
+     "text_list": "Demo_Owner",
+     "sim_start": "1"
+    },
+    {
+     "name": "Reason",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+6}",
+     "description": "Lock reason",
+     "description_i18n": {
+      "nl": "Blokkeerreden"
+     },
+     "text_list": "Demo_Conditions",
+     "historize": true
+    },
+    {
+     "name": "ManMode",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+2}.0",
+     "description": "Toggle manual",
+     "description_i18n": {
+      "nl": "Hand omschakelen"
+     },
+     "access": "read_write",
+     "scan_group": "fast",
+     "operate": {
+      "function": "mode.manual",
+      "confirm": "confirm",
+      "status": "Hand"
+     }
+    },
+    {
+     "name": "SimMode",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+2}.1",
+     "description": "Toggle simulation",
+     "description_i18n": {
+      "nl": "Simulatie omschakelen"
+     },
+     "access": "read_write",
+     "scan_group": "fast",
+     "operate": {
+      "function": "mode.service",
+      "confirm": "confirm",
+      "status": "Simulatie"
+     }
+    },
+    {
+     "name": "AlarmSupressMode",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+2}.2",
+     "description": "Toggle suppression",
+     "description_i18n": {
+      "nl": "Onderdrukking omschakelen"
+     },
+     "access": "read_write",
+     "scan_group": "fast",
+     "operate": {
+      "function": "mode.service",
+      "confirm": "confirm",
+      "status": "Onderdrukt"
+     }
+    },
+    {
+     "name": "AlarmReset",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+2}.3",
+     "description": "Reset fault",
+     "description_i18n": {
+      "nl": "Storing resetten"
+     },
+     "access": "read_write",
+     "scan_group": "fast",
+     "operate": {
+      "function": "fault.reset",
+      "confirm": "none",
+      "status": "Storing"
+     }
+    }
+   ]
+  },
+  {
+   "name": "Demo_Valve",
+   "description": "On/off valve",
+   "description_i18n": {
+    "nl": "Aan-uitklep"
+   },
+   "level": "control_module",
+   "parent": "Demo_Device",
+   "attributes": [
+    {
+     "name": "Main1Auto",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+8}.0",
+     "description": "PLC request",
+     "description_i18n": {
+      "nl": "PLC-opdracht"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "Open",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+8}.1",
+     "description": "Output",
+     "description_i18n": {
+      "nl": "Uitgang"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "IsOpen",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+8}.2",
+     "description": "Open feedback",
+     "description_i18n": {
+      "nl": "Eindstand open"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "IsDicht",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+8}.3",
+     "description": "Closed feedback",
+     "description_i18n": {
+      "nl": "Eindstand dicht"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "Main_Fault",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+8}.4",
+     "description": "Position fault",
+     "description_i18n": {
+      "nl": "Standstoring"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "OpenFault",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+8}.5",
+     "description": "Failed to open",
+     "description_i18n": {
+      "nl": "Opent niet"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "CloseFault",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+8}.6",
+     "description": "Failed to close",
+     "description_i18n": {
+      "nl": "Sluit niet"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "LossFault",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+8}.7",
+     "description": "Position lost",
+     "description_i18n": {
+      "nl": "Stand verloren"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "ManMain1",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+2}.4",
+     "description": "Manual open",
+     "description_i18n": {
+      "nl": "Hand open"
+     },
+     "access": "read_write",
+     "scan_group": "fast",
+     "operate": {
+      "function": "valve.operate",
+      "confirm": "none",
+      "status": "Open"
+     }
+    },
+    {
+     "name": "Cycles",
+     "data_type": "D_INT",
+     "io": "DB{db}.DBD{base+12}",
+     "description": "Cycles",
+     "description_i18n": {
+      "nl": "Schakelingen"
+     }
+    },
+    {
+     "name": "FaultCount",
+     "data_type": "D_INT",
+     "io": "DB{db}.DBD{base+16}",
+     "description": "Faults",
+     "description_i18n": {
+      "nl": "Storingen"
+     }
+    },
+    {
+     "name": "OpenDelay",
+     "data_type": "REAL",
+     "io": "DB{db}.DBD{base+40}",
+     "description": "Open delay",
+     "description_i18n": {
+      "nl": "Openvertraging"
+     },
+     "unit": "s",
+     "parameter": true,
+     "access": "read_write",
+     "operate": {
+      "function": "parameter.write",
+      "confirm": "confirm"
+     }
+    },
+    {
+     "name": "CloseDelay",
+     "data_type": "REAL",
+     "io": "DB{db}.DBD{base+44}",
+     "description": "Close delay",
+     "description_i18n": {
+      "nl": "Sluitvertraging"
+     },
+     "unit": "s",
+     "parameter": true,
+     "access": "read_write",
+     "operate": {
+      "function": "parameter.write",
+      "confirm": "confirm"
+     }
+    },
+    {
+     "name": "OpenTimeout",
+     "data_type": "REAL",
+     "io": "DB{db}.DBD{base+48}",
+     "description": "Opening timeout",
+     "description_i18n": {
+      "nl": "Storing bij openen na"
+     },
+     "unit": "s",
+     "parameter": true,
+     "access": "read_write",
+     "operate": {
+      "function": "parameter.write",
+      "confirm": "confirm"
+     }
+    },
+    {
+     "name": "CloseTimeout",
+     "data_type": "REAL",
+     "io": "DB{db}.DBD{base+52}",
+     "description": "Closing timeout",
+     "description_i18n": {
+      "nl": "Storing bij sluiten na"
+     },
+     "unit": "s",
+     "parameter": true,
+     "access": "read_write",
+     "operate": {
+      "function": "parameter.write",
+      "confirm": "confirm"
+     }
+    },
+    {
+     "name": "LossTimeout",
+     "data_type": "REAL",
+     "io": "DB{db}.DBD{base+56}",
+     "description": "Position loss timeout",
+     "description_i18n": {
+      "nl": "Standverlies na"
+     },
+     "unit": "s",
+     "parameter": true,
+     "access": "read_write",
+     "operate": {
+      "function": "parameter.write",
+      "confirm": "confirm"
+     }
+    }
+   ]
+  },
+  {
+   "name": "Demo_Motor",
+   "description": "Motor",
+   "description_i18n": {
+    "nl": "Motor"
+   },
+   "level": "control_module",
+   "parent": "Demo_Device",
+   "attributes": [
+    {
+     "name": "RunAuto",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+8}.0",
+     "description": "PLC request",
+     "description_i18n": {
+      "nl": "PLC-opdracht"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "Draait",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+8}.1",
+     "description": "Run output",
+     "description_i18n": {
+      "nl": "Uitgang draaien"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "Fwd_FB",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+8}.2",
+     "description": "Run feedback",
+     "description_i18n": {
+      "nl": "Terugmelding draaien"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "Fwd_Fault",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+8}.3",
+     "description": "Run fault",
+     "description_i18n": {
+      "nl": "Draaistoring"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "ThermalFault",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+8}.4",
+     "description": "Thermal trip",
+     "description_i18n": {
+      "nl": "Thermische storing"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "IsolatorOff",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+8}.5",
+     "description": "Local isolator off",
+     "description_i18n": {
+      "nl": "Werkschakelaar uit"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "ManRun",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+2}.4",
+     "description": "Manual run",
+     "description_i18n": {
+      "nl": "Hand starten"
+     },
+     "access": "read_write",
+     "scan_group": "fast",
+     "operate": {
+      "function": "motor.operate",
+      "confirm": "none",
+      "status": "Draait"
+     }
+    },
+    {
+     "name": "Hours",
+     "data_type": "D_INT",
+     "io": "DB{db}.DBD{base+12}",
+     "description": "Run hours",
+     "description_i18n": {
+      "nl": "Bedrijfsuren"
+     },
+     "unit": "h"
+    },
+    {
+     "name": "Starts",
+     "data_type": "D_INT",
+     "io": "DB{db}.DBD{base+16}",
+     "description": "Starts",
+     "description_i18n": {
+      "nl": "Starts"
+     }
+    },
+    {
+     "name": "StartDelay",
+     "data_type": "REAL",
+     "io": "DB{db}.DBD{base+40}",
+     "description": "Start delay",
+     "description_i18n": {
+      "nl": "Startvertraging"
+     },
+     "unit": "s",
+     "parameter": true,
+     "access": "read_write",
+     "operate": {
+      "function": "parameter.write",
+      "confirm": "confirm"
+     }
+    },
+    {
+     "name": "StopDelay",
+     "data_type": "REAL",
+     "io": "DB{db}.DBD{base+44}",
+     "description": "Stop delay",
+     "description_i18n": {
+      "nl": "Stopvertraging"
+     },
+     "unit": "s",
+     "parameter": true,
+     "access": "read_write",
+     "operate": {
+      "function": "parameter.write",
+      "confirm": "confirm"
+     }
+    },
+    {
+     "name": "RunTimeout",
+     "data_type": "REAL",
+     "io": "DB{db}.DBD{base+48}",
+     "description": "Feedback timeout",
+     "description_i18n": {
+      "nl": "Storing na"
+     },
+     "unit": "s",
+     "parameter": true,
+     "access": "read_write",
+     "operate": {
+      "function": "parameter.write",
+      "confirm": "confirm"
+     }
+    }
+   ]
+  },
+  {
+   "name": "Demo_Agitator",
+   "description": "Two-speed agitator",
+   "description_i18n": {
+    "nl": "Roerwerk met twee snelheden"
+   },
+   "level": "control_module",
+   "parent": "Demo_Motor",
+   "attributes": [
+    {
+     "name": "Low",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+9}.0",
+     "description": "Low speed output",
+     "description_i18n": {
+      "nl": "Uitgang laag"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "LowSpeed_FB",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+9}.1",
+     "description": "Low speed feedback",
+     "description_i18n": {
+      "nl": "Terugmelding laag"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "HighSpeed_FB",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+9}.2",
+     "description": "High speed feedback",
+     "description_i18n": {
+      "nl": "Terugmelding hoog"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "ManLow",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+2}.5",
+     "description": "Manual low speed",
+     "description_i18n": {
+      "nl": "Hand laag toerental"
+     },
+     "access": "read_write",
+     "scan_group": "fast",
+     "operate": {
+      "function": "motor.operate",
+      "confirm": "none",
+      "status": "Low"
+     }
+    },
+    {
+     "name": "Toerental",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+20}",
+     "description": "Speed",
+     "description_i18n": {
+      "nl": "Toerental"
+     },
+     "unit": "rpm",
+     "historize": true
+    }
+   ]
+  },
+  {
+   "name": "Demo_Measurement",
+   "description": "Analogue input",
+   "description_i18n": {
+    "nl": "Analoge meting"
+   },
+   "level": "control_module",
+   "parent": "Demo_Device",
+   "attributes": [
+    {
+     "name": "PV",
+     "data_type": "REAL",
+     "io": "DB{db}.DBD{base+8}",
+     "description": "Measured value",
+     "description_i18n": {
+      "nl": "Meetwaarde"
+     },
+     "historize": true,
+     "role": "analog",
+     "log_deadband": 0.05
+    },
+    {
+     "name": "Raw",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+12}",
+     "description": "Raw input",
+     "description_i18n": {
+      "nl": "Ruwe ingang"
+     }
+    },
+    {
+     "name": "OutOfRange",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+14}.0",
+     "description": "Out of range",
+     "description_i18n": {
+      "nl": "Buiten bereik"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "WireBreak",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+14}.1",
+     "description": "Wire break",
+     "description_i18n": {
+      "nl": "Draadbreuk"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "ManualValue",
+     "data_type": "REAL",
+     "io": "DB{db}.DBD{base+16}",
+     "description": "Manual value",
+     "description_i18n": {
+      "nl": "Handwaarde"
+     },
+     "access": "read_write",
+     "operate": {
+      "function": "mode.manual",
+      "confirm": "confirm"
+     }
+    },
+    {
+     "name": "RangeMin",
+     "data_type": "REAL",
+     "io": "DB{db}.DBD{base+40}",
+     "description": "Range minimum",
+     "description_i18n": {
+      "nl": "Bereik onder"
+     },
+     "unit": "",
+     "parameter": true,
+     "access": "read_write",
+     "operate": {
+      "function": "parameter.write",
+      "confirm": "confirm"
+     }
+    },
+    {
+     "name": "RangeMax",
+     "data_type": "REAL",
+     "io": "DB{db}.DBD{base+44}",
+     "description": "Range maximum",
+     "description_i18n": {
+      "nl": "Bereik boven"
+     },
+     "unit": "",
+     "parameter": true,
+     "access": "read_write",
+     "operate": {
+      "function": "parameter.write",
+      "confirm": "confirm"
+     }
+    },
+    {
+     "name": "FilterTime",
+     "data_type": "REAL",
+     "io": "DB{db}.DBD{base+48}",
+     "description": "Filter time",
+     "description_i18n": {
+      "nl": "Filtertijd"
+     },
+     "unit": "s",
+     "parameter": true,
+     "access": "read_write",
+     "operate": {
+      "function": "parameter.write",
+      "confirm": "confirm"
+     }
+    },
+    {
+     "name": "LimitLL",
+     "data_type": "REAL",
+     "io": "DB{db}.DBD{base+52}",
+     "description": "Limit LL",
+     "description_i18n": {
+      "nl": "Grens LL"
+     },
+     "unit": "",
+     "parameter": true,
+     "access": "read_write",
+     "operate": {
+      "function": "parameter.write",
+      "confirm": "confirm"
+     }
+    },
+    {
+     "name": "LimitL",
+     "data_type": "REAL",
+     "io": "DB{db}.DBD{base+56}",
+     "description": "Limit L",
+     "description_i18n": {
+      "nl": "Grens L"
+     },
+     "unit": "",
+     "parameter": true,
+     "access": "read_write",
+     "operate": {
+      "function": "parameter.write",
+      "confirm": "confirm"
+     }
+    },
+    {
+     "name": "LimitH",
+     "data_type": "REAL",
+     "io": "DB{db}.DBD{base+60}",
+     "description": "Limit H",
+     "description_i18n": {
+      "nl": "Grens H"
+     },
+     "unit": "",
+     "parameter": true,
+     "access": "read_write",
+     "operate": {
+      "function": "parameter.write",
+      "confirm": "confirm"
+     }
+    },
+    {
+     "name": "LimitHH",
+     "data_type": "REAL",
+     "io": "DB{db}.DBD{base+64}",
+     "description": "Limit HH",
+     "description_i18n": {
+      "nl": "Grens HH"
+     },
+     "unit": "",
+     "parameter": true,
+     "access": "read_write",
+     "operate": {
+      "function": "parameter.write",
+      "confirm": "confirm"
+     }
+    },
+    {
+     "name": "Hysteresis",
+     "data_type": "REAL",
+     "io": "DB{db}.DBD{base+68}",
+     "description": "Hysteresis",
+     "description_i18n": {
+      "nl": "Hysterese"
+     },
+     "unit": "",
+     "parameter": true,
+     "access": "read_write",
+     "operate": {
+      "function": "parameter.write",
+      "confirm": "confirm"
+     }
+    }
+   ]
+  },
+  {
+   "name": "Demo_Flow",
+   "description": "Intake flow meter",
+   "description_i18n": {
+    "nl": "Debietmeter ontvangst"
+   },
+   "level": "control_module",
+   "parent": "Demo_Measurement",
+   "attributes": [
+    {
+     "name": "Totaal",
+     "data_type": "REAL",
+     "io": "DB{db}.DBD{base+20}",
+     "description": "Total",
+     "description_i18n": {
+      "nl": "Totaal"
+     },
+     "unit": "m³",
+     "role": "counter",
+     "historize": true
+    }
+   ]
+  },
+  {
+   "name": "Demo_Switch",
+   "description": "Digital input",
+   "description_i18n": {
+    "nl": "Digitale melding"
+   },
+   "level": "control_module",
+   "parent": "Demo_Device",
+   "attributes": [
+    {
+     "name": "Input",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+8}.0",
+     "description": "Field input",
+     "description_i18n": {
+      "nl": "Veldingang"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "Signaal",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+8}.1",
+     "description": "Delayed signal",
+     "description_i18n": {
+      "nl": "Vertraagd signaal"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "Edges",
+     "data_type": "D_INT",
+     "io": "DB{db}.DBD{base+12}",
+     "description": "Transitions",
+     "description_i18n": {
+      "nl": "Schakelingen"
+     }
+    },
+    {
+     "name": "ManualValue",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+8}.2",
+     "description": "Manual value",
+     "description_i18n": {
+      "nl": "Handwaarde"
+     },
+     "access": "read_write",
+     "operate": {
+      "function": "mode.manual",
+      "confirm": "confirm"
+     }
+    },
+    {
+     "name": "OnDelay",
+     "data_type": "REAL",
+     "io": "DB{db}.DBD{base+40}",
+     "description": "On delay",
+     "description_i18n": {
+      "nl": "Inschakelvertraging"
+     },
+     "unit": "s",
+     "parameter": true,
+     "access": "read_write",
+     "operate": {
+      "function": "parameter.write",
+      "confirm": "confirm"
+     }
+    },
+    {
+     "name": "OffDelay",
+     "data_type": "REAL",
+     "io": "DB{db}.DBD{base+44}",
+     "description": "Off delay",
+     "description_i18n": {
+      "nl": "Uitschakelvertraging"
+     },
+     "unit": "s",
+     "parameter": true,
+     "access": "read_write",
+     "operate": {
+      "function": "parameter.write",
+      "confirm": "confirm"
+     }
+    },
+    {
+     "name": "Invert",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+48}",
+     "description": "Invert (0/1)",
+     "description_i18n": {
+      "nl": "Omkeren (0/1)"
+     },
+     "unit": "",
      "parameter": true,
      "access": "read_write",
      "operate": {
@@ -742,29 +4707,164 @@
    "description_i18n": {
     "nl": "Rauwemelktank 1"
    },
-   "parameters": {
-    "db": "101",
-    "base": "0"
-   },
    "overrides": {
-    "Level": {
-     "sim_start": "35"
-    },
-    "Temp": {
-     "sim_start": "5.2"
-    },
     "Fill_MaxLevel": {
      "sim_start": "90"
     },
     "Fill_DrainTime": {
      "sim_start": "12"
     },
+    "Fill_DrainAmount": {
+     "sim_start": "80"
+    },
+    "Fill_FlushTime": {
+     "sim_start": "25"
+    },
+    "Fill_FlushAmount": {
+     "sim_start": "120"
+    },
+    "Fill_DripTime": {
+     "sim_start": "15"
+    },
     "Empt_EmptyDelay": {
      "sim_start": "20"
     },
+    "Empt_Rinses": {
+     "sim_start": "2"
+    },
+    "Empt_RinseTime": {
+     "sim_start": "15"
+    },
     "Empt_FlushAmount": {
      "sim_start": "150"
+    },
+    "Agit_Auto": {
+     "sim_start": "1"
+    },
+    "Agit_OnTime": {
+     "sim_start": "180"
+    },
+    "Agit_OffTime": {
+     "sim_start": "600"
+    },
+    "Agit_LowLevel": {
+     "sim_start": "12"
+    },
+    "Agit_HighLevel": {
+     "sim_start": "35"
+    },
+    "Agit_LowSpeed": {
+     "sim_start": "24"
+    },
+    "Agit_HighSpeed": {
+     "sim_start": "45"
+    },
+    "Cool_SP": {
+     "sim_start": "4"
+    },
+    "Cool_Hysteresis": {
+     "sim_start": "0.4"
+    },
+    "Cool_MaxTime": {
+     "sim_start": "90"
+    },
+    "CIP_Program": {
+     "sim_start": "1"
+    },
+    "CIP_AgitSpeed": {
+     "sim_start": "30"
+    },
+    "CIP_ReturnSpeed": {
+     "sim_start": "1450"
+    },
+    "CIP_DripTime": {
+     "sim_start": "60"
+    },
+    "QC_MixTime": {
+     "sim_start": "300"
+    },
+    "QC_WaitTime": {
+     "sim_start": "45"
+    },
+    "QC_FatMin": {
+     "sim_start": "3.2"
+    },
+    "QC_FatMax": {
+     "sim_start": "5.2"
+    },
+    "QC_ProteinMin": {
+     "sim_start": "2.8"
+    },
+    "QC_ProteinMax": {
+     "sim_start": "4.2"
+    },
+    "QC_PHMin": {
+     "sim_start": "6.6"
+    },
+    "QC_PHMax": {
+     "sim_start": "6.8"
+    },
+    "QC_TempMin": {
+     "sim_start": "1"
+    },
+    "QC_TempMax": {
+     "sim_start": "6"
+    },
+    "AgeWarning": {
+     "sim_start": "1080"
+    },
+    "AgeLimit": {
+     "sim_start": "1440"
+    },
+    "Level": {
+     "sim_start": "35"
+    },
+    "Temp": {
+     "sim_start": "5.2"
+    },
+    "Quality": {
+     "sim_start": "2"
+    },
+    "CleanStatus": {
+     "sim_start": "3"
+    },
+    "RemainTimeCleaned": {
+     "sim_start": "8"
+    },
+    "ActualProductTime": {
+     "sim_start": "60"
+    },
+    "BatchID": {
+     "sim_start": "100801"
+    },
+    "WorkID": {
+     "sim_start": "10080"
+    },
+    "StepNo": {
+     "sim_start": "20"
+    },
+    "Product": {
+     "sim_start": "RM"
+    },
+    "Recipe": {
+     "sim_start": "RM01"
+    },
+    "SampleFat": {
+     "sim_start": "4.05"
+    },
+    "SampleProtein": {
+     "sim_start": "3.45"
+    },
+    "SamplePH": {
+     "sim_start": "6.72"
+    },
+    "SampleTemp": {
+     "sim_start": "6.4"
     }
+   },
+   "parameters": {
+    "db": "101",
+    "base": "0"
    }
   },
   {
@@ -776,6 +4876,7 @@
    "description_i18n": {
     "nl": "Vullen"
    },
+   "overrides": {},
    "parameters": {
     "db": "101",
     "base": "300"
@@ -790,46 +4891,194 @@
    "description_i18n": {
     "nl": "Legen"
    },
+   "overrides": {
+    "IL": {
+     "sim_start": "true"
+    },
+    "IL4": {
+     "sim_start": "true"
+    }
+   },
    "parameters": {
     "db": "101",
     "base": "396"
    }
   },
   {
+   "name": "TA100100_Agit",
+   "template": "Demo_Phase_Agit",
+   "parent": "TA100100",
+   "device": "PLC1",
+   "description": "Agitate",
+   "description_i18n": {
+    "nl": "Roeren"
+   },
+   "overrides": {},
+   "parameters": {
+    "db": "101",
+    "base": "492"
+   }
+  },
+  {
+   "name": "TA100100_Cool",
+   "template": "Demo_Phase_Cool",
+   "parent": "TA100100",
+   "device": "PLC1",
+   "description": "Cool",
+   "description_i18n": {
+    "nl": "Koelen"
+   },
+   "overrides": {},
+   "parameters": {
+    "db": "101",
+    "base": "588"
+   }
+  },
+  {
+   "name": "TA100100_CIP",
+   "template": "Demo_Phase_CIP",
+   "parent": "TA100100",
+   "device": "PLC1",
+   "description": "Clean",
+   "description_i18n": {
+    "nl": "Reinigen"
+   },
+   "overrides": {
+    "IL": {
+     "sim_start": "true"
+    },
+    "IL1": {
+     "sim_start": "true"
+    }
+   },
+   "parameters": {
+    "db": "101",
+    "base": "684"
+   }
+  },
+  {
+   "name": "TA100100_QC",
+   "template": "Demo_Phase_QC",
+   "parent": "TA100100",
+   "device": "PLC1",
+   "description": "Quality check",
+   "description_i18n": {
+    "nl": "Kwaliteitscontrole"
+   },
+   "overrides": {},
+   "parameters": {
+    "db": "101",
+    "base": "780"
+   }
+  },
+  {
+   "name": "TA100100_Maint",
+   "template": "Demo_Phase_Maint",
+   "parent": "TA100100",
+   "device": "PLC1",
+   "description": "Maintenance",
+   "description_i18n": {
+    "nl": "Onderhoud"
+   },
+   "overrides": {
+    "IL": {
+     "sim_start": "true"
+    },
+    "IL1": {
+     "sim_start": "true"
+    }
+   },
+   "parameters": {
+    "db": "101",
+    "base": "876"
+   }
+  },
+  {
    "name": "TA100200",
-   "template": "Demo_Tank",
+   "template": "Demo_Buffer",
    "parent": "Intake",
    "device": "PLC1",
    "description": "Raw milk tank 2",
    "description_i18n": {
     "nl": "Rauwemelktank 2"
    },
-   "parameters": {
-    "db": "102",
-    "base": "0"
-   },
    "overrides": {
-    "Level": {
-     "sim_start": "60"
-    },
-    "Temp": {
-     "sim_start": "4.8"
-    },
     "Fill_MaxLevel": {
      "sim_start": "85"
     },
     "Fill_DrainTime": {
      "sim_start": "20"
     },
+    "Fill_DrainAmount": {
+     "sim_start": "80"
+    },
+    "Fill_FlushTime": {
+     "sim_start": "25"
+    },
+    "Fill_FlushAmount": {
+     "sim_start": "120"
+    },
+    "Fill_DripTime": {
+     "sim_start": "15"
+    },
     "Empt_EmptyDelay": {
      "sim_start": "30"
+    },
+    "Empt_Rinses": {
+     "sim_start": "2"
+    },
+    "Empt_RinseTime": {
+     "sim_start": "15"
     },
     "Empt_FlushAmount": {
      "sim_start": "200"
     },
+    "AgeWarning": {
+     "sim_start": "1080"
+    },
+    "AgeLimit": {
+     "sim_start": "1440"
+    },
+    "Level": {
+     "sim_start": "60"
+    },
+    "Temp": {
+     "sim_start": "4.8"
+    },
+    "Quality": {
+     "sim_start": "3"
+    },
+    "CleanStatus": {
+     "sim_start": "3"
+    },
+    "RemainTimeCleaned": {
+     "sim_start": "8"
+    },
+    "ActualProductTime": {
+     "sim_start": "120"
+    },
+    "BatchID": {
+     "sim_start": "100802"
+    },
+    "WorkID": {
+     "sim_start": "10080"
+    },
+    "StepNo": {
+     "sim_start": "20"
+    },
+    "Product": {
+     "sim_start": "RM"
+    },
+    "Recipe": {
+     "sim_start": "RM01"
+    },
     "Fill_StepNo": {
      "text_list": "Demo_Fill_Slow"
     }
+   },
+   "parameters": {
+    "db": "102",
+    "base": "0"
    }
   },
   {
@@ -841,14 +5090,14 @@
    "description_i18n": {
     "nl": "Vullen"
    },
-   "parameters": {
-    "db": "102",
-    "base": "300"
-   },
    "overrides": {
     "StepNo": {
      "text_list": "Demo_Fill_Slow"
     }
+   },
+   "parameters": {
+    "db": "102",
+    "base": "300"
    }
   },
   {
@@ -860,9 +5109,1192 @@
    "description_i18n": {
     "nl": "Legen"
    },
+   "overrides": {},
    "parameters": {
     "db": "102",
     "base": "396"
+   }
+  },
+  {
+   "name": "TA100300",
+   "template": "Demo_Buffer",
+   "parent": "Intake",
+   "device": "PLC1",
+   "description": "Raw milk tank 3",
+   "description_i18n": {
+    "nl": "Rauwemelktank 3"
+   },
+   "overrides": {
+    "Fill_MaxLevel": {
+     "sim_start": "90"
+    },
+    "Fill_DrainTime": {
+     "sim_start": "12"
+    },
+    "Fill_DrainAmount": {
+     "sim_start": "80"
+    },
+    "Fill_FlushTime": {
+     "sim_start": "25"
+    },
+    "Fill_FlushAmount": {
+     "sim_start": "120"
+    },
+    "Fill_DripTime": {
+     "sim_start": "15"
+    },
+    "Empt_EmptyDelay": {
+     "sim_start": "20"
+    },
+    "Empt_Rinses": {
+     "sim_start": "2"
+    },
+    "Empt_RinseTime": {
+     "sim_start": "15"
+    },
+    "Empt_FlushAmount": {
+     "sim_start": "150"
+    },
+    "AgeWarning": {
+     "sim_start": "1080"
+    },
+    "AgeLimit": {
+     "sim_start": "1440"
+    },
+    "Level": {
+     "sim_start": "18"
+    },
+    "Temp": {
+     "sim_start": "4.5"
+    },
+    "Quality": {
+     "sim_start": "1"
+    },
+    "CleanStatus": {
+     "sim_start": "3"
+    },
+    "RemainTimeCleaned": {
+     "sim_start": "8"
+    },
+    "ActualProductTime": {
+     "sim_start": "180"
+    },
+    "BatchID": {
+     "sim_start": "100803"
+    },
+    "WorkID": {
+     "sim_start": "10080"
+    },
+    "StepNo": {
+     "sim_start": "20"
+    },
+    "Product": {
+     "sim_start": "RM"
+    },
+    "Recipe": {
+     "sim_start": "RM01"
+    }
+   },
+   "parameters": {
+    "db": "103",
+    "base": "0"
+   }
+  },
+  {
+   "name": "TA100300_Fill",
+   "template": "Demo_Phase_Fill",
+   "parent": "TA100300",
+   "device": "PLC1",
+   "description": "Fill",
+   "description_i18n": {
+    "nl": "Vullen"
+   },
+   "overrides": {},
+   "parameters": {
+    "db": "103",
+    "base": "300"
+   }
+  },
+  {
+   "name": "TA100300_Empt",
+   "template": "Demo_Phase_Empty",
+   "parent": "TA100300",
+   "device": "PLC1",
+   "description": "Empty",
+   "description_i18n": {
+    "nl": "Legen"
+   },
+   "overrides": {
+    "IL": {
+     "sim_start": "true"
+    },
+    "IL4": {
+     "sim_start": "true"
+    }
+   },
+   "parameters": {
+    "db": "103",
+    "base": "396"
+   }
+  },
+  {
+   "name": "PU100010",
+   "template": "Demo_Motor",
+   "description": "Intake pump",
+   "description_i18n": {
+    "nl": "Ontvangstpomp"
+   },
+   "device": "PLC1",
+   "parent": "Intake",
+   "parameters": {
+    "db": "110",
+    "base": "0"
+   },
+   "overrides": {
+    "StartDelay": {
+     "sim_start": "1"
+    },
+    "StopDelay": {
+     "sim_start": "1"
+    },
+    "RunTimeout": {
+     "sim_start": "5"
+    },
+    "Hours": {
+     "sim_start": "932"
+    },
+    "Starts": {
+     "sim_start": "302"
+    }
+   }
+  },
+  {
+   "name": "FT100020",
+   "template": "Demo_Flow",
+   "description": "Intake flow",
+   "description_i18n": {
+    "nl": "Debiet ontvangst"
+   },
+   "device": "PLC1",
+   "parent": "Intake",
+   "parameters": {
+    "db": "110",
+    "base": "96"
+   },
+   "overrides": {
+    "RangeMin": {
+     "sim_start": "0",
+     "unit": "m³/h"
+    },
+    "RangeMax": {
+     "sim_start": "100",
+     "unit": "m³/h"
+    },
+    "FilterTime": {
+     "sim_start": "1"
+    },
+    "LimitLL": {
+     "sim_start": "1",
+     "unit": "m³/h"
+    },
+    "LimitL": {
+     "sim_start": "5",
+     "unit": "m³/h"
+    },
+    "LimitH": {
+     "sim_start": "55",
+     "unit": "m³/h"
+    },
+    "LimitHH": {
+     "sim_start": "65",
+     "unit": "m³/h"
+    },
+    "Hysteresis": {
+     "sim_start": "0.2",
+     "unit": "m³/h"
+    },
+    "PV": {
+     "sim_start": "32",
+     "unit": "m³/h"
+    },
+    "Totaal": {
+     "sim_start": "8240"
+    },
+    "ManualValue": {
+     "unit": "m³/h"
+    }
+   }
+  },
+  {
+   "name": "TT100030",
+   "template": "Demo_Measurement",
+   "description": "Intake temperature",
+   "description_i18n": {
+    "nl": "Temperatuur ontvangst"
+   },
+   "device": "PLC1",
+   "parent": "Intake",
+   "parameters": {
+    "db": "110",
+    "base": "192"
+   },
+   "overrides": {
+    "RangeMin": {
+     "sim_start": "0",
+     "unit": "°C"
+    },
+    "RangeMax": {
+     "sim_start": "100",
+     "unit": "°C"
+    },
+    "FilterTime": {
+     "sim_start": "1"
+    },
+    "LimitLL": {
+     "sim_start": "1",
+     "unit": "°C"
+    },
+    "LimitL": {
+     "sim_start": "2",
+     "unit": "°C"
+    },
+    "LimitH": {
+     "sim_start": "8",
+     "unit": "°C"
+    },
+    "LimitHH": {
+     "sim_start": "10",
+     "unit": "°C"
+    },
+    "Hysteresis": {
+     "sim_start": "0.2",
+     "unit": "°C"
+    },
+    "PV": {
+     "sim_start": "4.8",
+     "unit": "°C"
+    },
+    "ManualValue": {
+     "unit": "°C"
+    }
+   }
+  },
+  {
+   "name": "PU100050",
+   "template": "Demo_Motor",
+   "description": "Pump to pasteuriser",
+   "description_i18n": {
+    "nl": "Pomp naar pasteur"
+   },
+   "device": "PLC1",
+   "parent": "Intake",
+   "parameters": {
+    "db": "110",
+    "base": "288"
+   },
+   "overrides": {
+    "StartDelay": {
+     "sim_start": "1"
+    },
+    "StopDelay": {
+     "sim_start": "1"
+    },
+    "RunTimeout": {
+     "sim_start": "5"
+    }
+   }
+  },
+  {
+   "name": "PV100031",
+   "template": "Demo_Valve",
+   "description": "Ice water inlet",
+   "description_i18n": {
+    "nl": "Inlaat ijswater"
+   },
+   "device": "PLC1",
+   "parent": "Intake",
+   "parameters": {
+    "db": "110",
+    "base": "384"
+   },
+   "overrides": {
+    "OpenDelay": {
+     "sim_start": "0.2"
+    },
+    "CloseDelay": {
+     "sim_start": "0.3"
+    },
+    "OpenTimeout": {
+     "sim_start": "4"
+    },
+    "CloseTimeout": {
+     "sim_start": "4"
+    },
+    "LossTimeout": {
+     "sim_start": "2"
+    }
+   }
+  },
+  {
+   "name": "PV100040",
+   "template": "Demo_Valve",
+   "description": "First product to drain",
+   "description_i18n": {
+    "nl": "Eerste product naar riool"
+   },
+   "device": "PLC1",
+   "parent": "Intake",
+   "parameters": {
+    "db": "110",
+    "base": "480"
+   },
+   "overrides": {
+    "OpenDelay": {
+     "sim_start": "0.2"
+    },
+    "CloseDelay": {
+     "sim_start": "0.3"
+    },
+    "OpenTimeout": {
+     "sim_start": "4"
+    },
+    "CloseTimeout": {
+     "sim_start": "4"
+    },
+    "LossTimeout": {
+     "sim_start": "2"
+    }
+   }
+  },
+  {
+   "name": "TS100031",
+   "template": "Demo_Switch",
+   "description": "Cooling demand",
+   "description_i18n": {
+    "nl": "Koelvraag"
+   },
+   "device": "PLC1",
+   "parent": "Intake",
+   "parameters": {
+    "db": "110",
+    "base": "768"
+   },
+   "overrides": {
+    "OnDelay": {
+     "sim_start": "0.5"
+    },
+    "OffDelay": {
+     "sim_start": "0.5"
+    },
+    "Invert": {
+     "sim_start": "0"
+    }
+   }
+  },
+  {
+   "name": "PV100001",
+   "template": "Demo_Valve",
+   "description": "Bay 1",
+   "description_i18n": {
+    "nl": "Losplaats 1"
+   },
+   "device": "PLC1",
+   "parent": "Intake",
+   "parameters": {
+    "db": "110",
+    "base": "576"
+   },
+   "overrides": {
+    "OpenDelay": {
+     "sim_start": "0.2"
+    },
+    "CloseDelay": {
+     "sim_start": "0.3"
+    },
+    "OpenTimeout": {
+     "sim_start": "4"
+    },
+    "CloseTimeout": {
+     "sim_start": "4"
+    },
+    "LossTimeout": {
+     "sim_start": "2"
+    }
+   }
+  },
+  {
+   "name": "PV100002",
+   "template": "Demo_Valve",
+   "description": "Bay 2",
+   "description_i18n": {
+    "nl": "Losplaats 2"
+   },
+   "device": "PLC1",
+   "parent": "Intake",
+   "parameters": {
+    "db": "110",
+    "base": "672"
+   },
+   "overrides": {
+    "OpenDelay": {
+     "sim_start": "0.2"
+    },
+    "CloseDelay": {
+     "sim_start": "0.3"
+    },
+    "OpenTimeout": {
+     "sim_start": "4"
+    },
+    "CloseTimeout": {
+     "sim_start": "4"
+    },
+    "LossTimeout": {
+     "sim_start": "2"
+    }
+   }
+  },
+  {
+   "name": "PV100101",
+   "template": "Demo_Valve",
+   "description": "Inlet TA100100",
+   "description_i18n": {
+    "nl": "Inlaat TA100100"
+   },
+   "device": "PLC1",
+   "parent": "TA100100",
+   "parameters": {
+    "db": "110",
+    "base": "1056"
+   },
+   "overrides": {
+    "OpenDelay": {
+     "sim_start": "0.2"
+    },
+    "CloseDelay": {
+     "sim_start": "0.3"
+    },
+    "OpenTimeout": {
+     "sim_start": "4"
+    },
+    "CloseTimeout": {
+     "sim_start": "4"
+    },
+    "LossTimeout": {
+     "sim_start": "2"
+    },
+    "Cycles": {
+     "sim_start": "811"
+    },
+    "FaultCount": {
+     "sim_start": "2"
+    }
+   }
+  },
+  {
+   "name": "PV100102",
+   "template": "Demo_Valve",
+   "description": "Outlet TA100100",
+   "description_i18n": {
+    "nl": "Uitlaat TA100100"
+   },
+   "device": "PLC1",
+   "parent": "TA100100",
+   "parameters": {
+    "db": "110",
+    "base": "1152"
+   },
+   "overrides": {
+    "OpenDelay": {
+     "sim_start": "0.2"
+    },
+    "CloseDelay": {
+     "sim_start": "0.3"
+    },
+    "OpenTimeout": {
+     "sim_start": "4"
+    },
+    "CloseTimeout": {
+     "sim_start": "4"
+    },
+    "LossTimeout": {
+     "sim_start": "2"
+    },
+    "Cycles": {
+     "sim_start": "812"
+    },
+    "FaultCount": {
+     "sim_start": "2"
+    }
+   }
+  },
+  {
+   "name": "PV100104",
+   "template": "Demo_Valve",
+   "description": "CIP supply TA100100",
+   "description_i18n": {
+    "nl": "CIP-aanvoer TA100100"
+   },
+   "device": "PLC1",
+   "parent": "TA100100",
+   "parameters": {
+    "db": "110",
+    "base": "1344"
+   },
+   "overrides": {
+    "OpenDelay": {
+     "sim_start": "0.2"
+    },
+    "CloseDelay": {
+     "sim_start": "0.3"
+    },
+    "OpenTimeout": {
+     "sim_start": "4"
+    },
+    "CloseTimeout": {
+     "sim_start": "4"
+    },
+    "LossTimeout": {
+     "sim_start": "2"
+    },
+    "Cycles": {
+     "sim_start": "814"
+    },
+    "FaultCount": {
+     "sim_start": "2"
+    }
+   }
+  },
+  {
+   "name": "PV100105",
+   "template": "Demo_Valve",
+   "description": "CIP return TA100100",
+   "description_i18n": {
+    "nl": "CIP-retour TA100100"
+   },
+   "device": "PLC1",
+   "parent": "TA100100",
+   "parameters": {
+    "db": "110",
+    "base": "1440"
+   },
+   "overrides": {
+    "OpenDelay": {
+     "sim_start": "0.2"
+    },
+    "CloseDelay": {
+     "sim_start": "0.3"
+    },
+    "OpenTimeout": {
+     "sim_start": "4"
+    },
+    "CloseTimeout": {
+     "sim_start": "4"
+    },
+    "LossTimeout": {
+     "sim_start": "2"
+    },
+    "Cycles": {
+     "sim_start": "815"
+    },
+    "FaultCount": {
+     "sim_start": "2"
+    }
+   }
+  },
+  {
+   "name": "RW100103",
+   "template": "Demo_Agitator",
+   "description": "Agitator TA100100",
+   "description_i18n": {
+    "nl": "Roerwerk TA100100"
+   },
+   "device": "PLC1",
+   "parent": "TA100100",
+   "parameters": {
+    "db": "110",
+    "base": "1248"
+   },
+   "overrides": {
+    "StartDelay": {
+     "sim_start": "1"
+    },
+    "StopDelay": {
+     "sim_start": "1"
+    },
+    "RunTimeout": {
+     "sim_start": "5"
+    }
+   }
+  },
+  {
+   "name": "LSHH100106",
+   "template": "Demo_Switch",
+   "description": "High-high TA100100",
+   "description_i18n": {
+    "nl": "Hoog-hoog TA100100"
+   },
+   "device": "PLC1",
+   "parent": "TA100100",
+   "parameters": {
+    "db": "110",
+    "base": "1536"
+   },
+   "overrides": {
+    "OnDelay": {
+     "sim_start": "0.5"
+    },
+    "OffDelay": {
+     "sim_start": "0.5"
+    },
+    "Invert": {
+     "sim_start": "0"
+    }
+   }
+  },
+  {
+   "name": "LSH100107",
+   "template": "Demo_Switch",
+   "description": "High TA100100",
+   "description_i18n": {
+    "nl": "Hoog TA100100"
+   },
+   "device": "PLC1",
+   "parent": "TA100100",
+   "parameters": {
+    "db": "110",
+    "base": "1632"
+   },
+   "overrides": {
+    "OnDelay": {
+     "sim_start": "0.5"
+    },
+    "OffDelay": {
+     "sim_start": "0.5"
+    },
+    "Invert": {
+     "sim_start": "0"
+    }
+   }
+  },
+  {
+   "name": "LSL100108",
+   "template": "Demo_Switch",
+   "description": "Low TA100100",
+   "description_i18n": {
+    "nl": "Laag TA100100"
+   },
+   "device": "PLC1",
+   "parent": "TA100100",
+   "parameters": {
+    "db": "110",
+    "base": "1728"
+   },
+   "overrides": {
+    "OnDelay": {
+     "sim_start": "0.5"
+    },
+    "OffDelay": {
+     "sim_start": "0.5"
+    },
+    "Invert": {
+     "sim_start": "0"
+    }
+   }
+  },
+  {
+   "name": "PV100201",
+   "template": "Demo_Valve",
+   "description": "Inlet TA100200",
+   "description_i18n": {
+    "nl": "Inlaat TA100200"
+   },
+   "device": "PLC1",
+   "parent": "TA100200",
+   "parameters": {
+    "db": "110",
+    "base": "2016"
+   },
+   "overrides": {
+    "OpenDelay": {
+     "sim_start": "0.2"
+    },
+    "CloseDelay": {
+     "sim_start": "0.3"
+    },
+    "OpenTimeout": {
+     "sim_start": "4"
+    },
+    "CloseTimeout": {
+     "sim_start": "4"
+    },
+    "LossTimeout": {
+     "sim_start": "2"
+    },
+    "Cycles": {
+     "sim_start": "821"
+    },
+    "FaultCount": {
+     "sim_start": "2"
+    }
+   }
+  },
+  {
+   "name": "PV100202",
+   "template": "Demo_Valve",
+   "description": "Outlet TA100200",
+   "description_i18n": {
+    "nl": "Uitlaat TA100200"
+   },
+   "device": "PLC1",
+   "parent": "TA100200",
+   "parameters": {
+    "db": "110",
+    "base": "2112"
+   },
+   "overrides": {
+    "OpenDelay": {
+     "sim_start": "0.2"
+    },
+    "CloseDelay": {
+     "sim_start": "0.3"
+    },
+    "OpenTimeout": {
+     "sim_start": "4"
+    },
+    "CloseTimeout": {
+     "sim_start": "4"
+    },
+    "LossTimeout": {
+     "sim_start": "2"
+    },
+    "Cycles": {
+     "sim_start": "822"
+    },
+    "FaultCount": {
+     "sim_start": "2"
+    }
+   }
+  },
+  {
+   "name": "PV100204",
+   "template": "Demo_Valve",
+   "description": "CIP supply TA100200",
+   "description_i18n": {
+    "nl": "CIP-aanvoer TA100200"
+   },
+   "device": "PLC1",
+   "parent": "TA100200",
+   "parameters": {
+    "db": "110",
+    "base": "2304"
+   },
+   "overrides": {
+    "OpenDelay": {
+     "sim_start": "0.2"
+    },
+    "CloseDelay": {
+     "sim_start": "0.3"
+    },
+    "OpenTimeout": {
+     "sim_start": "4"
+    },
+    "CloseTimeout": {
+     "sim_start": "4"
+    },
+    "LossTimeout": {
+     "sim_start": "2"
+    },
+    "Cycles": {
+     "sim_start": "824"
+    },
+    "FaultCount": {
+     "sim_start": "2"
+    }
+   }
+  },
+  {
+   "name": "PV100205",
+   "template": "Demo_Valve",
+   "description": "CIP return TA100200",
+   "description_i18n": {
+    "nl": "CIP-retour TA100200"
+   },
+   "device": "PLC1",
+   "parent": "TA100200",
+   "parameters": {
+    "db": "110",
+    "base": "2400"
+   },
+   "overrides": {
+    "OpenDelay": {
+     "sim_start": "0.2"
+    },
+    "CloseDelay": {
+     "sim_start": "0.3"
+    },
+    "OpenTimeout": {
+     "sim_start": "4"
+    },
+    "CloseTimeout": {
+     "sim_start": "4"
+    },
+    "LossTimeout": {
+     "sim_start": "2"
+    },
+    "Cycles": {
+     "sim_start": "825"
+    },
+    "FaultCount": {
+     "sim_start": "2"
+    }
+   }
+  },
+  {
+   "name": "RW100203",
+   "template": "Demo_Agitator",
+   "description": "Agitator TA100200",
+   "description_i18n": {
+    "nl": "Roerwerk TA100200"
+   },
+   "device": "PLC1",
+   "parent": "TA100200",
+   "parameters": {
+    "db": "110",
+    "base": "2208"
+   },
+   "overrides": {
+    "StartDelay": {
+     "sim_start": "1"
+    },
+    "StopDelay": {
+     "sim_start": "1"
+    },
+    "RunTimeout": {
+     "sim_start": "5"
+    }
+   }
+  },
+  {
+   "name": "LSHH100206",
+   "template": "Demo_Switch",
+   "description": "High-high TA100200",
+   "description_i18n": {
+    "nl": "Hoog-hoog TA100200"
+   },
+   "device": "PLC1",
+   "parent": "TA100200",
+   "parameters": {
+    "db": "110",
+    "base": "2496"
+   },
+   "overrides": {
+    "OnDelay": {
+     "sim_start": "0.5"
+    },
+    "OffDelay": {
+     "sim_start": "0.5"
+    },
+    "Invert": {
+     "sim_start": "0"
+    }
+   }
+  },
+  {
+   "name": "LSH100207",
+   "template": "Demo_Switch",
+   "description": "High TA100200",
+   "description_i18n": {
+    "nl": "Hoog TA100200"
+   },
+   "device": "PLC1",
+   "parent": "TA100200",
+   "parameters": {
+    "db": "110",
+    "base": "2592"
+   },
+   "overrides": {
+    "OnDelay": {
+     "sim_start": "0.5"
+    },
+    "OffDelay": {
+     "sim_start": "0.5"
+    },
+    "Invert": {
+     "sim_start": "0"
+    }
+   }
+  },
+  {
+   "name": "LSL100208",
+   "template": "Demo_Switch",
+   "description": "Low TA100200",
+   "description_i18n": {
+    "nl": "Laag TA100200"
+   },
+   "device": "PLC1",
+   "parent": "TA100200",
+   "parameters": {
+    "db": "110",
+    "base": "2688"
+   },
+   "overrides": {
+    "OnDelay": {
+     "sim_start": "0.5"
+    },
+    "OffDelay": {
+     "sim_start": "0.5"
+    },
+    "Invert": {
+     "sim_start": "0"
+    }
+   }
+  },
+  {
+   "name": "PV100301",
+   "template": "Demo_Valve",
+   "description": "Inlet TA100300",
+   "description_i18n": {
+    "nl": "Inlaat TA100300"
+   },
+   "device": "PLC1",
+   "parent": "TA100300",
+   "parameters": {
+    "db": "110",
+    "base": "2976"
+   },
+   "overrides": {
+    "OpenDelay": {
+     "sim_start": "0.2"
+    },
+    "CloseDelay": {
+     "sim_start": "0.3"
+    },
+    "OpenTimeout": {
+     "sim_start": "4"
+    },
+    "CloseTimeout": {
+     "sim_start": "4"
+    },
+    "LossTimeout": {
+     "sim_start": "2"
+    },
+    "Cycles": {
+     "sim_start": "831"
+    },
+    "FaultCount": {
+     "sim_start": "2"
+    }
+   }
+  },
+  {
+   "name": "PV100302",
+   "template": "Demo_Valve",
+   "description": "Outlet TA100300",
+   "description_i18n": {
+    "nl": "Uitlaat TA100300"
+   },
+   "device": "PLC1",
+   "parent": "TA100300",
+   "parameters": {
+    "db": "110",
+    "base": "3072"
+   },
+   "overrides": {
+    "OpenDelay": {
+     "sim_start": "0.2"
+    },
+    "CloseDelay": {
+     "sim_start": "0.3"
+    },
+    "OpenTimeout": {
+     "sim_start": "4"
+    },
+    "CloseTimeout": {
+     "sim_start": "4"
+    },
+    "LossTimeout": {
+     "sim_start": "2"
+    },
+    "Cycles": {
+     "sim_start": "832"
+    },
+    "FaultCount": {
+     "sim_start": "2"
+    }
+   }
+  },
+  {
+   "name": "PV100304",
+   "template": "Demo_Valve",
+   "description": "CIP supply TA100300",
+   "description_i18n": {
+    "nl": "CIP-aanvoer TA100300"
+   },
+   "device": "PLC1",
+   "parent": "TA100300",
+   "parameters": {
+    "db": "110",
+    "base": "3264"
+   },
+   "overrides": {
+    "OpenDelay": {
+     "sim_start": "0.2"
+    },
+    "CloseDelay": {
+     "sim_start": "0.3"
+    },
+    "OpenTimeout": {
+     "sim_start": "4"
+    },
+    "CloseTimeout": {
+     "sim_start": "4"
+    },
+    "LossTimeout": {
+     "sim_start": "2"
+    },
+    "Cycles": {
+     "sim_start": "834"
+    },
+    "FaultCount": {
+     "sim_start": "2"
+    }
+   }
+  },
+  {
+   "name": "PV100305",
+   "template": "Demo_Valve",
+   "description": "CIP return TA100300",
+   "description_i18n": {
+    "nl": "CIP-retour TA100300"
+   },
+   "device": "PLC1",
+   "parent": "TA100300",
+   "parameters": {
+    "db": "110",
+    "base": "3360"
+   },
+   "overrides": {
+    "OpenDelay": {
+     "sim_start": "0.2"
+    },
+    "CloseDelay": {
+     "sim_start": "0.3"
+    },
+    "OpenTimeout": {
+     "sim_start": "4"
+    },
+    "CloseTimeout": {
+     "sim_start": "4"
+    },
+    "LossTimeout": {
+     "sim_start": "2"
+    },
+    "Cycles": {
+     "sim_start": "835"
+    },
+    "FaultCount": {
+     "sim_start": "2"
+    }
+   }
+  },
+  {
+   "name": "RW100303",
+   "template": "Demo_Agitator",
+   "description": "Agitator TA100300",
+   "description_i18n": {
+    "nl": "Roerwerk TA100300"
+   },
+   "device": "PLC1",
+   "parent": "TA100300",
+   "parameters": {
+    "db": "110",
+    "base": "3168"
+   },
+   "overrides": {
+    "StartDelay": {
+     "sim_start": "1"
+    },
+    "StopDelay": {
+     "sim_start": "1"
+    },
+    "RunTimeout": {
+     "sim_start": "5"
+    }
+   }
+  },
+  {
+   "name": "LSHH100306",
+   "template": "Demo_Switch",
+   "description": "High-high TA100300",
+   "description_i18n": {
+    "nl": "Hoog-hoog TA100300"
+   },
+   "device": "PLC1",
+   "parent": "TA100300",
+   "parameters": {
+    "db": "110",
+    "base": "3456"
+   },
+   "overrides": {
+    "OnDelay": {
+     "sim_start": "0.5"
+    },
+    "OffDelay": {
+     "sim_start": "0.5"
+    },
+    "Invert": {
+     "sim_start": "0"
+    }
+   }
+  },
+  {
+   "name": "LSH100307",
+   "template": "Demo_Switch",
+   "description": "High TA100300",
+   "description_i18n": {
+    "nl": "Hoog TA100300"
+   },
+   "device": "PLC1",
+   "parent": "TA100300",
+   "parameters": {
+    "db": "110",
+    "base": "3552"
+   },
+   "overrides": {
+    "OnDelay": {
+     "sim_start": "0.5"
+    },
+    "OffDelay": {
+     "sim_start": "0.5"
+    },
+    "Invert": {
+     "sim_start": "0"
+    }
+   }
+  },
+  {
+   "name": "LSL100308",
+   "template": "Demo_Switch",
+   "description": "Low TA100300",
+   "description_i18n": {
+    "nl": "Laag TA100300"
+   },
+   "device": "PLC1",
+   "parent": "TA100300",
+   "parameters": {
+    "db": "110",
+    "base": "3648"
+   },
+   "overrides": {
+    "OnDelay": {
+     "sim_start": "0.5"
+    },
+    "OffDelay": {
+     "sim_start": "0.5"
+    },
+    "Invert": {
+     "sim_start": "0"
+    }
    }
   }
  ],
