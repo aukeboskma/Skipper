@@ -223,8 +223,8 @@ function renderList() {
 }
 async function open(name, version) {
   try {
-    const [r, valves] = await Promise.all([api(`/api/hmi/doc?kind=display&name=${encodeURIComponent(name)}${version ? '&version=' + encodeURIComponent(version) : ''}`), H.valve.load().catch(() => lib.objects || {})]);
-    await SkipperOpen.symbols(r.doc);
+    const [r, valves] = await Promise.all([api(`/api/hmi/doc?kind=display&name=${encodeURIComponent(name)}${version ? '&version=' + encodeURIComponent(version) : '&images=ref'}`), H.valve.load().catch(() => lib.objects || {})]);
+    await Promise.all([SkipperOpen.symbols(r.doc), SkipperOpen.pictures(r.doc)]);
     doc = r.doc; docName = name; lib.objects = valves;
     if (!version) SkipperOpen.remember(info.user, name);
     history.replaceState(null, '', '/hmi?d=' + encodeURIComponent(name) + (version ? '&version=' + encodeURIComponent(version) : ''));

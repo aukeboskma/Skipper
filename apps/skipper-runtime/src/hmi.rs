@@ -58,7 +58,7 @@
 use crate::api::{require, ApiState};
 use crate::auth::Role;
 use crate::roles::Scope;
-use axum::extract::{Query, State};
+use axum::extract::{DefaultBodyLimit, Query, State};
 use axum::http::{header, HeaderMap, StatusCode};
 use axum::response::{Html, IntoResponse, Response};
 use axum::routing::{get, post};
@@ -581,7 +581,11 @@ pub fn routes() -> Router<St> {
         .route("/api/hmi/doc", get(doc))
         .route("/api/hmi/library", get(library))
         .route("/api/hmi/history", get(history))
-        .route("/api/hmi/save", post(save))
+        .route(
+            "/api/hmi/save",
+            // The document itself is checked against MAX_DOC_BYTES, with a clear message.
+            post(save).layer(DefaultBodyLimit::max(2 * MAX_DOC_BYTES)),
+        )
         .route("/api/hmi/release", post(release))
 }
 
@@ -971,6 +975,8 @@ struct DocQ {
     version: Option<String>,
     /// Test this package: its versions count as released.
     package: Option<i64>,
+    /// `ref`: pictures of a released document by their address ([`crate::hmi_image`]).
+    images: Option<String>,
 }
 
 async fn doc(State(st): State<St>, headers: HeaderMap, Query(q): Query<DocQ>) -> Response {
@@ -1023,10 +1029,15 @@ async fn doc(State(st): State<St>, headers: HeaderMap, Query(q): Query<DocQ>) ->
             StatusCode::FORBIDDEN,
             format!("'{}': not visible for your role", q.name),
         ),
-        Ok(Some((v, d))) => Json(json!({
+        Ok(Some((v, mut d))) => {
+            if q.images.as_deref() == Some("ref") && want == "released" && package.is_none() {
+                crate::hmi_image::refer(&mut d);
+            }
+            Json(json!({
             "kind": q.kind, "name": q.name, "version": v.to_string(), "released": rel, "doc": d
-        }))
-        .into_response(),
+            }))
+            .into_response()
+        }
         Ok(None) => err(StatusCode::NOT_FOUND, format!("'{}' niet gevonden", q.name)),
         Err(e) => db_err(e),
     }

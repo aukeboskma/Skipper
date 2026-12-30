@@ -502,6 +502,9 @@ window.SkipperHMI = (() => {
     return { x: e.x || 0, y: e.y || 0, w: e.w || 0, h: e.h || 0 };
   }
 
+  // Embedded, or by its address on this server (src/hmi_image.rs).
+  const isPicture = href => /^(data:image\/(png|jpeg|svg\+xml);base64,|\/api\/hmi\/image\/[0-9a-f]{64}$)/.test(href || '');
+
   // ---- shapes (used for display elements and inside symbols) ----
   function shape(s, g, color) {
     const pick = v => v === 'state' ? color.fill : v === 'state-inv' ? color.inv : v;
@@ -510,7 +513,7 @@ window.SkipperHMI = (() => {
       case 'rect': return el('rect', Object.assign({ x: s.x, y: s.y, width: Math.max(0, s.w), height: Math.max(0, s.h), rx: s.rx }, common), g);
       case 'ellipse': return el('ellipse', Object.assign({ cx: s.x + s.w / 2, cy: s.y + s.h / 2, rx: Math.max(0, s.w / 2), ry: Math.max(0, s.h / 2) }, common), g);
       // Embedded picture of a symbol (taken over from AVEVA); only data: URLs pass validation.
-      case 'image': return /^data:image\/(png|jpeg|svg\+xml);base64,/.test(s.href || '') ? el('image', { x: s.x, y: s.y, width: Math.max(0, s.w), height: Math.max(0, s.h), href: s.href, preserveAspectRatio: 'none', opacity: s.opacity }, g) : null;
+      case 'image': return isPicture(s.href) ? el('image', { x: s.x, y: s.y, width: Math.max(0, s.w), height: Math.max(0, s.h), href: s.href, preserveAspectRatio: 'none', opacity: s.opacity }, g) : null;
       case 'line': {
         const pts = (s.points || []).map(p => p.join(',')).join(' ');
         const n = el(s.closed ? 'polygon' : 'polyline', Object.assign({ points: pts, 'stroke-linejoin': 'round', 'stroke-linecap': s.pipe ? 'butt' : 'round' }, common, s.closed ? {} : { fill: 'none' }), g);
@@ -865,7 +868,7 @@ window.SkipperHMI = (() => {
         break;
       }
       case 'image':
-        if (/^data:image\/(png|jpeg|svg\+xml);base64,/.test(e.href || '')) el('image', { href: e.href, x: 0, y: 0, width: e.w, height: e.h, preserveAspectRatio: e.keepAspect === false ? 'none' : 'xMidYMid meet', opacity: e.opacity }, g);
+        if (isPicture(e.href)) el('image', { href: e.href, x: 0, y: 0, width: e.w, height: e.h, preserveAspectRatio: e.keepAspect === false ? 'none' : 'xMidYMid meet', opacity: e.opacity }, g);
         else el('rect', { width: e.w, height: e.h, fill: 'none', stroke: C.muted, 'stroke-dasharray': '6 4' }, g);
         break;
       case 'symbol':
