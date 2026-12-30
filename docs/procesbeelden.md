@@ -217,6 +217,9 @@ Elk element (niet alleen een knop) kan een `action` hebben: `display` (`target`)
 `faceplate` (`object`), `write` (`tag`, `value`, `confirm`) of `toggle` (`tag`,
 `confirm`: zet een bit om). Een actie gaat voor de faceplate van het object. Schrijven
 gaat zoals altijd via `/api/write` en komt in de audit trail.
+`set` (`var`, `value`, of `values` met meer namen) zet een schermvariabele: een waarde die
+alleen in dit browservenster bestaat en die voorwaarden, formules en animaties lezen als
+`screen.<naam>`. Zie [screen-variables.md](screen-variables.md) (Engels).
 
 ### Navigatie en popups
 

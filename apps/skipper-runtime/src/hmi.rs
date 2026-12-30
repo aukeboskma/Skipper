@@ -564,6 +564,7 @@ pub fn routes() -> Router<St> {
         .route("/hmi/pipes.js", get(pipes_js))
         .route("/hmi/expr.js", get(expr_js))
         .route("/hmi/script.js", get(script_js))
+        .route("/hmi/screen.js", get(screen_js))
         .route("/hmi/render.js", get(render_js))
         .route("/hmi/draw.js", get(draw_js))
         .route("/hmi/live.js", get(live_js))
@@ -724,6 +725,17 @@ async fn script_js(State(st): State<St>, headers: HeaderMap) -> Response {
     (
         [(header::CONTENT_TYPE, "text/javascript; charset=utf-8")],
         include_str!("../web/hmi-script.js"),
+    )
+        .into_response()
+}
+
+async fn screen_js(State(st): State<St>, headers: HeaderMap) -> Response {
+    if let Err(r) = require(&st, &headers, Role::Viewer) {
+        return r;
+    }
+    (
+        [(header::CONTENT_TYPE, "text/javascript; charset=utf-8")],
+        include_str!("../web/hmi-screen.js"),
     )
         .into_response()
 }

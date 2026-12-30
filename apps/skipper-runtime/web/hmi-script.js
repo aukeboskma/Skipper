@@ -5,6 +5,7 @@
 //   Start := true                      write a tag (attribute of the element's object, or a
 //   {TA100100.Setpoint} := Niveau + 5  full tag); same rights, confirmation and audit trail
 //                                      as a write from a faceplate
+//   screen.Menu := 2                   a screen variable (hmi-screen.js): only this window
 //   var doel = max(Niveau, 20)         local value for the rest of the script
 //   if Storing then message('Pomp staat in storing') end
 //   if Hand and not Draait then        a block, with optional elseif/else
@@ -181,8 +182,9 @@
   function env(obj, map, label, confirm, ev) {
     const tagOf = n => H.tagOf(obj, n, map);
     return {
-      get: n => values.get(tagOf(n))?.v,
+      get: n => window.SkipperScreen?.isScreen(n) ? SkipperScreen.get(n) : values.get(tagOf(n))?.v,
       async write(n, v) {
+        if (window.SkipperScreen?.isScreen(n)) { SkipperScreen.set({ [n]: v }); return true; } // hmi-screen.js
         const tag = tagOf(n), t = tags.get(tag);
         if (!t) throw new Error(T('operate.no_tag') + ': ' + tag);
         const via = ['process display', docName ? 'display ' + docName : '', 'script ' + label].filter(Boolean).join(' · ');
