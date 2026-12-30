@@ -143,6 +143,7 @@
 <script src="/trend-embed.js"></script>
 <script src="/hmi/expr.js"></script>
 <script src="/hmi/theme.js"></script>
+<script src="/texts.js"></script>
 <script src="/hmi/render.js"></script>
 <script src="/hmi/draw.js"></script>
 <script src="/hmi/live.js"></script>
@@ -169,21 +170,6 @@ let alarms = [], alarmsByObj = new Map();
 const layerOn = new Map();
 let vb = null;            // current viewBox [x, y, w, h]
 const openFps = new Map(); // object -> { node, view }
-// Step texts from the catalogue (same as the trend tool): unit, then template, then '*'.
-let stepTexts = new Map(), unitTemplates = {};
-function stepText(obj, step) {
-  const n = Number(step); if (!Number.isFinite(n)) return '';
-  for (const scope of [obj, unitTemplates[obj] || objects.get(obj)?.template, '*']) { const t = scope && stepTexts.get(scope + '/' + n); if (t) return t; }
-  return '';
-}
-async function loadStepTexts() {
-  try {
-    const c = await api('/api/trend/context?lang=' + encodeURIComponent(I18n.lang));
-    unitTemplates = c.templates || {};
-    stepTexts = new Map((c.step_texts || []).map(t => [t.scope + '/' + t.step_no, t.text]));
-  } catch { /* no catalogue: numbers only */ }
-}
-
 async function api(path, opts) {
   const r = await fetch(path, opts);
   if (!r.ok) { let t = await r.text(); try { const j = JSON.parse(t); t = (j.errors || [t]).join('; '); } catch { } throw new Error(t || r.status); }
@@ -200,7 +186,8 @@ const ctx = {
   get lib() { return lib; },
   alarms: obj => alarmsByObj.get(obj) || [],
   selected: obj => openFps.has(obj),
-  stepText: (obj, step) => stepText(obj, step),
+  stepText: (obj, step) => SkipperTexts.step(obj, objects.get(obj)?.template, step),
+  listText: (list, v) => SkipperTexts.text(list, v),
   can: (tag, value) => SkipperOperate.can(tags.get(tag), value),
   why: (tag, value) => SkipperOperate.why(tags.get(tag), value),
   entry: tag => SkipperEntry.can(tags.get(tag)),
@@ -405,9 +392,10 @@ function setAlarms(list, objs) {
 function showNode() {
   $('#meta').textContent = `node ${info.node}${info.role && info.role !== 'single' ? ` (${T(info.role === 'active' ? 'node.active' : 'node.standby')})` : ''} · v${info.version}`;
 }
+// Everything again: the values are gone, or a text list changed.
+function redraw() { view?.redrawAll(); SkipperLayout.redraw(); openFps.forEach(f => f.view.update()); }
 function connect() {
   let pending = new Set(), timer = null;
-  const redraw = () => { view?.redrawAll(); SkipperLayout.redraw(); openFps.forEach(f => f.view.update()); };
   const flush = () => { timer = null; const t = pending; pending = new Set(); view?.redraw(t); SkipperLayout.redraw(t); openFps.forEach(f => f.view.update()); };
   H.live.connect(m => {
     if (m.snapshot) { clearTimeout(timer); timer = null; pending.clear(); values.clear(); m.snapshot.forEach(s => values.set(s.tag, s)); redraw(); showNode(); }
@@ -419,12 +407,13 @@ function connect() {
   }, error => toast(error));
 }
 
+SkipperTexts.onChange(redraw);
 SkipperAlarms.onChange(ev => setAlarms(SkipperAlarms.active(), ev.objects));
 window.onAlarmObject = obj => openFaceplate(obj);
 
 // Tags and objects of the whole plant: units, descriptions and what may be operated.
 async function loadRest() {
-  const [tl, ol] = await Promise.all([api('/api/tags'), api('/api/objects').catch(() => []), loadStepTexts()]);
+  const [tl, ol] = await Promise.all([api('/api/tags'), api('/api/objects').catch(() => []), SkipperTexts.load()]);
   tl.forEach(t => tags.set(t.name, t)); ol.forEach(o => objects.set(o.name, o));
   draw(); SkipperLayout.redraw();
 }

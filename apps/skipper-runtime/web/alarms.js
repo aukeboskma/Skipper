@@ -109,6 +109,7 @@
     const ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/api/alarms/ws');
     ws.onmessage = ev => {
       const m = JSON.parse(ev.data);
+      if (m.texts) { window.SkipperTexts?.load(); return; }
       if (m.theme) { window.SkipperTheme?.set(m.theme); return; }
       if (m.can) right = m.can.shelve;
       if (m.shelving !== undefined) shelving = m.shelving;

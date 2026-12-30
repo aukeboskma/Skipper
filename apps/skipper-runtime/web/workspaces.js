@@ -19,7 +19,7 @@
     { id: 'recipes', color: '#8b3a68', icon: '<path d="M6 3h9l4 4v14H6zM9 11h7M9 15h7M9 7h3"/>',
       items: [['/recipes', 'nav.recipes'], ['/parameters', 'nav.parameters'], ['/parameter-sets', 'nav.parameter_sets']] },
     { id: 'engineering', color: '#2457c5', engineer: true, icon: '<path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/>',
-      items: [['/ide', 'workspace.objects_displays', { also: ['/eng', '/hmi/edit'] }], ['/io', 'nav.io'], ['/calc', 'calc.title'],
+      items: [['/ide', 'workspace.objects_displays', { also: ['/eng', '/hmi/edit'] }], ['/io', 'nav.io'], ['/texts', 'nav.texts'], ['/calc', 'calc.title'],
         ['/packages', 'nav.packages', { packages: true }], ['/repository', 'nav.repository'], ['/hmi/layout', 'nav.layout'], ['/#live', 'workspace.live_tags']] },
     { id: 'administration', color: '#18212b', engineer: true, icon: '<rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/><path d="M7 7h.01M7 17h.01M12 7h5M12 17h5"/>',
       groups: [

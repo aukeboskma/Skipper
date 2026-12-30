@@ -228,6 +228,9 @@ pub(crate) struct TrendTag {
     pub(crate) description: Option<String>,
     #[serde(skip_serializing_if = "skipper_core::i18n::Translations::is_empty")]
     pub(crate) description_i18n: skipper_core::i18n::Translations,
+    /// The description is what the condition is about, see [`condition_text`].
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub(crate) condition: bool,
     pub(crate) kind: &'static str,
     /// `model` when the kind comes from the template, `guess` otherwise.
     pub(crate) kind_source: &'static str,
@@ -285,6 +288,31 @@ async fn tags(State(st): State<St>, headers: HeaderMap, Query(q): Query<TagsQ>) 
     Json(tags.into_values().collect::<Vec<_>>()).into_response()
 }
 
+/// What a condition such as `IL1` is about, from the number that the PLC gives with it now
+/// (`IL1_Text`): in the base language, and in the others.
+fn condition_text(
+    st: &ApiState,
+    texts: &crate::texts::Catalogue,
+    t: &crate::api::TagInfo,
+) -> Option<(String, skipper_core::i18n::Translations)> {
+    if t.data_type != DataType::Bool {
+        return None;
+    }
+    let number = format!("{}_Text", t.name);
+    let tags = st.live.tags.read().ok()?;
+    let list = tags.get(number.as_str())?.text_list.as_ref()?;
+    let values = st.live.values.read().ok()?;
+    let now = values.get(number.as_str())?.value.as_ref()?;
+    let mut by_lang = texts.of(list, crate::texts::number(now)?);
+    let base = st.i18n.base_language();
+    let text = by_lang
+        .get(base)
+        .or_else(|| by_lang.values().next())?
+        .clone();
+    by_lang.remove(base);
+    Some((text, by_lang.into_iter().collect()))
+}
+
 /// Every historised tag by name, or of `names` the historised ones: from the history database
 /// and from the model.
 pub(crate) async fn catalog(st: &ApiState, names: Option<&[&str]>) -> BTreeMap<String, TrendTag> {
@@ -317,6 +345,7 @@ pub(crate) async fn catalog(st: &ApiState, names: Option<&[&str]>) -> BTreeMap<S
                             unit: t.unit,
                             description: t.description,
                             description_i18n: Default::default(),
+                            condition: false,
                             live: false,
                             limits: Vec::new(),
                         },
@@ -327,18 +356,29 @@ pub(crate) async fn catalog(st: &ApiState, names: Option<&[&str]>) -> BTreeMap<S
         },
         Err(e) => warn!(error = %e, "trend: no history database"),
     }
+    let texts = st.live.texts.get();
     for t in &live {
         let (kind, kind_source) = match t.role {
             Some(r) => (role_name(r), "model"),
+            // Numbers with a text each are drawn as texts, not as a line.
+            None if t.text_list.is_some() => ("state", "model"),
             None => (guess_kind(&t.name, Some(&t.data_type)), "guess"),
         };
+        let reason = condition_text(st, &texts, t);
         out.insert(
             t.name.clone(),
             TrendTag {
                 name: t.name.clone(),
                 unit: t.unit.clone(),
-                description: (!t.description.is_empty()).then(|| t.description.clone()),
-                description_i18n: t.description_i18n.clone(),
+                condition: reason.is_some(),
+                description: match &reason {
+                    Some((text, _)) => Some(text.clone()),
+                    None => (!t.description.is_empty()).then(|| t.description.clone()),
+                },
+                description_i18n: match reason {
+                    Some((_, i18n)) => i18n,
+                    None => t.description_i18n.clone(),
+                },
                 kind,
                 kind_source,
                 live: true,
@@ -776,26 +816,39 @@ async fn context(State(st): State<St>, headers: HeaderMap, Query(q): Query<LangQ
                 .collect()
         })
         .unwrap_or_default();
+    // A list that an attribute names itself is the only one that counts for it.
+    let step_lists: BTreeMap<String, String> = st
+        .live
+        .objects
+        .read()
+        .map(|o| {
+            o.iter()
+                .filter(|x| scope.sees(&x.name))
+                .filter_map(|x| Some((x.name.clone(), x.step_list.clone()?)))
+                .collect()
+        })
+        .unwrap_or_default();
+    let tag_lists: BTreeMap<String, String> = st
+        .live
+        .tags
+        .read()
+        .map(|t| {
+            t.values()
+                .filter(|t| t.historize && scope.sees_tag(&t.name))
+                .filter_map(|t| Some((t.name.clone(), t.text_list.clone()?)))
+                .collect()
+        })
+        .unwrap_or_default();
     let langs = lang_order(&st, q.lang.as_deref());
     let lang = langs.first().cloned().unwrap_or_default();
-    let (texts, views, note) = match config_client(&st).await {
-        Ok(c) => match (
-            crate::steptext::list(&c, &langs, true).await,
-            crate::steptext::views(&c).await,
-        ) {
-            (Ok(t), Ok(v)) => (t, v, None),
-            (Err(e), _) | (_, Err(e)) => (Vec::new(), Vec::new(), Some(e.to_string())),
-        },
-        Err(_) => (
-            Vec::new(),
-            Vec::new(),
-            Some("no configuration database".to_string()),
-        ),
-    };
+    let all = st.live.texts.get();
+    let (texts, views) = (all.pick(&langs, true), &all.views);
+    let note = (!all.loaded).then_some("no configuration database");
     Json(json!({
         "user": user, "can_edit": can_edit && st.config_conn.is_some(), "lang": lang,
         "base_lang": st.i18n.base_language(),
         "templates": templates, "step_texts": texts, "phase_views": views, "note": note,
+        "step_lists": step_lists, "tag_lists": tag_lists,
     }))
     .into_response()
 }
@@ -843,6 +896,7 @@ async fn put_steptext(
                     .then(|| json!({ "text": t.text.trim(), "phase": t.phase })),
             )
             .details(json!({ "lang": t.lang, "via": "trend" }));
+            crate::texts::refresh(&st, &client).await;
             st.audit.record(e).await;
             StatusCode::NO_CONTENT.into_response()
         }
@@ -876,6 +930,7 @@ async fn put_phaseview(
             .object(format!("{}/{}", v.scope, v.phase))
             .change(None, Some(json!(v.attributes)))
             .details(json!({ "via": "trend" }));
+            crate::texts::refresh(&st, &client).await;
             st.audit.record(e).await;
             StatusCode::NO_CONTENT.into_response()
         }
@@ -919,19 +974,15 @@ async fn missing(State(st): State<St>, headers: HeaderMap, Query(q): Query<Missi
         }
         Err(e) => return (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()).into_response(),
     };
-    let texts = match config_client(&st).await {
-        Ok(c) => crate::steptext::list(&c, &lang_order(&st, q.lang.as_deref()), false)
-            .await
-            .unwrap_or_default(),
-        Err(_) => Vec::new(),
-    };
-    let templates: BTreeMap<String, String> = st
+    let langs = lang_order(&st, q.lang.as_deref());
+    let texts = st.live.texts.get().pick(&langs, false);
+    let units: BTreeMap<String, (String, Option<String>)> = st
         .live
         .objects
         .read()
         .map(|o| {
             o.iter()
-                .map(|x| (x.name.clone(), x.template.clone()))
+                .map(|x| (x.name.clone(), (x.template.clone(), x.step_list.clone())))
                 .collect()
         })
         .unwrap_or_default();
@@ -942,9 +993,13 @@ async fn missing(State(st): State<St>, headers: HeaderMap, Query(q): Query<Missi
         .filter_map(|r| {
             let unit: String = r.get(0);
             let step: i32 = r.get(1);
-            let tpl = templates.get(&unit);
+            let (tpl, list) = units.get(&unit).map(|(t, l)| (t, l.as_ref())).unzip();
             let known = texts.iter().any(|t| {
-                t.step_no == step && (t.scope == unit || Some(&t.scope) == tpl || t.scope == "*")
+                t.step_no == step
+                    && match list.flatten() {
+                        Some(l) => t.scope == *l,
+                        None => t.scope == unit || Some(&t.scope) == tpl || t.scope == "*",
+                    }
             });
             (!known).then(|| {
                 json!({ "unit": unit, "step_no": step, "runs": r.get::<_, i64>(2),

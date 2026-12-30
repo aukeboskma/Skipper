@@ -341,6 +341,10 @@ function renderEditor() {
   if (kind === 'instances' && !S.isNew && !st) loadTags(d.name);
 }
 
+// Names for the column Text list; read once, and the form works without them.
+let textLists = [];
+const textListOptions = () => `<datalist id="text-lists">${textLists.map(n => `<option value="${esc(n)}">`).join('')}</datalist>`;
+api('/api/texts/lists').then(r => { textLists = r.lists.filter(l => l.kind === 'list').map(l => l.name); const d = $('#text-lists'); if (d) d.innerHTML = textLists.map(n => `<option value="${esc(n)}">`).join(''); }).catch(() => {});
 function templateForm(t) {
   const others = list('templates').filter(x => x.name !== t.name);
   const attrNames = effAttrs(t.parent || '').map(a => a.name).concat((t.attributes || []).map(a => a.name));
@@ -359,6 +363,8 @@ function templateForm(t) {
       <td style="text-align:center"><input data-f="publish" type="checkbox" ${a.publish ? 'checked' : ''} title="${esc(T('eng.publish_tip'))}"></td>
       <td><input data-f="publish_deadband" class="num" type="number" step="any" min="0" value="${a.publish_deadband ?? ''}" title="${esc(T('eng.publish_db_tip'))}"></td>
       <td style="text-align:center"><input data-f="parameter" type="checkbox" ${a.parameter ? 'checked' : ''} title="${esc(T('eng.parameter_tip'))}"></td>
+      <td><input data-f="text_list" value="${esc(a.text_list || '')}" list="text-lists" title="${esc(T('eng.text_list_tip'))}" style="min-width:150px"></td>
+      <td><input data-f="sim_start" class="num" value="${esc(a.sim_start || '')}" title="${esc(T('eng.sim_start_tip'))}"></td>
       <td><input data-f="scan_group" value="${esc(a.scan_group || '')}" class="num" placeholder="default"></td>
       <td><select data-f="role">${ROLES.map(r => opt(r, a.role || '', r || '–')).join('')}</select></td>
       <td><span style="display:flex;gap:4px"><input data-f="description" value="${esc(a.description || '')}" style="min-width:140px">${trButton('attr', i, a.description_i18n)}</span></td>
@@ -375,11 +381,12 @@ function templateForm(t) {
       ${field(T('eng.f.parent_tpl'), `<select id="f-parent">${opt('', t.parent, T('eng.none_opt'))}${others.map(o => opt(o.name, t.parent)).join('')}</select>`, T('eng.hint.inherit'))}
       ${field(T('eng.f.parameters'), `<input id="f-parameters" value="${esc((t.parameters || []).join(', '))}" style="width:100%" placeholder="${esc(T('eng.eg_params'))}">`, esc(T('eng.hint.params')))}
     </div>
+    ${textListOptions()}
     ${inherited.length ? `<h3>${T('eng.inherited_attrs')} <span class="pill">${inherited.length}</span></h3><p class="muted" style="margin:0">${inherited.map(a => `${esc(a.name)} <span class="sub">(${esc(a.from)})</span>`).join(', ')}</p>` : ''}
     <h3>${T('eng.attributes')} <button class="btn small sec" id="add-attr">${T('eng.add_attr')}</button> <button class="btn small sec" id="add-internal" title="${esc(T('eng.add_internal_tip'))}">${T('eng.add_internal')}</button></h3>
     <div class="wide"><table id="attrs">
-      <thead><tr><th>${T('eng.col.name')}</th><th>${T('eng.col.type')}</th><th>${T('eng.col.address_pattern')}</th><th>${T('eng.col.access')}</th><th>${T('eng.col.unit')}</th><th>${T('eng.col.log')}</th><th>${T('eng.col.deadband')}</th><th title="${esc(T('eng.col.mqtt_tip'))}">${T('eng.col.mqtt')}</th><th title="${esc(T('eng.col.mqtt_db_tip'))}">${T('eng.col.mqtt_db')}</th><th title="${esc(T('eng.parameter_tip'))}">${T('eng.col.parameter')}</th><th>${T('eng.col.scan_group')}</th><th>${T('eng.col.role')}</th><th>${T('eng.col.description')}</th><th></th><th></th></tr></thead>
-      <tbody>${(t.attributes || []).map(attrRow).join('') || `<tr><td colspan="15" class="muted">${T('eng.no_own_attrs')}</td></tr>`}</tbody>
+      <thead><tr><th>${T('eng.col.name')}</th><th>${T('eng.col.type')}</th><th>${T('eng.col.address_pattern')}</th><th>${T('eng.col.access')}</th><th>${T('eng.col.unit')}</th><th>${T('eng.col.log')}</th><th>${T('eng.col.deadband')}</th><th title="${esc(T('eng.col.mqtt_tip'))}">${T('eng.col.mqtt')}</th><th title="${esc(T('eng.col.mqtt_db_tip'))}">${T('eng.col.mqtt_db')}</th><th title="${esc(T('eng.parameter_tip'))}">${T('eng.col.parameter')}</th><th title="${esc(T('eng.text_list_tip'))}">${T('eng.col.text_list')}</th><th title="${esc(T('eng.sim_start_tip'))}">${T('eng.col.sim_start')}</th><th>${T('eng.col.scan_group')}</th><th>${T('eng.col.role')}</th><th>${T('eng.col.description')}</th><th></th><th></th></tr></thead>
+      <tbody>${(t.attributes || []).map(attrRow).join('') || `<tr><td colspan="17" class="muted">${T('eng.no_own_attrs')}</td></tr>`}</tbody>
     </table></div>
     <h3>${T('eng.scripts')} <button class="btn small sec" id="add-script">${T('eng.add_script')}</button></h3>
     <div id="scripts">${scripts || `<p class="muted" style="margin:0">${T('eng.no_scripts')}</p>`}</div>
@@ -406,6 +413,8 @@ function instanceForm(i) {
       <td><input data-f="publish_deadband" type="number" step="any" min="0" class="num" value="${o.publish_deadband ?? ''}" placeholder="${a.publish_deadband ?? ''}"></td>
       <td><input data-f="scan_group" class="num" value="${esc(o.scan_group || '')}" placeholder="${esc(a.scan_group || 'default')}"></td>
       <td><input data-f="unit" class="num" value="${esc(o.unit || '')}" placeholder="${esc(a.unit || '')}"></td>
+      <td><input data-f="text_list" value="${esc(o.text_list || '')}" placeholder="${esc(a.text_list || '')}" list="text-lists" title="${esc(T('eng.text_list_tip'))}" style="min-width:150px"></td>
+      <td><input data-f="sim_start" class="num" value="${esc(o.sim_start || '')}" placeholder="${esc(a.sim_start || '')}" title="${esc(T('eng.sim_start_tip'))}"></td>
       <td><input data-f="description" value="${esc(o.description || '')}" placeholder="${esc(a.description || '')}"></td>
       <td><button class="btn small ${o.alarms ? '' : 'sec'}" data-ova="${esc(a.name)}" title="${esc(T('eng.ov_alarms_tip'))}">${o.alarms ? T('eng.ov_alarms_own', { count: o.alarms.length }) : T('eng.ov_alarms_tpl', { count: (a.alarms || []).length })}</button></td></tr>`; };
   return `<div class="form">
@@ -416,9 +425,10 @@ function instanceForm(i) {
       ${field(T('eng.f.plc'), `<select id="f-device">${opt('', i.device, T('eng.none_opt'))}${list('devices').map(d => opt(d.name, i.device, `${d.name} (${d.address})`)).join('')}</select>`)}
       ${params.map(p => field(`${T('eng.f.parameter')} <code>${esc(p)}</code>`, `<input data-p="${esc(p)}" value="${esc((i.parameters || {})[p] ?? '')}">`)).join('')}
     </div>
+    ${textListOptions()}
     ${attrs.length ? `<h3>${T('eng.overrides')}</h3>
     <p class="muted" style="margin:0 0 6px">${T('eng.overrides_help')}</p>
-    <div class="wide"><table id="ovs"><thead><tr><th>${T('eng.col.attribute')}</th><th>${T('eng.col.tpl_address')}</th><th>${T('eng.col.address')}</th><th>${T('eng.col.logging')}</th><th>${T('eng.col.deadband')}</th><th>${T('eng.col.mqtt')}</th><th>${T('eng.col.mqtt_db')}</th><th>${T('eng.col.scan_group')}</th><th>${T('eng.col.unit')}</th><th>${T('eng.col.description')}</th><th>${T('eng.col.alarms')}</th></tr></thead>
+    <div class="wide"><table id="ovs"><thead><tr><th>${T('eng.col.attribute')}</th><th>${T('eng.col.tpl_address')}</th><th>${T('eng.col.address')}</th><th>${T('eng.col.logging')}</th><th>${T('eng.col.deadband')}</th><th>${T('eng.col.mqtt')}</th><th>${T('eng.col.mqtt_db')}</th><th>${T('eng.col.scan_group')}</th><th>${T('eng.col.unit')}</th><th title="${esc(T('eng.text_list_tip'))}">${T('eng.col.text_list')}</th><th title="${esc(T('eng.sim_start_tip'))}">${T('eng.col.sim_start')}</th><th>${T('eng.col.description')}</th><th>${T('eng.col.alarms')}</th></tr></thead>
       <tbody>${attrs.map(ovRow).join('')}</tbody></table></div>` : ''}
     <h3>${T('eng.tags_saved')}</h3><div id="tags" class="muted">${S.isNew || status('instances', i.name) ? T('eng.save_first') : T('common.loading')}</div>
     <h3>${T('eng.versions')}</h3><div id="history" class="muted">${S.isNew ? '–' : T('common.loading')}</div>`;
@@ -464,6 +474,8 @@ function readForm(kind) {
       if (g('publish').checked) a.publish = true; else delete a.publish;
       const pdb = g('publish_deadband').value; if (pdb === '') delete a.publish_deadband; else a.publish_deadband = +pdb;
       if (g('parameter').checked) a.parameter = true; else delete a.parameter;
+      const texts = g('text_list').value.trim(); if (texts) a.text_list = texts; else delete a.text_list;
+      const start = g('sim_start').value.trim(); if (start) a.sim_start = start; else delete a.sim_start;
       const role = g('role').value; if (role) a.role = role; else delete a.role;
       return a;
     });
@@ -491,6 +503,8 @@ function readForm(kind) {
       if (g('publish_deadband') !== '') o.publish_deadband = +g('publish_deadband');
       if (g('scan_group')) o.scan_group = g('scan_group');
       if (g('unit')) o.unit = g('unit');
+      if (g('text_list')) o.text_list = g('text_list');
+      if (g('sim_start')) o.sim_start = g('sim_start');
       if (g('description')) o.description = g('description');
       if (Object.keys(o).length) ov[tr.dataset.a] = o;
     });
@@ -903,12 +917,12 @@ function renderAveva() {
     const m = merges[+b.dataset.merge]; m.templates.forEach(av => { IMP.opts.template_names[av] = m.name; }); analyse();
   });
   const save = $('#aveva-steps-save');
-  // Step texts live outside the object model: stored right away, each one audited.
+  // Step texts live outside the object model: stored right away.
   if (save) save.onclick = async () => {
-    save.disabled = true; let n = 0;
+    save.disabled = true;
     try {
-      for (const x of steps) { await api('/api/trend/steptext', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ scope: x.scope, step_no: x.step_no, lang: '', text: x.text }) }); n++; }
-      toast(T('eng.imp.step_texts_done', { count: n }));
+      const r = await api('/api/texts/import', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ step_texts: steps.map(x => ({ scope: x.scope, step_no: x.step_no, text: x.text })) }) });
+      toast(T('eng.imp.step_texts_done', { count: r.texts }));
     } catch (e) { $('#import-err').textContent = e.message; save.disabled = false; }
   };
   el.querySelectorAll('#aveva-devs-t tr[data-di]').forEach(tr => {

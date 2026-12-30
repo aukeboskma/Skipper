@@ -1,0 +1,13 @@
+Skipper
+Copyright 2026 The Skipper contributors
+https://github.com/aukeboskma/Skipper
+
+Skipper is licensed under the Apache License, Version 2.0 (see LICENSE). Whoever
+passes on Skipper, or something made from it, includes that license and this notice.
+
+Skipper contains, each under its own license:
+- xterm.js, MIT license: deploy/fleet/manage/xterm.LICENSE
+- Liberation Sans fonts, SIL Open Font License 1.1: apps/skipper-runtime/fonts/LICENSE.txt
+
+The programs also contain Rust packages. Their licenses are in the file
+THIRD-PARTY-LICENSES.txt that comes with a built version, made by scripts/licenses.py.

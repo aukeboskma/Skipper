@@ -902,6 +902,8 @@
       "object": "Object",
       "role": "Rol",
       "parameter": "Param.",
+      "text_list": "Tekstlijst",
+      "sim_start": "Start in simulatie",
       "scan_group": "Scangroep",
       "steps": "Stappen",
       "tag": "Tag",
@@ -1151,6 +1153,8 @@
     "overrides": "Attributen en afwijkingen per object",
     "overrides_help": "Leeg = zoals in de template.",
     "parameter_tip": "Een instelling: elke dag geback-upt en vergeleken met de vorige back-up (scherm Parameters)",
+    "text_list_tip": "De waarde is een nummer uit deze lijst, en de schermen tonen de tekst. De lijsten staan op het scherm Tekstlijsten.",
+    "sim_start_tip": "Waarde in de gesimuleerde PLC bij het starten. Een echte PLC krijgt deze nooit.",
     "path": "Pad: {path}",
     "pending_title": {
       "one": "{count} wijziging, nog niet opgeslagen",
@@ -1584,6 +1588,7 @@
       "no_notes": "Geen notities in de laatste {count} dagen.",
       "no_parameters": "Geen parameters: object {object} bestaat niet.",
       "no_phases": "Geen fases onder dit object.",
+      "no_text": "Geen tekst bij nummer {number}",
       "no_texts": "Samenvatting interlock en storing (geen teksten bekend)",
       "none": "Geen",
       "note_ph": "Notitie bij {object}",
@@ -3088,6 +3093,7 @@
     "screenshots": "Screenshots",
     "stations": "Werkplekken",
     "system": "Systeem",
+    "texts": "Tekstlijsten",
     "trend": "Trend",
     "users": "Gebruikers"
   },
@@ -3733,11 +3739,13 @@
       "read": "Bestanden lezen…",
       "compare": "Vergelijken met deze omgeving…",
       "objects": "Objecten opslaan…",
+      "texts": "Tekstlijsten opslaan…",
       "displays": "Beelden opslaan…",
       "deploy": "Deployen…"
     },
     "pulled": "Opgehaald: {saved} objecten, {displays} beelden, {removed} verwijderd. Nog niet gedeployd.",
     "pulled_deployed": "Opgehaald en gedeployd: {saved} objecten, {displays} beelden, {removed} verwijderd.",
+    "pulled_texts": "Tekstlijsten: {n}.",
     "any": "Alle verschillen {n}",
     "state": {
       "new": "Nieuw",
@@ -3767,6 +3775,7 @@
     },
     "kind": {
       "template": "Template",
+      "text_list": "Tekstlijst",
       "instance": "Object",
       "device": "PLC",
       "display": "Beeld",
@@ -4539,6 +4548,74 @@
     "unavailable": "De bewakingsdatabase is niet uit te lezen: {why}",
     "updated": "bijgewerkt {time}"
   },
+  "texts": {
+    "title": "Tekstlijsten",
+    "lists": "Lijsten",
+    "search_lists": "Zoek een lijst",
+    "new": "Nieuwe lijst",
+    "import": "Importeren…",
+    "export_csv": "CSV exporteren",
+    "export_json": "JSON exporteren",
+    "none": "Er zijn nog geen lijsten. Maak er een, of importeer een CSV-bestand.",
+    "pick": "Kies een lijst",
+    "name": "Naam van de lijst",
+    "name_help": "Gebruik voor stapteksten van één template of object de naam van die template of dat object. Elke andere naam is voor attributen die naar de lijst verwijzen.",
+    "exists": "Er is al een lijst met deze naam.",
+    "numbers": "{n} nummers",
+    "used": "gebruikt door {n} tags",
+    "missing_n": "{n} zonder tekst",
+    "missing": "De PLC stuurt nu deze nummers, en die hebben geen tekst:",
+    "kind": {
+      "list": "Lijst",
+      "template": "Stapteksten van een template",
+      "object": "Stapteksten van een object",
+      "all": "Stapteksten voor alles"
+    },
+    "about": {
+      "list": "Voor attributen die naar deze lijst verwijzen. Vul de naam in bij een attribuut van een template, in de kolom Tekstlijst.",
+      "template": "Stapteksten van alle objecten van de template {name}.",
+      "object": "Alleen stapteksten van {name}. Een nummer dat hier niet staat, komt van de template.",
+      "all": "Stapteksten voor objecten en templates die zelf geen tekst bij een nummer hebben."
+    },
+    "number": "Nummer",
+    "phase": "Fase in de trend ({lang})",
+    "phases": "Fases voor de trend",
+    "search_texts": "Zoek een nummer of tekst",
+    "add": "+ Tekst",
+    "add_language": "+ Taal",
+    "language": "Taal",
+    "language_wrong": "Een taal is een code zoals en, nl of de-AT.",
+    "remove_row": "Deze tekst verwijderen",
+    "empty": "Nog geen teksten.",
+    "more": "De eerste {n} van {all} staan er. Zoek om de andere te zien.",
+    "remove": "Lijst verwijderen",
+    "remove_text": "De lijst {name} wordt verwijderd met alle teksten. De schermen tonen dan de nummers.",
+    "remove_used": "{n} tags gebruiken de lijst {name}. Zonder de lijst tonen de schermen de nummers.",
+    "unsaved": "Niet opgeslagen",
+    "unsaved_text": "Je hebt deze lijst gewijzigd en niet opgeslagen.",
+    "discard": "Doorgaan zonder opslaan",
+    "not_saved": "Nog niet opgeslagen",
+    "saved": "Opgeslagen. De schermen hebben het binnen een paar seconden.",
+    "conflict": "Iemand anders heeft deze lijst gewijzigd. Open de lijst opnieuw en doe je wijziging nog een keer.",
+    "needs_number": "Een tekst heeft geen nummer: {text}",
+    "twice": "Nummer {number} staat twee keer in de lijst.",
+    "no_database": "De teksten kunnen niet worden gelezen: er is geen verbinding met de configuratiedatabase.",
+    "which_list": "Het bestand heeft geen kolom voor de lijst. In welke lijst komen de teksten?",
+    "next": "Verder",
+    "import_wrong": "Dit bestand kan niet worden geïmporteerd",
+    "no_lists": "Er staan geen tekstlijsten in dit bestand.",
+    "import_summary": "Lijsten: {lists}. {added} nieuwe nummers, {changed} gewijzigd, {removed} verwijderd.",
+    "import_whole": "Verwijder nummers uit deze lijsten die niet in het bestand staan",
+    "imported": "Geïmporteerd. Lijsten: {lists}.",
+    "file": {
+      "column": "Regel {line}: de kolom \"{what}\" is geen taal. Gebruik een code zoals en of nl.",
+      "no_number": "Er is geen kolom \"nummer\".",
+      "no_list": "Er is geen kolom \"lijst\".",
+      "no_text": "Er is geen kolom met teksten, zoals \"nl\".",
+      "no_name": "Regel {line}: de lijst is leeg.",
+      "number": "Regel {line}: \"{what}\" is geen heel getal."
+    }
+  },
   "sysv": {
     "title": "Dashboard",
     "vms": "Servers",
@@ -4752,6 +4829,20 @@
       "calc": {
         "list": { "title": "Berekende waarden", "text": "Waarden die Skipper met een formule berekent en bewaart als elke andere. De formule maak je op het scherm Trend." },
         "search": { "title": "Zoeken", "text": "Typ een deel van een tag." }
+      },
+      "texts": {
+        "lists": {
+          "title": "Lijsten",
+          "text": "Een lijst heeft een tekst per nummer uit de PLC. Eerst komen de lijsten waar attributen naar verwijzen, daarna de stapteksten per template en object."
+        },
+        "list": {
+          "title": "De teksten",
+          "text": "Elk nummer met de tekst in elke taal. Bovenaan staan nummers die de PLC stuurt en die nog geen tekst hebben."
+        },
+        "files": {
+          "title": "Bestanden",
+          "text": "Neem veel teksten in één keer over uit een CSV-bestand, bijvoorbeeld uit Excel of een andere database."
+        }
       },
       "packages": {
         "list": { "title": "Pakketten", "text": "Een pakket bevat wijzigingen aan beelden die bij elkaar horen." },
@@ -5077,6 +5168,7 @@
     "off0": "uit (0)",
     "on1": "aan (1)",
     "only_unit": "alleen {unit}",
+    "list_scope": "de tekstlijst {list}",
     "own_lane": "eigen baan",
     "pan_back": "Terug in de tijd",
     "pan_fwd": "Vooruit in de tijd",

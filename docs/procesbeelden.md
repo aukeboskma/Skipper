@@ -76,7 +76,9 @@ niveaubalk (`level`: `attr`, `min`, `max`, `fill`), een waarde in de kop (`headV
 `steptext`, `split`, `align`). Klikken opent de faceplate, rechts klikken het menu.
 
 Een waarde of kaartrij met `steptext: true` toont `nummer - staptekst` uit de
-staptekstcatalogus (scope: object, dan template, dan `*`).
+staptekstcatalogus (scope: object, dan template, dan `*`). Heeft het attribuut zelf een
+[tekstlijst](text-lists.md) (`text_list`), dan verschijnt de tekst van het nummer vanzelf, ook
+zonder `steptext`.
 
 ### Animaties
 

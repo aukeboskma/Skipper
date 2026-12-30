@@ -1,5 +1,5 @@
 # Je eerste object
-<!-- screens: /ide /eng /io -->
+<!-- screens: /ide /eng /io /texts -->
 
 Deze pagina brengt je van een PLC-adres naar een waarde op het scherm. Je hebt de rol *engineer* nodig.
 Probeer het eerst in een [simulatie](servers-and-environments.md).
@@ -57,6 +57,12 @@ symbooltabel van STEP 7 met de bronnen importeren. Een attribuut verwijst dan na
 (`@TA100100.Level`), zodat je een adres maar op één plek hoeft te wijzigen.
 
 ![IO-lijst](../../images/io-list.png)
+
+## Teksten bij een nummer
+
+Een PLC stuurt vaak een nummer: een stap, of de reden van een vergrendeling. Op *Tekstlijsten* (`/texts`) leg je per taal vast
+wat elk nummer betekent. Vul bij het attribuut onder **Tekstlijst** de naam van de lijst in, en elk scherm toont de tekst. Een
+lijst uit Excel importeer je als CSV. [Meer](../../text-lists.md) (Engels).
 
 ## Veel objecten tegelijk
 

@@ -22,6 +22,11 @@ trap 'rm -rf "$ROOT"' EXIT
 chmod 755 "$ROOT"
 install -d "$ROOT"/{DEBIAN,usr/bin,usr/lib/systemd/system,usr/share/skipper}
 for b in skipper skipper-agent skipper-runtime skipper-s7 skipper-dwh; do install -m 755 "target/release/$b" "$ROOT/usr/bin/"; done
+install -d "$ROOT/usr/share/doc/skipper"
+install -m 644 LICENSE NOTICE "$ROOT/usr/share/doc/skipper/"
+python3 scripts/licenses.py write "$ROOT/usr/share/doc/skipper/THIRD-PARTY-LICENSES.txt" --target "$(uname -m)-unknown-linux-gnu" \
+    -p skipper-agent -p skipper-cli -p skipper-runtime -p skipper-s7-cli -p skipper-dwh-cli >&2
+chmod 644 "$ROOT/usr/share/doc/skipper/THIRD-PARTY-LICENSES.txt"
 install -m 755 target/release/examples/units_demo_plc "$ROOT/usr/bin/skipper-demo-plc"
 install -m 755 deploy/fleet/skipper-node deploy/fleet/skipper-fleet "$ROOT/usr/bin/"
 install -m 644 deploy/fleet/skipper_names.py deploy/fleet/skipper_pair.py deploy/fleet/skipper_tls.py "$ROOT/usr/share/skipper/"

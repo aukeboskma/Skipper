@@ -1,0 +1,882 @@
+{
+ "templates": [
+  {
+   "name": "Demo_Area",
+   "level": "area",
+   "parameters": [],
+   "attributes": [],
+   "description": "Part of the demo plant",
+   "description_i18n": {
+    "nl": "Deel van de demofabriek"
+   }
+  },
+  {
+   "name": "Demo_Phase",
+   "level": "equipment_module",
+   "parameters": [
+    "db",
+    "base"
+   ],
+   "description": "Base: phase of a unit",
+   "description_i18n": {
+    "nl": "Basis: fase van een unit"
+   },
+   "attributes": [
+    {
+     "name": "State",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base}",
+     "description": "State",
+     "description_i18n": {
+      "nl": "Toestand"
+     },
+     "historize": true,
+     "role": "state"
+    },
+    {
+     "name": "StepNo",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+2}",
+     "description": "Step",
+     "description_i18n": {
+      "nl": "Stap"
+     },
+     "historize": true,
+     "role": "state"
+    },
+    {
+     "name": "C",
+     "data_type": "D_INT",
+     "io": "DB{db}.DBD{base+4}",
+     "description": "Command",
+     "description_i18n": {
+      "nl": "Commando"
+     },
+     "access": "read_write",
+     "operate": {
+      "function": "phase.command",
+      "confirm": "none",
+      "status": "State"
+     }
+    },
+    {
+     "name": "RemTime",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+8}",
+     "description": "Time left in the step",
+     "description_i18n": {
+      "nl": "Resterende tijd in de stap"
+     },
+     "unit": "s"
+    },
+    {
+     "name": "Reason",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+10}",
+     "description": "What last changed the state",
+     "description_i18n": {
+      "nl": "Wat de toestand het laatst veranderde"
+     },
+     "text_list": "Demo_Conditions",
+     "historize": true
+    },
+    {
+     "name": "RemAmount",
+     "data_type": "REAL",
+     "io": "DB{db}.DBD{base+12}",
+     "description": "Amount left",
+     "description_i18n": {
+      "nl": "Resterende hoeveelheid"
+     },
+     "unit": "l"
+    },
+    {
+     "name": "IL",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+16}.0",
+     "description": "Interlocked: cannot start",
+     "description_i18n": {
+      "nl": "Vergrendeld: kan niet starten"
+     },
+     "scan_group": "fast"
+    },
+    {
+     "name": "RF",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+16}.1",
+     "description": "Running fault: goes to held",
+     "description_i18n": {
+      "nl": "Running fault: gaat naar held"
+     },
+     "scan_group": "fast",
+     "historize": true,
+     "alarms": [
+      {
+       "name": "RF",
+       "condition": {
+        "op": "equals",
+        "value": true
+       },
+       "priority": 300,
+       "message": "Phase stopped by a running fault",
+       "message_i18n": {
+        "nl": "Fase gestopt door een running fault"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Demo_Phase_Fill",
+   "level": "equipment_module",
+   "parent": "Demo_Phase",
+   "description": "Fill",
+   "description_i18n": {
+    "nl": "Vullen"
+   },
+   "attributes": [
+    {
+     "name": "IL1",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+20}.0",
+     "description": "Interlock 1",
+     "description_i18n": {
+      "nl": "Vergrendeling 1"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "IL1_Text",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+32}",
+     "description": "Text of interlock 1",
+     "description_i18n": {
+      "nl": "Tekst van vergrendeling 1"
+     },
+     "text_list": "Demo_Conditions",
+     "sim_start": "101"
+    },
+    {
+     "name": "IL2",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+20}.1",
+     "description": "Interlock 2",
+     "description_i18n": {
+      "nl": "Vergrendeling 2"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "IL2_Text",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+34}",
+     "description": "Text of interlock 2",
+     "description_i18n": {
+      "nl": "Tekst van vergrendeling 2"
+     },
+     "text_list": "Demo_Conditions",
+     "sim_start": "203"
+    },
+    {
+     "name": "IL3",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+20}.2",
+     "description": "Interlock 3",
+     "description_i18n": {
+      "nl": "Vergrendeling 3"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "IL3_Text",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+36}",
+     "description": "Text of interlock 3",
+     "description_i18n": {
+      "nl": "Tekst van vergrendeling 3"
+     },
+     "text_list": "Demo_Conditions",
+     "sim_start": "202"
+    },
+    {
+     "name": "IL4",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+20}.3",
+     "description": "Interlock 4",
+     "description_i18n": {
+      "nl": "Vergrendeling 4"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "IL4_Text",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+38}",
+     "description": "Text of interlock 4",
+     "description_i18n": {
+      "nl": "Tekst van vergrendeling 4"
+     },
+     "text_list": "Demo_Conditions",
+     "sim_start": "102"
+    },
+    {
+     "name": "RF1",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+24}.0",
+     "description": "Running fault 1",
+     "description_i18n": {
+      "nl": "Running fault 1"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "RF1_Text",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+64}",
+     "description": "Text of running fault 1",
+     "description_i18n": {
+      "nl": "Tekst van running fault 1"
+     },
+     "text_list": "Demo_Conditions",
+     "sim_start": "301"
+    },
+    {
+     "name": "RF2",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+24}.1",
+     "description": "Running fault 2",
+     "description_i18n": {
+      "nl": "Running fault 2"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "RF2_Text",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+66}",
+     "description": "Text of running fault 2",
+     "description_i18n": {
+      "nl": "Tekst van running fault 2"
+     },
+     "text_list": "Demo_Conditions",
+     "sim_start": "104"
+    },
+    {
+     "name": "RF3",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+24}.2",
+     "description": "Running fault 3",
+     "description_i18n": {
+      "nl": "Running fault 3"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "RF3_Text",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+68}",
+     "description": "Text of running fault 3",
+     "description_i18n": {
+      "nl": "Tekst van running fault 3"
+     },
+     "text_list": "Demo_Conditions",
+     "sim_start": "105"
+    },
+    {
+     "name": "RF4",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+24}.3",
+     "description": "Running fault 4",
+     "description_i18n": {
+      "nl": "Running fault 4"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "RF4_Text",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+70}",
+     "description": "Text of running fault 4",
+     "description_i18n": {
+      "nl": "Tekst van running fault 4"
+     },
+     "text_list": "Demo_Conditions",
+     "sim_start": "401"
+    }
+   ]
+  },
+  {
+   "name": "Demo_Phase_Empty",
+   "level": "equipment_module",
+   "parent": "Demo_Phase",
+   "description": "Empty",
+   "description_i18n": {
+    "nl": "Legen"
+   },
+   "attributes": [
+    {
+     "name": "IL1",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+20}.0",
+     "description": "Interlock 1",
+     "description_i18n": {
+      "nl": "Vergrendeling 1"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "IL1_Text",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+32}",
+     "description": "Text of interlock 1",
+     "description_i18n": {
+      "nl": "Tekst van vergrendeling 1"
+     },
+     "text_list": "Demo_Conditions",
+     "sim_start": "203"
+    },
+    {
+     "name": "IL2",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+20}.1",
+     "description": "Interlock 2",
+     "description_i18n": {
+      "nl": "Vergrendeling 2"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "IL2_Text",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+34}",
+     "description": "Text of interlock 2",
+     "description_i18n": {
+      "nl": "Tekst van vergrendeling 2"
+     },
+     "text_list": "Demo_Conditions",
+     "sim_start": "201"
+    },
+    {
+     "name": "IL3",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+20}.2",
+     "description": "Interlock 3",
+     "description_i18n": {
+      "nl": "Vergrendeling 3"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "IL3_Text",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+36}",
+     "description": "Text of interlock 3",
+     "description_i18n": {
+      "nl": "Tekst van vergrendeling 3"
+     },
+     "text_list": "Demo_Conditions",
+     "sim_start": "103"
+    },
+    {
+     "name": "IL4",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+20}.3",
+     "description": "Interlock 4",
+     "description_i18n": {
+      "nl": "Vergrendeling 4"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "IL4_Text",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+38}",
+     "description": "Text of interlock 4",
+     "description_i18n": {
+      "nl": "Tekst van vergrendeling 4"
+     },
+     "text_list": "Demo_Conditions",
+     "sim_start": "106"
+    },
+    {
+     "name": "RF1",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+24}.0",
+     "description": "Running fault 1",
+     "description_i18n": {
+      "nl": "Running fault 1"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "RF1_Text",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+64}",
+     "description": "Text of running fault 1",
+     "description_i18n": {
+      "nl": "Tekst van running fault 1"
+     },
+     "text_list": "Demo_Conditions",
+     "sim_start": "302"
+    },
+    {
+     "name": "RF2",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+24}.1",
+     "description": "Running fault 2",
+     "description_i18n": {
+      "nl": "Running fault 2"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "RF2_Text",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+66}",
+     "description": "Text of running fault 2",
+     "description_i18n": {
+      "nl": "Tekst van running fault 2"
+     },
+     "text_list": "Demo_Conditions",
+     "sim_start": "303"
+    },
+    {
+     "name": "RF3",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+24}.2",
+     "description": "Running fault 3",
+     "description_i18n": {
+      "nl": "Running fault 3"
+     },
+     "scan_group": "fast",
+     "historize": true
+    },
+    {
+     "name": "RF3_Text",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+68}",
+     "description": "Text of running fault 3",
+     "description_i18n": {
+      "nl": "Tekst van running fault 3"
+     },
+     "text_list": "Demo_Conditions",
+     "sim_start": "402"
+    }
+   ]
+  },
+  {
+   "name": "Demo_Tank",
+   "level": "unit",
+   "parameters": [
+    "db",
+    "base"
+   ],
+   "description": "Tank with phases",
+   "description_i18n": {
+    "nl": "Tank met fases"
+   },
+   "attributes": [
+    {
+     "name": "Level",
+     "data_type": "REAL",
+     "io": "DB{db}.DBD{base}",
+     "description": "Level",
+     "description_i18n": {
+      "nl": "Niveau"
+     },
+     "unit": "%",
+     "historize": true,
+     "log_deadband": 0.2,
+     "role": "analog",
+     "alarms": [
+      {
+       "name": "HIGH",
+       "condition": {
+        "op": "above",
+        "limit": 92
+       },
+       "priority": 500,
+       "message": "Level high: {value} %",
+       "message_i18n": {
+        "nl": "Niveau hoog: {value} %"
+       }
+      }
+     ]
+    },
+    {
+     "name": "Volume",
+     "data_type": "REAL",
+     "io": "DB{db}.DBD{base+4}",
+     "description": "Volume",
+     "description_i18n": {
+      "nl": "Volume"
+     },
+     "unit": "l",
+     "role": "analog"
+    },
+    {
+     "name": "Temp",
+     "data_type": "REAL",
+     "io": "DB{db}.DBD{base+8}",
+     "description": "Temperature",
+     "description_i18n": {
+      "nl": "Temperatuur"
+     },
+     "unit": "°C",
+     "historize": true,
+     "log_deadband": 0.1,
+     "role": "analog"
+    },
+    {
+     "name": "ManwayOpen",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+12}.0",
+     "description": "Manway open",
+     "description_i18n": {
+      "nl": "Mangat open"
+     },
+     "historize": true,
+     "alarms": [
+      {
+       "name": "MANWAY",
+       "condition": {
+        "op": "equals",
+        "value": true
+       },
+       "priority": 300,
+       "message": "Manway open",
+       "message_i18n": {
+        "nl": "Mangat open"
+       }
+      }
+     ]
+    },
+    {
+     "name": "AnyPhaseRunning",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+12}.1",
+     "description": "A phase is running",
+     "description_i18n": {
+      "nl": "Er loopt een fase"
+     }
+    },
+    {
+     "name": "AnyPhaseHeld",
+     "data_type": "BOOL",
+     "io": "DB{db}.DBX{base+12}.2",
+     "description": "A phase is held",
+     "description_i18n": {
+      "nl": "Er staat een fase in held"
+     },
+     "historize": true
+    },
+    {
+     "name": "Fill_State",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+300}",
+     "description": "State of filling",
+     "description_i18n": {
+      "nl": "Toestand vullen"
+     }
+    },
+    {
+     "name": "Fill_C",
+     "data_type": "D_INT",
+     "io": "DB{db}.DBD{base+304}",
+     "description": "Command to filling",
+     "description_i18n": {
+      "nl": "Commando naar vullen"
+     },
+     "access": "read_write",
+     "operate": {
+      "function": "phase.command",
+      "confirm": "none",
+      "status": "Fill_State"
+     }
+    },
+    {
+     "name": "Fill_StepNo",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+302}",
+     "description": "Step of filling",
+     "description_i18n": {
+      "nl": "Stap vullen"
+     },
+     "historize": true,
+     "role": "state",
+     "text_list": "Demo_Phase_Fill"
+    },
+    {
+     "name": "Empt_State",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+396}",
+     "description": "State of emptying",
+     "description_i18n": {
+      "nl": "Toestand legen"
+     }
+    },
+    {
+     "name": "Empt_C",
+     "data_type": "D_INT",
+     "io": "DB{db}.DBD{base+400}",
+     "description": "Command to emptying",
+     "description_i18n": {
+      "nl": "Commando naar legen"
+     },
+     "access": "read_write",
+     "operate": {
+      "function": "phase.command",
+      "confirm": "none",
+      "status": "Empt_State"
+     }
+    },
+    {
+     "name": "Empt_StepNo",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+398}",
+     "description": "Step of emptying",
+     "description_i18n": {
+      "nl": "Stap legen"
+     },
+     "historize": true,
+     "role": "state",
+     "text_list": "Demo_Phase_Empty"
+    },
+    {
+     "name": "Fill_MaxLevel",
+     "data_type": "REAL",
+     "io": "DB{db}.DBD{base+100}",
+     "description": "Stop filling at",
+     "description_i18n": {
+      "nl": "Stop met vullen bij"
+     },
+     "unit": "%",
+     "parameter": true,
+     "access": "read_write",
+     "operate": {
+      "function": "parameter.write",
+      "confirm": "confirm"
+     }
+    },
+    {
+     "name": "Fill_DrainTime",
+     "data_type": "REAL",
+     "io": "DB{db}.DBD{base+104}",
+     "description": "First product to drain",
+     "description_i18n": {
+      "nl": "Eerste product naar riool"
+     },
+     "unit": "s",
+     "parameter": true,
+     "access": "read_write",
+     "operate": {
+      "function": "parameter.write",
+      "confirm": "confirm"
+     }
+    },
+    {
+     "name": "Empt_EmptyDelay",
+     "data_type": "REAL",
+     "io": "DB{db}.DBD{base+108}",
+     "description": "Empty after low level for",
+     "description_i18n": {
+      "nl": "Leeg na laag niveau gedurende"
+     },
+     "unit": "s",
+     "parameter": true,
+     "access": "read_write",
+     "operate": {
+      "function": "parameter.write",
+      "confirm": "confirm"
+     }
+    },
+    {
+     "name": "Empt_FlushAmount",
+     "data_type": "REAL",
+     "io": "DB{db}.DBD{base+112}",
+     "description": "Flush the line with",
+     "description_i18n": {
+      "nl": "Leiding naspoelen met"
+     },
+     "unit": "l",
+     "parameter": true,
+     "access": "read_write",
+     "operate": {
+      "function": "parameter.write",
+      "confirm": "confirm"
+     }
+    }
+   ]
+  }
+ ],
+ "instances": [
+  {
+   "name": "Intake",
+   "template": "Demo_Area",
+   "description": "Raw milk intake",
+   "description_i18n": {
+    "nl": "Ontvangst rauwe melk"
+   }
+  },
+  {
+   "name": "TA100100",
+   "template": "Demo_Tank",
+   "parent": "Intake",
+   "device": "PLC1",
+   "description": "Raw milk tank 1",
+   "description_i18n": {
+    "nl": "Rauwemelktank 1"
+   },
+   "parameters": {
+    "db": "101",
+    "base": "0"
+   },
+   "overrides": {
+    "Level": {
+     "sim_start": "35"
+    },
+    "Temp": {
+     "sim_start": "5.2"
+    },
+    "Fill_MaxLevel": {
+     "sim_start": "90"
+    },
+    "Fill_DrainTime": {
+     "sim_start": "12"
+    },
+    "Empt_EmptyDelay": {
+     "sim_start": "20"
+    },
+    "Empt_FlushAmount": {
+     "sim_start": "150"
+    }
+   }
+  },
+  {
+   "name": "TA100100_Fill",
+   "template": "Demo_Phase_Fill",
+   "parent": "TA100100",
+   "device": "PLC1",
+   "description": "Fill",
+   "description_i18n": {
+    "nl": "Vullen"
+   },
+   "parameters": {
+    "db": "101",
+    "base": "300"
+   }
+  },
+  {
+   "name": "TA100100_Empt",
+   "template": "Demo_Phase_Empty",
+   "parent": "TA100100",
+   "device": "PLC1",
+   "description": "Empty",
+   "description_i18n": {
+    "nl": "Legen"
+   },
+   "parameters": {
+    "db": "101",
+    "base": "396"
+   }
+  },
+  {
+   "name": "TA100200",
+   "template": "Demo_Tank",
+   "parent": "Intake",
+   "device": "PLC1",
+   "description": "Raw milk tank 2",
+   "description_i18n": {
+    "nl": "Rauwemelktank 2"
+   },
+   "parameters": {
+    "db": "102",
+    "base": "0"
+   },
+   "overrides": {
+    "Level": {
+     "sim_start": "60"
+    },
+    "Temp": {
+     "sim_start": "4.8"
+    },
+    "Fill_MaxLevel": {
+     "sim_start": "85"
+    },
+    "Fill_DrainTime": {
+     "sim_start": "20"
+    },
+    "Empt_EmptyDelay": {
+     "sim_start": "30"
+    },
+    "Empt_FlushAmount": {
+     "sim_start": "200"
+    },
+    "Fill_StepNo": {
+     "text_list": "Demo_Fill_Slow"
+    }
+   }
+  },
+  {
+   "name": "TA100200_Fill",
+   "template": "Demo_Phase_Fill",
+   "parent": "TA100200",
+   "device": "PLC1",
+   "description": "Fill",
+   "description_i18n": {
+    "nl": "Vullen"
+   },
+   "parameters": {
+    "db": "102",
+    "base": "300"
+   },
+   "overrides": {
+    "StepNo": {
+     "text_list": "Demo_Fill_Slow"
+    }
+   }
+  },
+  {
+   "name": "TA100200_Empt",
+   "template": "Demo_Phase_Empty",
+   "parent": "TA100200",
+   "device": "PLC1",
+   "description": "Empty",
+   "description_i18n": {
+    "nl": "Legen"
+   },
+   "parameters": {
+    "db": "102",
+    "base": "396"
+   }
+  }
+ ],
+ "devices": [
+  {
+   "name": "PLC1",
+   "kind": "s7",
+   "address": "127.0.0.1:10103",
+   "rack": 0,
+   "slot": 2,
+   "scan_groups": {
+    "default": 1000,
+    "fast": 500
+   }
+  }
+ ]
+}

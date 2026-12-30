@@ -143,6 +143,7 @@ what happens when it fails: **[The machines](docs/help/en/machines.md)**
   object and hours, and who hears that a line stands still for too long; after a switchover
   nothing is mailed twice ([docs](docs/mail.md)).
 - **Environments:** fully separate installations on one server (production, test, simulation), each with its own process and databases; a simulation never reaches a PLC ([docs](docs/omgevingen.md)).
+- **Text lists:** the PLC sends a number and Skipper shows the text of a step, interlock or running fault in the user's language, from memory instead of a query per line ([docs](docs/text-lists.md)).
 - **Link with git:** link an environment to a git repository, see what is new, changed or gone and on which side, and pull what you choose into a simulation ([docs](docs/repository.md)).
 - **Workspaces:** operation, analysis, recipes, engineering and administration each have their own colour and menu, with one button to switch ([docs](docs/workspaces.md)). All screens share one style ([rules](docs/ui-style.md)).
 - **Tour:** a button below every screen explains its parts one by one, only those that the user may use ([docs](docs/tour.md)).
@@ -302,3 +303,12 @@ cargo test --workspace
 ```
 
 Requires Rust 1.92 or newer. Changes are listed in [CHANGELOG.md](CHANGELOG.md).
+
+## License
+
+Skipper is licensed under the [Apache License 2.0](LICENSE). You may use, change and share it for free. If you pass on
+Skipper, or something you made from it, include the license and the [NOTICE](NOTICE) that names Skipper.
+It comes without any warranty.
+
+Packages that Skipper uses keep their own license. `scripts/licenses.py check` stops a package whose license does not
+fit, and a built version has all their texts in `THIRD-PARTY-LICENSES.txt`.

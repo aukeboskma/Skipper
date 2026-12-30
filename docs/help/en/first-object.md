@@ -1,5 +1,5 @@
 # Your first object
-<!-- screens: /ide /eng /io -->
+<!-- screens: /ide /eng /io /texts -->
 
 This page takes you from a PLC address to a value on the screen. You need the role *engineer*. Try it
 in a [simulation](servers-and-environments.md) first.
@@ -57,6 +57,12 @@ STEP 7 symbol table with its sources. An attribute then refers to the name (`@TA
 address only has to be changed in one place.
 
 ![I/O list](../../images/io-list.png)
+
+## Texts for a number
+
+A PLC often sends a number: a step, or the reason of an interlock. On *Text lists* (`/texts`) you say what each number means,
+per language. Fill in the name of the list at the attribute, under **Text list**, and every screen shows the text. You can
+import a list from Excel as CSV. [More](../../text-lists.md).
 
 ## Many objects at once
 

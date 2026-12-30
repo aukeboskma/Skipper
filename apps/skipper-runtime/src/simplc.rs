@@ -12,7 +12,8 @@
 //!
 //! * role `analog` or `flow`, or a read-only `REAL` without a role: a slow wave from 20 to 70;
 //! * role `counter`: counts up;
-//! * everything else keeps its value (zero until something is written).
+//! * everything else keeps its value: zero, or the start value of the attribute (`sim_start`),
+//!   until something is written.
 //!
 //! Valves, motors, phases and transfers react to their commands, see [`behaviour`].
 //!
@@ -165,6 +166,8 @@ struct Plc {
     moving: Moving,
     behaviour: Arc<Mutex<Behaviour>>,
     values: Arc<Mutex<load::Values>>,
+    /// Tags that had their start value: another deployment does not put it back.
+    started: std::collections::HashSet<String>,
     /// Where addresses of other kinds than S7 are.
     places: Places,
 }
@@ -204,7 +207,7 @@ impl Simulator {
                 }
             }
         }
-        let plc = plcs.get(&cfg.name)?;
+        let plc = plcs.get_mut(&cfg.name)?;
         let mut link = match &cfg.link {
             Link::S7 { link, .. } => link.clone(),
             #[allow(unreachable_patterns)] // S7 may be the only kind
@@ -232,6 +235,13 @@ impl Simulator {
             .flat_map(|g| &g.tags)
             .filter_map(|t| Some((*info.get(t.name.as_str())?, &t.address)))
             .collect();
+        for (tag, address) in &known {
+            if let Some(v) = &tag.sim_start {
+                if plc.started.insert(tag.name.clone()) {
+                    plc.memory.set(address, v);
+                }
+            }
+        }
         let (behaviour, own) = Behaviour::new(&known, &plc.memory);
         for t in cfg.groups.iter().flat_map(|g| &g.tags) {
             // An all-zero DATE_AND_TIME is not a valid date.
@@ -331,6 +341,7 @@ impl Plc {
             moving,
             behaviour,
             values,
+            started: Default::default(),
             places: Places::default(),
         })
     }
@@ -540,6 +551,8 @@ mod tests {
             historize: false,
             publish: false,
             parameter: false,
+            text_list: None,
+            sim_start: None,
             unit: None,
             description: String::new(),
             description_i18n: Default::default(),
@@ -615,6 +628,29 @@ mod tests {
         driver.shutdown().await;
         let real = tokio::time::timeout(Duration::from_millis(100), real.accept()).await;
         assert!(real.is_err(), "the real PLC got a connection");
+    }
+
+    /// A start value is there from the start, and only once: what an operator set stays.
+    #[tokio::test]
+    async fn starts_with_a_value() {
+        let (def, mut info) = tag("T.SP", "DB1.DBD0:REAL", true);
+        info.sim_start = Some(Value::Real(80.0));
+        let address = def.address.clone();
+        let cfg = crate::test_support::device(
+            SocketAddr::from((Ipv4Addr::LOCALHOST, 1)),
+            Duration::from_millis(100),
+            vec![def],
+        );
+        let sim = Simulator::default();
+        assert!(sim
+            .redirect(&cfg, std::slice::from_ref(&info))
+            .await
+            .is_some());
+        let memory = sim.plcs.lock().await["PLC1"].memory.clone();
+        assert_eq!(memory.value(&address), Some(Value::Real(80.0)));
+        memory.set(&address, &Value::Real(5.0));
+        assert!(sim.redirect(&cfg, &[info]).await.is_some());
+        assert_eq!(memory.value(&address), Some(Value::Real(5.0)));
     }
 
     #[test]

@@ -26,6 +26,7 @@ const PAGES: &[&str] = &[
     "/calc",
     "/packages",
     "/repository",
+    "/texts",
     // Dividing the PLCs over the servers is part of deploying.
     "/nodes",
 ];
@@ -38,6 +39,11 @@ const API: &[&str] = &[
     "/api/packages",
     "/api/nodes",
     "/api/repository",
+    // Not `/api/texts` itself: the process displays read the texts there.
+    "/api/texts/lists",
+    "/api/texts/list",
+    "/api/texts/export",
+    "/api/texts/import",
     // An extra environment has its own engineering, so it does not belong here either.
     "/api/environments/create",
 ];

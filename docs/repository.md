@@ -20,11 +20,12 @@ The server that runs the environment fetches from git, so that is the one that m
 
 ## Files that count
 
-All `.json` files in the folder and below it, in one of the two formats that Skipper imports:
+All `.json` files in the folder and below it, in one of the formats that Skipper imports:
 
 ```json
 {"templates": [], "instances": [], "devices": []}
 {"documents": [{"kind": "display", "name": "Tank 1", "doc": {}}]}
+{"text_lists": [{"name": "Conditions", "texts": {"12": {"en": "Tank is empty"}}}]}
 ```
 
 How they are divided over files does not matter. Other JSON files are skipped, and the page names them. One broken
@@ -54,7 +55,7 @@ Only in a **simulation**. Any other environment can compare, but the server refu
 was not tried here yet and must not reach a PLC by one wrong click.
 
 - You get what you ticked, from the commit on the screen. What it needs and is not here yet comes along: the areas
-  above an object, its template and PLC, and the symbols on a display.
+  above an object, its template and PLC, the [text lists](text-lists.md) of a template, and the symbols on a display.
 - Objects are saved together or not at all. Displays follow, a few at a time and symbols first, and are released to
   operators at once.
 - Nothing is overwritten that somebody changed after you compared, has checked out, or has in a

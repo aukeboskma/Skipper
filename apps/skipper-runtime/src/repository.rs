@@ -111,6 +111,8 @@ struct Running {
 struct Pulled {
     saved: usize,
     displays: usize,
+    /// Text lists.
+    texts: usize,
     removed: usize,
     deployed: bool,
 }
@@ -598,6 +600,11 @@ async fn here(
     while let Some(d) = documents.try_next().await? {
         hashes.extend(d);
     }
+    let lists = crate::trend::config_client(st).await;
+    let lists = lists.map_err(|_| Failure::new("database", "the text lists cannot be read"))?;
+    for l in crate::texts::all(&lists).await.map_err(db)? {
+        hashes.insert((Kind::TextList, l.name.clone()), content::hash_list(&l));
+    }
     Ok((model, hashes))
 }
 
@@ -657,7 +664,7 @@ async fn compare_with(
                 match details.remove(&key) {
                     Some(d) if both => i.details = d.into_iter().take(8).collect(),
                     // Written in another way, but a save would change nothing.
-                    None if both && i.kind.doc().is_none() => {
+                    None if both && i.kind.is_object() => {
                         same.extend(there.hashes.get(&key).map(|h| (key, h.clone())));
                         return false;
                     }
@@ -896,13 +903,14 @@ async fn pull(
         delete_devices: names(Kind::Device),
         ..Default::default()
     };
-    let objects = take.iter().chain(&gone).filter(|k| k.0.doc().is_none());
+    let objects = take.iter().chain(&gone).filter(|k| k.0.is_object());
     let objects = objects.count();
     let id = seen.commit.id.get(..8).unwrap_or(&seen.commit.id);
     let comment = format!("Git {id}: {}", seen.commit.title);
     let mut done = Pulled {
         saved: 0,
         displays: 0,
+        texts: 0,
         removed: 0,
         deployed: false,
     };
@@ -915,6 +923,27 @@ async fn pull(
         };
         done.removed = saved.iter().filter(|s| s.deleted).count();
         done.saved = saved.len() - done.removed;
+    }
+    // A list that is gone from git becomes empty here.
+    let lists: Vec<crate::texts::TextList> = (take.iter().chain(&gone))
+        .filter(|k| k.0 == Kind::TextList)
+        .map(|k| match there.text_lists.get(&k.1) {
+            Some(l) => l.clone(),
+            None => crate::texts::TextList {
+                name: k.1.clone(),
+                ..Default::default()
+            },
+        })
+        .collect();
+    if !lists.is_empty() {
+        repo.step("texts", 0, 0);
+        let c = crate::trend::config_client(st).await;
+        let mut c = c.map_err(|_| Failure::new("database", "the text lists cannot be saved"))?;
+        crate::texts::save(&mut c, &lists, &[], user)
+            .await
+            .map_err(db)?;
+        crate::texts::refresh(st, &c).await;
+        done.texts = lists.len();
     }
     let documents: Vec<(&Key, crate::hmi::DocKind)> =
         take.iter().filter_map(|k| Some((k, k.0.doc()?))).collect();

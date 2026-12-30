@@ -905,6 +905,8 @@
       "object": "Object",
       "role": "Role",
       "parameter": "Param.",
+      "text_list": "Text list",
+      "sim_start": "Start in simulation",
       "scan_group": "Scan group",
       "steps": "Steps",
       "tag": "Tag",
@@ -1154,6 +1156,8 @@
     "overrides": "Attributes and per-object deviations",
     "overrides_help": "Empty = as in the template.",
     "parameter_tip": "A setting: backed up daily and compared with the previous backup (screen Parameters)",
+    "text_list_tip": "The value is a number from this list, and the screens show its text. The lists are on the screen Text lists.",
+    "sim_start_tip": "Value in the simulated PLC when it starts. A real PLC never gets it.",
     "path": "Path: {path}",
     "pending_title": {
       "one": "{count} change, not saved yet",
@@ -1587,6 +1591,7 @@
       "no_notes": "No notes in the last {count} days.",
       "no_parameters": "No parameters: object {object} does not exist.",
       "no_phases": "No phases below this object.",
+      "no_text": "No text for number {number}",
       "no_texts": "Interlock and fault summary (no texts known)",
       "none": "None",
       "note_ph": "Note about {object}",
@@ -3091,6 +3096,7 @@
     "screenshots": "Screenshots",
     "stations": "Workstations",
     "system": "System",
+    "texts": "Text lists",
     "trend": "Trend",
     "users": "Users"
   },
@@ -3736,11 +3742,13 @@
       "read": "Reading files…",
       "compare": "Comparing with this environment…",
       "objects": "Saving objects…",
+      "texts": "Saving text lists…",
       "displays": "Saving displays…",
       "deploy": "Deploying…"
     },
     "pulled": "Pulled: {saved} objects, {displays} displays, {removed} removed. Not deployed yet.",
     "pulled_deployed": "Pulled and deployed: {saved} objects, {displays} displays, {removed} removed.",
+    "pulled_texts": "Text lists: {n}.",
     "any": "All differences {n}",
     "state": {
       "new": "New",
@@ -3770,6 +3778,7 @@
     },
     "kind": {
       "template": "Template",
+      "text_list": "Text list",
       "instance": "Object",
       "device": "PLC",
       "display": "Display",
@@ -4542,6 +4551,74 @@
     "unavailable": "The monitoring database cannot be read: {why}",
     "updated": "updated {time}"
   },
+  "texts": {
+    "title": "Text lists",
+    "lists": "Lists",
+    "search_lists": "Search a list",
+    "new": "New list",
+    "import": "Import…",
+    "export_csv": "Export CSV",
+    "export_json": "Export JSON",
+    "none": "There are no lists yet. Make one, or import a CSV file.",
+    "pick": "Choose a list",
+    "name": "Name of the list",
+    "name_help": "For step texts of one template or object, use the name of that template or object. Any other name is for attributes that refer to the list.",
+    "exists": "There is a list with this name already.",
+    "numbers": "{n} numbers",
+    "used": "used by {n} tags",
+    "missing_n": "{n} without a text",
+    "missing": "The PLC sends these numbers now, and they have no text:",
+    "kind": {
+      "list": "List",
+      "template": "Step texts of a template",
+      "object": "Step texts of an object",
+      "all": "Step texts for everything"
+    },
+    "about": {
+      "list": "For attributes that refer to this list. Fill in its name at an attribute of a template, in the column Text list.",
+      "template": "Step texts of all objects of the template {name}.",
+      "object": "Step texts of {name} only. A number that is not here comes from its template.",
+      "all": "Step texts for objects and templates that have no text of their own for a number."
+    },
+    "number": "Number",
+    "phase": "Phase in the trend ({lang})",
+    "phases": "Phases for the trend",
+    "search_texts": "Search a number or text",
+    "add": "+ Text",
+    "add_language": "+ Language",
+    "language": "Language",
+    "language_wrong": "A language is a code such as en, nl or de-AT.",
+    "remove_row": "Remove this text",
+    "empty": "No texts yet.",
+    "more": "The first {n} of {all} are shown. Search to see the others.",
+    "remove": "Remove list",
+    "remove_text": "The list {name} is removed with all its texts. Screens then show the numbers.",
+    "remove_used": "{n} tags use the list {name}. Without it the screens show the numbers.",
+    "unsaved": "Not saved",
+    "unsaved_text": "You changed this list and did not save it.",
+    "discard": "Go on without saving",
+    "not_saved": "Not saved yet",
+    "saved": "Saved. The screens have it within a few seconds.",
+    "conflict": "Somebody else changed this list. Open it again and make your change once more.",
+    "needs_number": "A text has no number: {text}",
+    "twice": "Number {number} is in the list twice.",
+    "no_database": "The texts cannot be read: there is no connection with the configuration database.",
+    "which_list": "The file has no column for the list. In which list do the texts go?",
+    "next": "Next",
+    "import_wrong": "This file cannot be imported",
+    "no_lists": "There are no text lists in this file.",
+    "import_summary": "Lists: {lists}. {added} new numbers, {changed} changed, {removed} removed.",
+    "import_whole": "Remove numbers from these lists that are not in the file",
+    "imported": "Imported. Lists: {lists}.",
+    "file": {
+      "column": "Line {line}: the column \"{what}\" is not a language. Use a code such as en or nl.",
+      "no_number": "There is no column \"number\".",
+      "no_list": "There is no column \"list\".",
+      "no_text": "There is no column with texts, such as \"en\".",
+      "no_name": "Line {line}: the list is empty.",
+      "number": "Line {line}: \"{what}\" is not a whole number."
+    }
+  },
   "sysv": {
     "title": "Dashboard",
     "vms": "Servers",
@@ -4755,6 +4832,20 @@
       "calc": {
         "list": { "title": "Calculated values", "text": "Values that Skipper calculates with a formula and keeps like any other. You make the formula on the screen Trend." },
         "search": { "title": "Search", "text": "Type part of a tag." }
+      },
+      "texts": {
+        "lists": {
+          "title": "Lists",
+          "text": "A list has a text per number from the PLC. The lists that attributes refer to come first, and then the step texts per template and object."
+        },
+        "list": {
+          "title": "The texts",
+          "text": "Every number with its text in each language. Numbers that the PLC sends and that have no text yet are shown at the top."
+        },
+        "files": {
+          "title": "Files",
+          "text": "Take over many texts at once from a CSV file, for example from Excel or another database."
+        }
       },
       "packages": {
         "list": { "title": "Packages", "text": "A package holds changes to displays that belong together." },
@@ -5080,6 +5171,7 @@
     "off0": "off (0)",
     "on1": "on (1)",
     "only_unit": "only {unit}",
+    "list_scope": "the text list {list}",
     "own_lane": "own lane",
     "pan_back": "Back in time",
     "pan_fwd": "Forward in time",

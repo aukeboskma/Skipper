@@ -222,7 +222,7 @@ const ctxInfo = { texts: new Map(), views: [], templates: {}, canEdit: false };
 const PHASE_COLORS = { heating: '#c98a5a', cooling: '#6f97c4', circulating: '#5aa3a0', circulation: '#5aa3a0', emptying: '#9aa3ad', filling: '#7fae6e', cleaning: '#9b82c2', cip: '#9b82c2', fermenting: '#b5a25a', acidifying: '#b5a25a', waiting: '#c3c8ce', stirring: '#8fb0a0', dosing: '#c48aa6',
   verwarmen: '#c98a5a', koelen: '#6f97c4', circuleren: '#5aa3a0', circulatie: '#5aa3a0', legen: '#9aa3ad', vullen: '#7fae6e', reinigen: '#9b82c2', fermenteren: '#b5a25a', aanzuren: '#b5a25a', wachten: '#c3c8ce', roeren: '#8fb0a0', doseren: '#c48aa6' };
 let catalog = [], catalogByName = new Map(), loading = 0, reqSeq = 0;
-function knowTags(list) { catalog = list; catalogByName = new Map(list.map(t => [t.name, t])); }
+function knowTags(list) { catalog = list; for (const t of list) t.description = I18n.text(t, 'description'); catalogByName = new Map(list.map(t => [t.name, t])); }
 // The whole catalog comes behind the first trend. What needs it waits: true if that is later.
 let listed = null; const allTags = new Promise(r => { listed = () => { listed = null; r(); }; });
 function later(fn) {
@@ -247,16 +247,22 @@ const pk = p => p.shift ? `${p.tag}@${p.shift}` : p.tag;
 const SHIFTS = [3600e3, 8 * 3600e3, 86400e3, 7 * 86400e3, 28 * 86400e3];
 function shiftLabel(ms) { return ms % 86400e3 === 0 ? T('trend.shift.days', { count: ms / 86400e3 }) : T('trend.shift.hours', { count: ms / 3600e3 }); }
 const penName = p => p.shift ? `${p.tag} (−${shiftLabel(p.shift)})` : p.tag;
-function stepInfo(unit, no) {
+// Of a tag, or of the step of a batch. A list that the attribute names itself is the only one that counts.
+const stepList = (unit, tag) => (tag ? ctxInfo.tagLists?.[tag] : ctxInfo.stepLists?.[unit]) || '';
+function stepInfo(unit, no, tag) {
   if (no === null || no === undefined) return null;
+  const own = stepList(unit, tag); if (own) return ctxInfo.texts.get(`${own}|${no}`) || null;
   const tpl = ctxInfo.templates[unit];
   return ctxInfo.texts.get(`${unit}|${no}`) || (tpl && ctxInfo.texts.get(`${tpl}|${no}`)) || ctxInfo.texts.get(`*|${no}`) || null;
 }
 const isStepPen = p => p.kind === 'state' && /step|stap/i.test(p.tag);
+// What an interlock or running fault is about: its tag name says nothing.
+const condText = p => { const t = catalogByName.get(p.tag); return t?.condition ? t.description : ''; };
 function stateText(p, v) {
   if (v === null || v === undefined) return '–';
   if (p.kind === 'digital') return T(v ? 'trend.on1' : 'trend.off0');
-  if (isStepPen(p)) { if (!v) return T('trend.idle0'); const i = stepInfo(unitOf(p.tag), v); return i ? `${v} · ${i.text}` : T('trend.step_no_text', { step: String(v) }); }
+  if (isStepPen(p)) { if (!v) return T('trend.idle0'); const i = stepInfo(unitOf(p.tag), v, p.tag); return i ? `${v} · ${i.text}` : T('trend.step_no_text', { step: String(v) }); }
+  if (v && ctxInfo.tagLists?.[p.tag]) { const i = stepInfo(unitOf(p.tag), v, p.tag); if (i) return `${v} · ${i.text}`; }
   return String(v);
 }
 function phaseColor(name) { return PHASE_COLORS[String(name).toLowerCase()] || hashColor(name); }
@@ -590,7 +596,8 @@ function drawLane(L, p, y) {
     const x0 = L.X(Math.max(t, L.from)), x1 = L.X(Math.min(t1, end)); if (gap || x1 < L.left || x0 > L.right) continue;
     if (!good) { ctx.fillStyle = css('--bad'); ctx.globalAlpha = .25; ctx.fillRect(x0, y, x1 - x0, h); ctx.globalAlpha = 1; continue; }
     if (p.kind === 'digital') {
-      if (v) { ctx.fillStyle = p.color; ctx.fillRect(x0, y + 4, Math.max(1, x1 - x0), h - 8); }
+      if (v) { ctx.fillStyle = p.color; ctx.fillRect(x0, y + 4, Math.max(1, x1 - x0), h - 8);
+        const text = condText(p); if (text && x1 - x0 > ctx.measureText(text).width + 8) { ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.fillText(text, Math.max(x0, L.left) + 4, y + h / 2); } }
       else { ctx.fillStyle = css('--line'); ctx.fillRect(x0, y + h / 2 - .5, x1 - x0, 1); }
       if (busy) { ctx.fillStyle = p.color; ctx.globalAlpha = .4; ctx.fillRect(x0, y + 4, Math.max(1, x1 - x0), h - 8); ctx.globalAlpha = 1; }
     } else {
@@ -728,10 +735,10 @@ function drawBackground(L, p) {
     const { t, t1, v, good } = runs[i];
     if (!good || v === null || v === 0 || v === '') continue;
     const x0 = Math.max(L.left, L.X(Math.max(t, L.from))), x1 = Math.min(L.right, L.X(Math.min(t1, end))); if (x1 <= x0) continue;
-    const info = isStepPen(p) ? stepInfo(unit, v) : null;
+    const own = stepList(unit, p.tag), info = isStepPen(p) || own ? stepInfo(unit, v, p.tag) : null;
     ctx.fillStyle = phaseKey(info) ? phaseColor(phaseKey(info)) : hashColor(v); ctx.globalAlpha = i % 2 ? .16 : .24; ctx.fillRect(x0, L.mainTop, x1 - x0, L.mainH); ctx.globalAlpha = 1;
     ctx.strokeStyle = css('--line'); ctx.beginPath(); ctx.moveTo(Math.round(x0) + .5, L.mainTop); ctx.lineTo(Math.round(x0) + .5, L.mainTop + L.mainH); ctx.stroke();
-    const label = isStepPen(p) ? (info ? `${v} ${info.text}` : `${v} ?`) : String(v);
+    const label = isStepPen(p) || own ? (info ? `${v} ${info.text}` : `${v} ?`) : String(v);
     ctx.font = (info || !isStepPen(p) ? '' : 'italic ') + '11px system-ui, sans-serif';
     const w = ctx.measureText(label).width;
     if (x1 - x0 > w + 8) { ctx.fillStyle = info || !isStepPen(p) ? css('--text') : css('--muted'); ctx.textAlign = 'left'; ctx.globalAlpha = .8; ctx.fillText(label, x0 + 4, L.mainTop + 10); ctx.globalAlpha = 1; }
@@ -753,7 +760,7 @@ function updateReadout(L) {
       if (pt && !pt[2]) txt = pt[7] ? `<span class="muted">${T('trend.gap')}</span>` : `<span style="color:var(--bad)">${T('trend.bad')}</span>`;
       let delta = '';
       if (st.ref !== null && typeof v === 'number' && !LANE_KINDS.has(p.kind)) { const r = valueAt(st.data.get(pk(p)), st.ref); if (r && typeof r[1] === 'number') delta = `<td class="v muted">Δ ${fmtNum(v - r[1])}</td>`; }
-      rows += `<tr><td><span class="sw" style="background:${p.color}${p.shift ? ';opacity:.6' : ''}"></span> ${esc(penName(p))}</td><td class="v">${txt}</td><td class="muted">${esc(p.unit || '')}</td>${delta}</tr>`;
+      rows += `<tr><td><span class="sw" style="background:${p.color}${p.shift ? ';opacity:.6' : ''}"></span> ${esc(penName(p))}${condText(p) ? ` <span class="muted">${esc(condText(p))}</span>` : ''}</td><td class="v">${txt}</td><td class="muted">${esc(p.unit || '')}</td>${delta}</tr>`;
     }
     if (st.showBatches) for (const u of L.units) { const b = batchAt(u, t); if (!b) continue;
       const s = [...b.steps].reverse().find(s => s.start <= t); const ph = phaseAt(u, t);
@@ -789,7 +796,7 @@ function renderPens() {
       (p.kind === 'counter' ? '' : ` <select data-f="interp" title="${esc(T('trend.interp_tip'))}"><option value="step">${T('trend.interp_step')}</option><option value="linear"${p.interp === 'linear' ? ' selected' : ''}>${T('trend.interp_line')}</option></select>`);
     tr.innerHTML = `<td><input type="checkbox" data-f="visible" ${p.visible ? 'checked' : ''} title="${esc(T('trend.show'))}"></td>
       <td><input type="color" data-f="color" value="${p.color}"></td>
-      <td title="${esc(p.desc || '')}">${esc(penName(p))}${TrendCalc.is(p.tag) ? ` <button class="btn small" data-f="formula">${T('trend.calc.edit')}</button>` : p.live ? '' : ` <span class="pill" title="${esc(T('trend.history_only_tip'))}">${T('trend.history_only')}</span>`}</td>
+      <td title="${esc(p.desc || '')}">${esc(penName(p))}${condText(p) ? ` <span class="muted small">${esc(condText(p))}</span>` : ''}${TrendCalc.is(p.tag) ? ` <button class="btn small" data-f="formula">${T('trend.calc.edit')}</button>` : p.live ? '' : ` <span class="pill" title="${esc(T('trend.history_only_tip'))}">${T('trend.history_only')}</span>`}</td>
       <td><select data-f="kind">${kindOptions(p.kind)}</select>${p.kindSource === 'model' || TrendCalc.is(p.tag) ? '' : ` <span class="muted small" title="${esc(T('trend.kind_guess_tip'))}">?</span>`}</td>
       <td>${scale}</td><td class="v" data-c="cur"></td><td class="v" data-c="min"></td><td class="v" data-c="avg"></td><td class="v" data-c="max"></td>
       <td class="muted">${esc(p.unit || '')}</td><td style="white-space:nowrap">${LANE_KINDS.has(p.kind) || p.shift ? '' : `<select data-f="shift" class="small" title="${esc(T('trend.shift.tip'))}"><option value="">${T('trend.shift.add')}</option>${SHIFTS.map(ms => `<option value="${ms}">−${esc(shiftLabel(ms))}</option>`).join('')}</select> `}<button class="btn small" data-f="remove" title="${esc(T('trend.remove'))}">✕</button></td>`;
@@ -1107,21 +1114,21 @@ async function openTexts(pen) {
   if (pen) {
     const unit = unitOf(pen.tag); const seen = new Map();
     for (const pt of seriesPoints(st.data.get(pen.tag))) if (typeof pt[1] === 'number' && pt[1]) seen.set(pt[1], (seen.get(pt[1]) || 0) + 1);
-    rows = [...seen.keys()].sort((a, b) => a - b).map(no => ({ unit, step_no: no, runs: seen.get(no) }));
+    rows = [...seen.keys()].sort((a, b) => a - b).map(no => ({ unit, step_no: no, runs: seen.get(no), tag: pen.tag }));
     $('#texts-title').textContent = T('trend.texts_unit', { unit }); $('#texts-sub').textContent = T('trend.texts_unit_sub');
   } else {
     try { rows = await api('/api/trend/missing?days=30&lang=' + encodeURIComponent(I18n.lang)); } catch (e) { rows = []; setMsg(e.message); }
     $('#texts-title').textContent = T('trend.texts_missing'); $('#texts-sub').textContent = T('trend.texts_missing_sub');
   }
   for (const r of rows) {
-    const tpl = ctxInfo.templates[r.unit]; const found = stepInfo(r.unit, r.step_no);
+    const tpl = ctxInfo.templates[r.unit]; const found = stepInfo(r.unit, r.step_no, r.tag), own = stepList(r.unit, r.tag);
     // A text in another language (fallback) is a hint to translate, not the current value.
     const cur = found && found.lang === I18n.lang ? found : null, hint = found && !cur ? found : null;
     const tr = document.createElement('tr');
     tr.innerHTML = `<td>${esc(r.unit)}</td><td style="text-align:right">${r.step_no}</td><td class="muted small">${r.runs ?? ''}×</td>
       <td><input data-k="text" value="${esc(cur?.text ?? '')}" placeholder="${esc(hint ? `${hint.text} (${hint.lang})` : T('trend.text_ph'))}" style="width:240px" maxlength="200" ${ctxInfo.canEdit ? '' : 'disabled'}></td>
       <td><input data-k="phase" list="phase-list" value="${esc(cur?.phase ?? '')}" placeholder="${esc(hint?.phase || T('trend.phase_ph'))}" style="width:120px" ${ctxInfo.canEdit ? '' : 'disabled'}></td>
-      <td><select data-k="scope" ${ctxInfo.canEdit ? '' : 'disabled'}><option value="${esc(r.unit)}">${esc(T('trend.only_unit', { unit: r.unit }))}</option>${tpl ? `<option value="${esc(tpl)}"${found?.scope === tpl ? ' selected' : ''}>${esc(T('trend.template_scope', { template: tpl }))}</option>` : ''}<option value="*"${found?.scope === '*' ? ' selected' : ''}>${esc(T('trend.all_units_lc'))}</option></select></td>`;
+      <td><select data-k="scope" ${ctxInfo.canEdit ? '' : 'disabled'}>${own ? `<option value="${esc(own)}">${esc(T('trend.list_scope', { list: own }))}</option>` : `<option value="${esc(r.unit)}">${esc(T('trend.only_unit', { unit: r.unit }))}</option>${tpl ? `<option value="${esc(tpl)}"${found?.scope === tpl ? ' selected' : ''}>${esc(T('trend.template_scope', { template: tpl }))}</option>` : ''}<option value="*"${found?.scope === '*' ? ' selected' : ''}>${esc(T('trend.all_units_lc'))}</option>`}</select></td>`;
     tr.dataset.unit = r.unit; tr.dataset.step = r.step_no; tr._orig = cur; body.appendChild(tr);
   }
   if (!rows.length) body.innerHTML = `<tr><td colspan="6" class="muted">${T('common.nothing_found')}</td></tr>`;
@@ -1143,7 +1150,7 @@ async function saveTexts() {
 async function loadContext() {
   try {
     const c = await api('/api/trend/context?lang=' + encodeURIComponent(I18n.lang));
-    ctxInfo.texts = new Map(c.step_texts.map(t => [`${t.scope}|${t.step_no}`, t])); ctxInfo.views = c.phase_views; ctxInfo.templates = c.templates; ctxInfo.canEdit = c.can_edit;
+    ctxInfo.texts = new Map(c.step_texts.map(t => [`${t.scope}|${t.step_no}`, t])); ctxInfo.views = c.phase_views; ctxInfo.templates = c.templates; ctxInfo.stepLists = c.step_lists; ctxInfo.tagLists = c.tag_lists; ctxInfo.canEdit = c.can_edit;
     $('#missing').hidden = false;
   } catch { /* optional */ }
 }
@@ -1269,6 +1276,8 @@ setInterval(() => { if (st.live && st.mode === 'time' && !drag) { st.to = Date.n
 // ---------- start ----------
 (async function start() {
   await I18n.init(); $('#lang').appendChild(I18n.picker());
+  // A text list changed: the stream of the alarms says so.
+  window.SkipperTexts = { load: () => loadContext().then(draw) };
   TrendXY.init({ st, pk, penName, valueAt, laneKinds: LANE_KINDS, colors: COLORS, fmtNum, fmtTime, esc, css, niceStep, batchAt, stepInfo, changed: saveUrl,
     goTo: t => { const s = Math.max(600000, st.span / 10); setMode('time'); st.ref = t; setWindow(t + s / 2, s); } });
   try {

@@ -464,12 +464,19 @@ window.SkipperHMI = (() => {
     if (typeof v === 'number') { const d = e.decimals ?? (Number.isInteger(v) ? 0 : 1); return v.toLocaleString(window.I18n ? I18n.locale : undefined, { minimumFractionDigits: d, maximumFractionDigits: d }); }
     return String(v);
   }
+  // Text of a number whose attribute says itself which text list it is from.
+  function listed(tag, v, ctx) { const l = ctx.tags?.get?.(tag)?.text_list; return l && ctx.listText?.(l, v) || ''; }
+  // Text of a step. A list that the attribute names itself is the only one that counts: with other step
+  // numbers a text of the template would be wrong.
+  function stepOf(obj, tag, v, ctx) { return ctx.tags?.get?.(tag)?.text_list ? listed(tag, v, ctx) : ctx.stepText?.(obj, v) || ''; }
   // Value as text: value → text list, step text from the catalogue, or formatted.
   function valueText(smp, c, obj, ctx) {
     if (!smp || smp.v === null || smp.v === undefined) return '–';
     const m = (c.map || []).find(x => same(x.value, smp.v));
     if (m) return L(m, 'text');
-    if (c.steptext && ctx.stepText) { const t = ctx.stepText(obj, smp.v); if (t) return `${fmtValue(smp.v, { decimals: 0 })} - ${t}`; }
+    const own = listed(c.tag || tagOf(obj, c.attr), smp.v, ctx);
+    if (own) return c.steptext ? `${fmtValue(smp.v, { decimals: 0 })} - ${own}` : own;
+    if (c.steptext) { const t = stepOf(obj, c.tag || tagOf(obj, c.attr), smp.v, ctx); if (t) return `${fmtValue(smp.v, { decimals: 0 })} - ${t}`; }
     return fmtValue(smp.v, c);
   }
   function fill(template, vars) { return String(template ?? '').replace(/\{(\w+)\}/g, (m, k) => vars[k] ?? m); }
@@ -884,7 +891,7 @@ window.SkipperHMI = (() => {
         if (e.box !== false) el('rect', { x: 0, y: 0, width: w, height: h, rx: 2, fill: e.bg || C.field, stroke: inAlarm ? prioColor(Math.min(...a.map(x => x.priority || 999))) : (e.border || C.border), 'stroke-width': inAlarm ? 2.5 : 1 }, g);
         // Optional value → text list ("0=Idle", "1=Running"), with colour.
         const mapped = smp && smp.v !== null && smp.v !== undefined ? (e.map || []).find(m => same(m.value, smp.v)) : null;
-        const vtext = ctx.editor ? (e.sample ?? '12,3') : (mapped ? L(mapped, 'text') : smp ? fmtValue(smp.v, e) : '–');
+        const vtext = ctx.editor ? (e.sample ?? '12,3') : (mapped ? L(mapped, 'text') : smp ? listed(tag, smp.v, ctx) || fmtValue(smp.v, e) : '–');
         const unit = e.unit ?? info?.unit ?? '';
         const txt = fill(e.format || '{value} {unit}', { value: vtext, unit, label: L(e, 'text'), tag, object: obj }).trim();
         const anchor = e.align || 'end';
@@ -1284,5 +1291,5 @@ window.SkipperHMI = (() => {
     return { update, destroy: () => closers.forEach(f => f()) };
   }
 
-  return { L, MEDIA, evalExpr, ANIM_TYPES, animate, PARAM_RESERVED, paramValues, withParams, resolvedSymbol, valueText, cardHeight, drawLabelNode, C, NS, BUILTIN_SYMBOLS, BUILTIN_FACEPLATES, CONTROLS, TP_STATES, TP_COMMANDS, ISA88_STATES, ISA88_COMMANDS, el, bbox, test, tagOf, fill, fmtValue, symbolOf, faceplateFor, renderDisplay, renderSymbolPreview, renderFaceplate, drawElement, labelPos, depsOf };
+  return { L, MEDIA, evalExpr, ANIM_TYPES, animate, PARAM_RESERVED, paramValues, withParams, resolvedSymbol, listed, stepOf, valueText, cardHeight, drawLabelNode, C, NS, BUILTIN_SYMBOLS, BUILTIN_FACEPLATES, CONTROLS, TP_STATES, TP_COMMANDS, ISA88_STATES, ISA88_COMMANDS, el, bbox, test, tagOf, fill, fmtValue, symbolOf, faceplateFor, renderDisplay, renderSymbolPreview, renderFaceplate, drawElement, labelPos, depsOf };
 })();

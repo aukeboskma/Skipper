@@ -94,7 +94,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 // In this order on the screen. `safe`: chosen by itself, because nothing of this environment is lost.
 const STATES = ['new', 'changed_there', 'changed_both', 'different', 'changed_here', 'deleted_here', 'removed', 'only_here'];
 const SAFE = ['new', 'changed_there'], LOSES = ['changed_both', 'different', 'changed_here', 'removed'];
-const KINDS = ['template', 'instance', 'device', 'display', 'symbol', 'faceplate', 'layout'];
+const KINDS = ['template', 'instance', 'device', 'text_list', 'display', 'symbol', 'faceplate', 'layout'];
 const SHOWN = 300;
 let S = null, R = null, seen = null, state = '', chosen = new Set(), timer = null;
 const keyOf = i => i.kind + '/' + i.name;
@@ -174,7 +174,7 @@ function drawWork() {
   if (r?.total) { $('#progress').max = r.total; $('#progress').value = r.done; } else $('#progress').removeAttribute('value');
   $('#status').className = 'grow ' + (r ? 'muted' : p ? 'good' : '');
   $('#status').textContent = r ? T('repository.step.' + r.step) + (r.total ? ` ${I18n.num(r.done)} / ${I18n.num(r.total)}` : '')
-    : p ? T(p.deployed ? 'repository.pulled_deployed' : 'repository.pulled', { saved: I18n.num(p.saved), displays: I18n.num(p.displays), removed: I18n.num(p.removed) })
+    : p ? T(p.deployed ? 'repository.pulled_deployed' : 'repository.pulled', { saved: I18n.num(p.saved), displays: I18n.num(p.displays), removed: I18n.num(p.removed) }) + (p.texts ? ' ' + T('repository.pulled_texts', { n: I18n.num(p.texts) }) : '')
     : R ? '' : T('repository.not_yet');
   $('#failure').hidden = !S.failure || !!r; if (S.failure) $('#failure').innerHTML = failureHtml(S.failure);
 }
