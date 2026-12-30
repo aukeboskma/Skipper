@@ -16,6 +16,10 @@ A **purple** line means that the connection is gone. The list is then not up to 
 
 ## Acknowledging
 
+Click an alarm with the **right mouse button** and choose *Acknowledge*. This works everywhere an
+alarm is shown: the alarm line, the window, the alarm page, lists on a display and faceplates. With
+several rows ticked on the alarm page, it is about all of those.
+
 Acknowledging does not solve anything in the plant. It only shows that somebody knows about it.
 
 | State | What it means |

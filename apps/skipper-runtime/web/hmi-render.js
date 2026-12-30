@@ -1236,7 +1236,7 @@ window.SkipperHMI = (() => {
               list.textContent = '';
               const as = ctx.alarms ? ctx.alarms(obj) : [];
               if (!as.length) h('span', 'fp-muted', T('hmi.fp.no_alarms'), list);
-              for (const a of as) { const r = h('div', 'fp-alarm', undefined, list); h('span', 'prio p' + classOf(a.priority), String(a.priority || ''), r); h('span', '', ' ' + (L(a, 'message') || a.alarm), r); }
+              for (const a of as) { const r = h('div', 'fp-alarm', undefined, list); h('span', 'prio p' + classOf(a.priority), String(a.priority || ''), r); h('span', '', ' ' + (L(a, 'message') || a.alarm), r); window.SkipperAlarms?.menu?.(r, () => a); }
             });
             break;
           }

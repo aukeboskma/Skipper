@@ -16,6 +16,10 @@ Is de regel **paars**, dan is de verbinding weg. De lijst is dan niet actueel.
 
 ## Accepteren
 
+Klik met de **rechtermuisknop** op een alarm en kies *Accepteren*. Dat werkt overal waar een alarm
+staat: de alarmregel, het venster, de alarmpagina, lijsten op een beeld en faceplates. Heb je op de
+alarmpagina meer regels aangevinkt, dan geldt het voor al die regels.
+
 Accepteren lost in de fabriek niets op. Het laat alleen zien dat iemand ervan weet.
 
 | Toestand | Wat het betekent |

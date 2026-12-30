@@ -7,6 +7,7 @@
 //   SkipperAlarms.shelved()            shelved alarms, first to end first
 //   SkipperAlarms.onChange(fn)         fn({ objects }) after every change; returns "stop"
 //   SkipperAlarms.ack(items)           acknowledge; asks first for more than one
+//   SkipperAlarms.menu(el, () => row)  right mouse button on `el`: menu to acknowledge that row
 //   SkipperAlarms.shelve(items)        dialog for reason and end time
 //   SkipperAlarms.unshelve(items)
 //   SkipperAlarms.shelving             is shelving switched on? can.shelve is false when not
@@ -69,6 +70,11 @@
   .fa-dlg .fa-foot { display:flex; gap:8px; justify-content:flex-end; margin-top:12px; }
   .fa-dlg .fa-foot .fa-btn { padding:6px 12px; font-size:14px; }
   .fa-err { color:var(--bad, #b42318); min-height:1.4em; margin-top:6px; }
+  .fa-menu { position:fixed; z-index:90; min-width:200px; max-width:min(420px, 94vw); padding:4px; background:var(--panel, #fff); color:var(--text, #1d2329); border:1px solid var(--line, #dde1e6); border-radius:7px; box-shadow:0 8px 24px rgb(var(--shade, 0 0 0) / .25); font:14px/1.4 system-ui, sans-serif; }
+  .fa-menu div { padding:4px 10px; color:var(--muted, #66707a); font-size:12px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .fa-menu button { display:block; width:100%; padding:7px 10px; border:0; border-radius:5px; background:none; color:inherit; font:inherit; text-align:left; cursor:pointer; }
+  .fa-menu button:hover:not(:disabled), .fa-menu button:focus-visible { background:color-mix(in srgb, var(--accent, #2457c5) 14%, transparent); }
+  .fa-menu button:disabled { opacity:.45; cursor:default; }
   .fa-toast { position:fixed; bottom:16px; left:50%; transform:translateX(-50%); background:#30353b; color:#fff; padding:8px 14px; border-radius:6px; z-index:60; }
   `));
 
@@ -161,8 +167,36 @@
     list = list.filter(a => unacked(a) && mine(a));
     if (!list.length) return;
     const go = async () => { const r = await post('/api/alarms/ack', { items: ids(list) }); if (list.length > 1) toast(T('alarm.acked', { count: r.count })); };
-    if (list.length === 1) { try { await go(); } catch (e) { toast(e.message); } return; }
+    if (list.length === 1) { try { await go(); return true; } catch (e) { toast(e.message); } return; }
     dialog(T('alarm.ack_many', { count: list.length }), list, [], T('alarm.ack'), go);
+  }
+
+  // Menu of the right mouse button. `rows(ev)` gives the alarm under the pointer, or several;
+  // nothing: no menu. `done` is called after one alarm was acknowledged.
+  let closeMenu = null;
+  function menu(el, rows, done) {
+    el.addEventListener('contextmenu', ev => {
+      const list = [rows(ev)].flat().filter(Boolean);
+      if (!list.length) return;
+      ev.preventDefault(); ev.stopPropagation(); closeMenu?.();
+      const a = list[0], open = list.filter(unacked), may = open.filter(mine);
+      const why = !connected ? 'alarm.no_connection' : !open.length ? 'alarm.already_acked' : !can.ack || !may.length ? 'alarm.may_not_ack' : '';
+      // As they are at the click: somebody else may have been first.
+      const run = async () => { closeMenu(); if (await ack(may.map(x => items.get(key(x))).filter(Boolean))) done?.(); };
+      const button = mk('button', { type: 'button', role: 'menuitem', disabled: !!why, onclick: run }, list.length > 1 ? T('alarm.ack_selected', { count: may.length }) : T('alarm.ack'));
+      const box = mk('div', { class: 'fa-menu', role: 'menu' }, list.length > 1 ? null : mk('div', {}, `${a.object || a.tag} · ${I18n.text(a, 'message') || a.alarm}`), button, why ? mk('div', {}, T(why)) : null);
+      document.body.append(box);
+      const x = Math.min(ev.clientX, innerWidth - box.offsetWidth - 4), y = ev.clientY + box.offsetHeight > innerHeight ? ev.clientY - box.offsetHeight : ev.clientY;
+      box.style.left = Math.max(4, x) + 'px'; box.style.top = Math.max(4, y) + 'px';
+      const away = e => { if (!(e.target instanceof Node && box.contains(e.target))) closeMenu(); };
+      const left = e => { if (e.target === window) closeMenu(); };
+      // Only the menu, not the window that it stands on.
+      const esc = e => { if (e.key === 'Escape') { e.stopPropagation(); closeMenu(); } };
+      const events = [['pointerdown', away], ['wheel', away], ['keydown', esc], ['blur', left], ['resize', away]];
+      closeMenu = () => { box.remove(); for (const [n, f] of events) removeEventListener(n, f, true); closeMenu = null; };
+      for (const [n, f] of events) addEventListener(n, f, true);
+      button.focus({ preventScroll: true });
+    });
   }
 
   const DURATIONS = [15, 60, 240, 480, 1440];
@@ -283,6 +317,8 @@
         o.select ? mk('input', { type: 'checkbox', onchange: ev => { ev.target.checked ? selected.add(k) : selected.delete(k); draw(); o.onUpdate?.(api); } }) : null,
         cols.map(([, c]) => c.cell(a, o)), acts ? mk('span', { class: 'fa-acts' }, act) : null);
       n.style.gridTemplateColumns = 'var(--g)';
+      // On a ticked row it is about all ticked rows.
+      menu(n, () => o.select && selected.has(k) ? api.selected() : items.get(k));
       if (o.colored) { const c = color(a.priority); n.style.setProperty('--pc', c); n.style.setProperty('--pi', ink(c)); }
       return n;
     }
@@ -314,10 +350,18 @@
     return api;
   }
 
-  function onChange(fn) { listeners.add(fn); return () => listeners.delete(fn); }
+  function onChange(fn) {
+    listeners.add(fn);
+    // The list can be there before the page has loaded: a screen that starts to listen after
+    // that would show no alarms until the next change.
+    if (ready) setTimeout(() => { if (listeners.has(fn)) fn({ objects: new Set([...items.values()].map(a => a.object)) }); });
+    return () => listeners.delete(fn);
+  }
   window.SkipperAlarms = {
-    active, latest, shelved, onChange, ack, shelve, unshelve, list, unacked, mine, below, when, phase, mk, badge, duration, classOf, className, range, color, ink,
+    active, latest, shelved, onChange, ack, menu, shelve, unshelve, list, unacked, mine, below, when, phase, mk, badge, duration, classOf, className, range, color, ink,
     get classes() { return classes; },
+    /** The row of an alarm as it is now, if it is not normal. */
+    row: (tag, alarm) => items.get(key({ tag, alarm })),
     get can() { return can; }, get shelving() { return shelving; }, get connected() { return connected; }, get ready() { return ready; },
   };
   connect();
