@@ -21,7 +21,7 @@
 
 use crate::auth::{Authenticator, Role};
 use crate::drivers::Handle;
-use crate::roles::{Scope, Shown, Watch};
+use crate::roles::{Scope, Watch};
 use crate::Audit;
 use axum::extract::ws::{Message, WebSocket, WebSocketUpgrade};
 use axum::extract::{Query, State};
@@ -561,26 +561,20 @@ async fn info(State(st): State<St>, headers: HeaderMap) -> Response {
     .into_response()
 }
 
-async fn tags(State(st): State<St>, headers: HeaderMap) -> Response {
+async fn tags(
+    State(st): State<St>,
+    headers: HeaderMap,
+    Query(q): Query<crate::tag_lists::TagQuery>,
+) -> Response {
     if let Err(r) = require(&st, &headers, Role::Viewer) {
         return r;
     }
-    let mut list: Vec<TagInfo> = st
-        .live
-        .tags
-        .read()
-        .map(|t| t.values().cloned().collect())
-        .unwrap_or_default();
-    list.sort_by(|a, b| a.name.cmp(&b.name));
     let scope = Scope::asking(&st, &headers);
-    let list = list
-        .into_iter()
-        .filter(|t| scope.sees_tag(&t.name))
-        .map(|row| Shown {
-            view_only: !scope.operates_tag(&row.name),
-            row,
-        });
-    Json(list.collect::<Vec<_>>()).into_response()
+    let list = match st.live.tags.read() {
+        Ok(t) => crate::tag_lists::select(&t, &q, &scope),
+        Err(_) => Vec::new(),
+    };
+    Json(list).into_response()
 }
 
 fn snapshot(live: &Live, scope: &Scope) -> Vec<serde_json::Value> {
@@ -694,7 +688,11 @@ async fn live_socket(st: St, mut socket: WebSocket, alarms: bool, mut watch: Wat
     }
 }
 
-async fn objects(State(st): State<St>, headers: HeaderMap) -> Response {
+async fn objects(
+    State(st): State<St>,
+    headers: HeaderMap,
+    Query(q): Query<crate::tag_lists::ObjectQuery>,
+) -> Response {
     if let Err(r) = require(&st, &headers, Role::Viewer) {
         return r;
     }
@@ -704,7 +702,8 @@ async fn objects(State(st): State<St>, headers: HeaderMap) -> Response {
         .read()
         .map(|o| o.clone())
         .unwrap_or_default();
-    Json(Scope::asking(&st, &headers).objects(list)).into_response()
+    let scope = Scope::asking(&st, &headers);
+    Json(crate::tag_lists::objects(list, &q, &scope)).into_response()
 }
 
 async fn scripts(State(st): State<St>, headers: HeaderMap) -> Response {

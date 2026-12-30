@@ -268,22 +268,40 @@ pub fn limits(alarms: &[skipper_core::alarm::AlarmDef]) -> Vec<Limit> {
         .collect()
 }
 
-async fn tags(State(st): State<St>, headers: HeaderMap) -> Response {
+#[derive(Deserialize)]
+struct TagsQ {
+    /// Comma-separated: only these, for a trend that must be there quickly.
+    names: Option<String>,
+}
+
+async fn tags(State(st): State<St>, headers: HeaderMap, Query(q): Query<TagsQ>) -> Response {
     if let Err(r) = require(&st, &headers, Role::Viewer) {
         return r;
     }
     let scope = Scope::asking(&st, &headers);
-    let mut tags = catalog(&st).await;
+    let names: Option<Vec<&str>> = q.names.as_ref().map(|n| n.split(',').collect());
+    let mut tags = catalog(&st, names.as_deref()).await;
     tags.retain(|name, _| scope.sees_tag(name));
     Json(tags.into_values().collect::<Vec<_>>()).into_response()
 }
 
-/// Every historised tag by name: from the history database and from the model.
-pub(crate) async fn catalog(st: &ApiState) -> BTreeMap<String, TrendTag> {
-    let live = st.live.tags.read().map(|t| t.clone()).unwrap_or_default();
+/// Every historised tag by name, or of `names` the historised ones: from the history database
+/// and from the model.
+pub(crate) async fn catalog(st: &ApiState, names: Option<&[&str]>) -> BTreeMap<String, TrendTag> {
+    let live: Vec<crate::api::TagInfo> = match (st.live.tags.read(), names) {
+        (Ok(t), None) => t.values().filter(|t| t.historize).cloned().collect(),
+        (Ok(t), Some(names)) => {
+            let of = names.iter().filter_map(|n| t.get(*n));
+            of.filter(|t| t.historize).cloned().collect()
+        }
+        (Err(_), _) => Vec::new(),
+    };
     let mut out: BTreeMap<String, TrendTag> = BTreeMap::new();
     match skipper_historian::connect(&st.historian_conn).await {
-        Ok(client) => match skipper_historian::reader::catalog(&client).await {
+        Ok(client) => match match names {
+            Some(names) => skipper_historian::reader::catalog_of(&client, names).await,
+            None => skipper_historian::reader::catalog(&client).await,
+        } {
             Ok(list) => {
                 for t in list {
                     // The historian keeps the type as written by the runtime ("BOOL", "REAL").
@@ -309,7 +327,7 @@ pub(crate) async fn catalog(st: &ApiState) -> BTreeMap<String, TrendTag> {
         },
         Err(e) => warn!(error = %e, "trend: no history database"),
     }
-    for t in live.values().filter(|t| t.historize) {
+    for t in &live {
         let (kind, kind_source) = match t.role {
             Some(r) => (role_name(r), "model"),
             None => (guess_kind(&t.name, Some(&t.data_type)), "guess"),

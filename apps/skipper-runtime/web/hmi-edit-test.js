@@ -81,8 +81,8 @@
   function redraw() { if (on) draw(); }
   // Live values: refresh the drawing and the live column every second.
   setInterval(() => {
-    if (!on || kind !== 'display') return;
-    if (live && !drag && !drawing) draw();
+    if (kind !== 'display') return;
+    if (on && live && !drag && !drawing) draw();
     document.querySelectorAll('#tv .lv').forEach(n => { n.textContent = fmt(values.get(n.dataset.tag)); });
   }, 1000);
   // Follow the editor: a new document or kind ends test mode; edits keep the panel current.

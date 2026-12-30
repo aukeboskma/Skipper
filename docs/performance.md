@@ -55,6 +55,35 @@ behind it. What an operator clicks in that moment waits until they are there.
 Measured with 12,279 objects, 157,626 tags, 188 displays and 163 large symbols, over a simulated
 connection of 100 Mbit/s and a processor at half speed: the first display after 7.3 seconds before, and 0.6 now.
 
+## Opening the other screens
+
+A screen asks for what it shows, not for the whole plant:
+
+| Screen | Asks for |
+|---|---|
+| Live tags | 200 tags at a time, the next ones while scrolling; the server searches |
+| Objects | The objects, and the tags of the object that is opened |
+| Alarms | The areas for the tree; the sections only when they are chosen |
+| Manual entry | The tags for manual entry |
+| Recipes | The phases of the unit, behind the recipe |
+| Trend | The tags of the pens; the list to choose from comes behind the first trend |
+| Display editor | The display and its symbols; tags and objects come behind it in pieces |
+
+Values come over `/api/ws?scoped=true`, only of the tags on the screen
+([live-subscriptions.md](live-subscriptions.md)). The parts of `GET /api/tags` and
+`GET /api/objects` are described in `apps/skipper-runtime/src/tag_lists.rs`; a trend asks
+`GET /api/trend/tags?names=`. A new screen must not read all tags before it shows something.
+
+Measured on one machine, with 12,279 objects, 157,626 tags and 186 symbols of a plant:
+
+| Screen | Shown, before | Shown, after | Usable, before | Usable, after |
+|---|---|---|---|---|
+| Live tags | 5.1 s | 0.2 s | 37 s | 0.2 s |
+| Objects | 4.8 s | 0.2 s | 23 s | 0.2 s |
+| Display editor | 3.9 s | 0.5 s | 5.0 s | 0.5 s, all names after 2 s |
+| Manual entry | 0.9 s | 0.2 s | 0.9 s | 0.2 s |
+| Trend with one pen | 0.8 s | 0.3 s | 0.8 s | 0.3 s |
+
 ## Measured
 
 On one machine with 4 cores, with the runtime, PostgreSQL and the load together. The PLCs are

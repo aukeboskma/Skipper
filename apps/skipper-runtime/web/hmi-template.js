@@ -18,9 +18,9 @@
   const lists0 = datalists, attrs0 = attrList, props0 = renderProps;
   window.datalists = function () {
     lists0();
-    const s = sample(); if (!s) return;
-    $('#dl-obj').prepend(h('option', { value: ME }));
-    $('#dl-tag').prepend(...[...tags.keys()].filter(t => t.startsWith(s + '.')).map(t => h('option', { value: ME + t.slice(s.length) })));
+    const s = sample();
+    SkipperEditLoad.extra['dl-obj'] = s ? [ME] : [];
+    SkipperEditLoad.extra['dl-tag'] = s ? (SkipperEditLoad.parts.get(s) || []).map(t => ME + t.name.slice(s.length)) : [];
   };
   window.attrList = obj => attrs0(obj === ME ? sample() : obj);
   window.renderProps = function () {

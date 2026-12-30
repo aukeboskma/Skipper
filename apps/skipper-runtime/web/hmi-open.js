@@ -30,9 +30,11 @@
 
   // ---------------------------------------------------------------- symbols
   const large = new Map(); // name -> null, or the request that reads it
-  // All faceplates and symbols, but of the large symbols only the names. Drafts come whole.
+  let version = ''; // which one of the large symbols: the released one, or for a preview the newest
+  // All faceplates and symbols, but the large symbols without their drawing.
   async function library(drafts) {
-    const l = await api('/api/hmi/library?' + (drafts ? 'drafts=1' : 'lean=1'));
+    const l = await api('/api/hmi/library?lean=1' + (drafts ? '&drafts=1' : ''));
+    if (drafts) { version = '&version=latest'; for (const [n, s] of Object.entries(l.symbols)) if (s.stub) large.set(n, null); }
     for (const n of l.large || []) large.set(n, null);
     return l;
   }
@@ -40,7 +42,7 @@
   async function symbols(doc) {
     const need = new Set((doc?.elements || []).map(e => e.symbol).filter(n => large.has(n)));
     await Promise.all([...need].map(n => {
-      if (!large.get(n)) large.set(n, api('/api/hmi/doc?kind=symbol&name=' + encodeURIComponent(n))
+      if (!large.get(n)) large.set(n, api('/api/hmi/doc?kind=symbol&name=' + encodeURIComponent(n) + version)
         .then(r => { lib.symbols[n] = { ...r.doc, version: r.version }; })
         .catch(() => { large.set(n, null); })); // drawn as unknown; the next display tries again
       return large.get(n);

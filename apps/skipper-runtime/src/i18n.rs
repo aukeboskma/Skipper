@@ -392,6 +392,7 @@ mod tests {
             ),
             ("hmi-edit-test.js", include_str!("../web/hmi-edit-test.js")),
             ("hmi-edit-menu.js", include_str!("../web/hmi-edit-menu.js")),
+            ("hmi-edit-load.js", include_str!("../web/hmi-edit-load.js")),
             (
                 "hmi-edit-period.js",
                 include_str!("../web/hmi-edit-period.js"),
