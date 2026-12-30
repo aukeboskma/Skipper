@@ -55,7 +55,8 @@ was not tried here yet and must not reach a PLC by one wrong click.
 
 - You get what you ticked, from the commit on the screen. What it needs and is not here yet comes along: the areas
   above an object, its template and PLC, and the symbols on a display.
-- Objects are saved together or not at all. Displays follow one by one and are released to operators at once.
+- Objects are saved together or not at all. Displays follow, a few at a time and symbols first, and are released to
+  operators at once.
 - Nothing is overwritten that somebody changed after you compared, has checked out, or has in a
   [package](packages.md).
 - Everything gets a new version with the commit in its comment, so the history of an object shows where it came from.
@@ -71,3 +72,4 @@ was not tried here yet and must not reach a PLC by one wrong click.
   new one.
 - The commit is fetched to `/var/lib/skipper/repository` (or in the folder of the environment) without a working copy.
   Links in it are not followed and nothing in it is run.
+- Reading files and saving displays uses all cores but one, up to eight (`src/repository/parallel.rs`).
