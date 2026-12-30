@@ -222,7 +222,7 @@ const ctxInfo = { texts: new Map(), views: [], templates: {}, canEdit: false };
 const PHASE_COLORS = { heating: '#c98a5a', cooling: '#6f97c4', circulating: '#5aa3a0', circulation: '#5aa3a0', emptying: '#9aa3ad', filling: '#7fae6e', cleaning: '#9b82c2', cip: '#9b82c2', fermenting: '#b5a25a', acidifying: '#b5a25a', waiting: '#c3c8ce', stirring: '#8fb0a0', dosing: '#c48aa6',
   verwarmen: '#c98a5a', koelen: '#6f97c4', circuleren: '#5aa3a0', circulatie: '#5aa3a0', legen: '#9aa3ad', vullen: '#7fae6e', reinigen: '#9b82c2', fermenteren: '#b5a25a', aanzuren: '#b5a25a', wachten: '#c3c8ce', roeren: '#8fb0a0', doseren: '#c48aa6' };
 let catalog = [], catalogByName = new Map(), loading = 0, reqSeq = 0;
-function knowTags(list) { catalog = list; catalogByName = new Map(list.map(t => [t.name, t])); }
+function knowTags(list) { catalog = list; for (const t of list) t.description = I18n.text(t, 'description'); catalogByName = new Map(list.map(t => [t.name, t])); }
 // The whole catalog comes behind the first trend. What needs it waits: true if that is later.
 let listed = null; const allTags = new Promise(r => { listed = () => { listed = null; r(); }; });
 function later(fn) {
@@ -256,6 +256,8 @@ function stepInfo(unit, no, tag) {
   return ctxInfo.texts.get(`${unit}|${no}`) || (tpl && ctxInfo.texts.get(`${tpl}|${no}`)) || ctxInfo.texts.get(`*|${no}`) || null;
 }
 const isStepPen = p => p.kind === 'state' && /step|stap/i.test(p.tag);
+// What an interlock or running fault is about: its tag name says nothing.
+const condText = p => { const t = catalogByName.get(p.tag); return t?.condition ? t.description : ''; };
 function stateText(p, v) {
   if (v === null || v === undefined) return '–';
   if (p.kind === 'digital') return T(v ? 'trend.on1' : 'trend.off0');
@@ -594,7 +596,8 @@ function drawLane(L, p, y) {
     const x0 = L.X(Math.max(t, L.from)), x1 = L.X(Math.min(t1, end)); if (gap || x1 < L.left || x0 > L.right) continue;
     if (!good) { ctx.fillStyle = css('--bad'); ctx.globalAlpha = .25; ctx.fillRect(x0, y, x1 - x0, h); ctx.globalAlpha = 1; continue; }
     if (p.kind === 'digital') {
-      if (v) { ctx.fillStyle = p.color; ctx.fillRect(x0, y + 4, Math.max(1, x1 - x0), h - 8); }
+      if (v) { ctx.fillStyle = p.color; ctx.fillRect(x0, y + 4, Math.max(1, x1 - x0), h - 8);
+        const text = condText(p); if (text && x1 - x0 > ctx.measureText(text).width + 8) { ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.fillText(text, Math.max(x0, L.left) + 4, y + h / 2); } }
       else { ctx.fillStyle = css('--line'); ctx.fillRect(x0, y + h / 2 - .5, x1 - x0, 1); }
       if (busy) { ctx.fillStyle = p.color; ctx.globalAlpha = .4; ctx.fillRect(x0, y + 4, Math.max(1, x1 - x0), h - 8); ctx.globalAlpha = 1; }
     } else {
@@ -757,7 +760,7 @@ function updateReadout(L) {
       if (pt && !pt[2]) txt = pt[7] ? `<span class="muted">${T('trend.gap')}</span>` : `<span style="color:var(--bad)">${T('trend.bad')}</span>`;
       let delta = '';
       if (st.ref !== null && typeof v === 'number' && !LANE_KINDS.has(p.kind)) { const r = valueAt(st.data.get(pk(p)), st.ref); if (r && typeof r[1] === 'number') delta = `<td class="v muted">Δ ${fmtNum(v - r[1])}</td>`; }
-      rows += `<tr><td><span class="sw" style="background:${p.color}${p.shift ? ';opacity:.6' : ''}"></span> ${esc(penName(p))}</td><td class="v">${txt}</td><td class="muted">${esc(p.unit || '')}</td>${delta}</tr>`;
+      rows += `<tr><td><span class="sw" style="background:${p.color}${p.shift ? ';opacity:.6' : ''}"></span> ${esc(penName(p))}${condText(p) ? ` <span class="muted">${esc(condText(p))}</span>` : ''}</td><td class="v">${txt}</td><td class="muted">${esc(p.unit || '')}</td>${delta}</tr>`;
     }
     if (st.showBatches) for (const u of L.units) { const b = batchAt(u, t); if (!b) continue;
       const s = [...b.steps].reverse().find(s => s.start <= t); const ph = phaseAt(u, t);
@@ -793,7 +796,7 @@ function renderPens() {
       (p.kind === 'counter' ? '' : ` <select data-f="interp" title="${esc(T('trend.interp_tip'))}"><option value="step">${T('trend.interp_step')}</option><option value="linear"${p.interp === 'linear' ? ' selected' : ''}>${T('trend.interp_line')}</option></select>`);
     tr.innerHTML = `<td><input type="checkbox" data-f="visible" ${p.visible ? 'checked' : ''} title="${esc(T('trend.show'))}"></td>
       <td><input type="color" data-f="color" value="${p.color}"></td>
-      <td title="${esc(p.desc || '')}">${esc(penName(p))}${TrendCalc.is(p.tag) ? ` <button class="btn small" data-f="formula">${T('trend.calc.edit')}</button>` : p.live ? '' : ` <span class="pill" title="${esc(T('trend.history_only_tip'))}">${T('trend.history_only')}</span>`}</td>
+      <td title="${esc(p.desc || '')}">${esc(penName(p))}${condText(p) ? ` <span class="muted small">${esc(condText(p))}</span>` : ''}${TrendCalc.is(p.tag) ? ` <button class="btn small" data-f="formula">${T('trend.calc.edit')}</button>` : p.live ? '' : ` <span class="pill" title="${esc(T('trend.history_only_tip'))}">${T('trend.history_only')}</span>`}</td>
       <td><select data-f="kind">${kindOptions(p.kind)}</select>${p.kindSource === 'model' || TrendCalc.is(p.tag) ? '' : ` <span class="muted small" title="${esc(T('trend.kind_guess_tip'))}">?</span>`}</td>
       <td>${scale}</td><td class="v" data-c="cur"></td><td class="v" data-c="min"></td><td class="v" data-c="avg"></td><td class="v" data-c="max"></td>
       <td class="muted">${esc(p.unit || '')}</td><td style="white-space:nowrap">${LANE_KINDS.has(p.kind) || p.shift ? '' : `<select data-f="shift" class="small" title="${esc(T('trend.shift.tip'))}"><option value="">${T('trend.shift.add')}</option>${SHIFTS.map(ms => `<option value="${ms}">−${esc(shiftLabel(ms))}</option>`).join('')}</select> `}<button class="btn small" data-f="remove" title="${esc(T('trend.remove'))}">✕</button></td>`;

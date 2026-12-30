@@ -32,7 +32,7 @@ database is away, the texts stay.
 
 Two tanks can have the same phases while the steps are numbered differently. Give the second one its own list: open the object
 in `/ide`, and fill in the name of the list at `StepNo` in the column **Text list** (`overrides` in a file). Objects with the same
-program can share a list. For that object **only** this list counts. A step that is not in it shows as a number, never as the
+program can share a list. Does the unit itself also show the step, such as `Fill_StepNo` on the tank? Then fill it in there too. For that object **only** this list counts. A step that is not in it shows as a number, never as the
 text that the number has on another tank.
 
 A list with the name of the object works too, for a single text that differs: numbers that are not in it get the text of the

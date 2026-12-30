@@ -228,6 +228,9 @@ pub(crate) struct TrendTag {
     pub(crate) description: Option<String>,
     #[serde(skip_serializing_if = "skipper_core::i18n::Translations::is_empty")]
     pub(crate) description_i18n: skipper_core::i18n::Translations,
+    /// The description is what the condition is about, see [`condition_text`].
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub(crate) condition: bool,
     pub(crate) kind: &'static str,
     /// `model` when the kind comes from the template, `guess` otherwise.
     pub(crate) kind_source: &'static str,
@@ -342,6 +345,7 @@ pub(crate) async fn catalog(st: &ApiState, names: Option<&[&str]>) -> BTreeMap<S
                             unit: t.unit,
                             description: t.description,
                             description_i18n: Default::default(),
+                            condition: false,
                             live: false,
                             limits: Vec::new(),
                         },
@@ -366,6 +370,7 @@ pub(crate) async fn catalog(st: &ApiState, names: Option<&[&str]>) -> BTreeMap<S
             TrendTag {
                 name: t.name.clone(),
                 unit: t.unit.clone(),
+                condition: reason.is_some(),
                 description: match &reason {
                     Some((text, _)) => Some(text.clone()),
                     None => (!t.description.is_empty()).then(|| t.description.clone()),

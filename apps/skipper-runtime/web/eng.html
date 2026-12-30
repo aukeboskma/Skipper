@@ -363,7 +363,7 @@ function templateForm(t) {
       <td style="text-align:center"><input data-f="publish" type="checkbox" ${a.publish ? 'checked' : ''} title="${esc(T('eng.publish_tip'))}"></td>
       <td><input data-f="publish_deadband" class="num" type="number" step="any" min="0" value="${a.publish_deadband ?? ''}" title="${esc(T('eng.publish_db_tip'))}"></td>
       <td style="text-align:center"><input data-f="parameter" type="checkbox" ${a.parameter ? 'checked' : ''} title="${esc(T('eng.parameter_tip'))}"></td>
-      <td><input data-f="text_list" value="${esc(a.text_list || '')}" list="text-lists" title="${esc(T('eng.text_list_tip'))}" style="min-width:90px"></td>
+      <td><input data-f="text_list" value="${esc(a.text_list || '')}" list="text-lists" title="${esc(T('eng.text_list_tip'))}" style="min-width:150px"></td>
       <td><input data-f="sim_start" class="num" value="${esc(a.sim_start || '')}" title="${esc(T('eng.sim_start_tip'))}"></td>
       <td><input data-f="scan_group" value="${esc(a.scan_group || '')}" class="num" placeholder="default"></td>
       <td><select data-f="role">${ROLES.map(r => opt(r, a.role || '', r || '–')).join('')}</select></td>
@@ -413,7 +413,7 @@ function instanceForm(i) {
       <td><input data-f="publish_deadband" type="number" step="any" min="0" class="num" value="${o.publish_deadband ?? ''}" placeholder="${a.publish_deadband ?? ''}"></td>
       <td><input data-f="scan_group" class="num" value="${esc(o.scan_group || '')}" placeholder="${esc(a.scan_group || 'default')}"></td>
       <td><input data-f="unit" class="num" value="${esc(o.unit || '')}" placeholder="${esc(a.unit || '')}"></td>
-      <td><input data-f="text_list" value="${esc(o.text_list || '')}" placeholder="${esc(a.text_list || '')}" list="text-lists" title="${esc(T('eng.text_list_tip'))}" style="min-width:90px"></td>
+      <td><input data-f="text_list" value="${esc(o.text_list || '')}" placeholder="${esc(a.text_list || '')}" list="text-lists" title="${esc(T('eng.text_list_tip'))}" style="min-width:150px"></td>
       <td><input data-f="sim_start" class="num" value="${esc(o.sim_start || '')}" placeholder="${esc(a.sim_start || '')}" title="${esc(T('eng.sim_start_tip'))}"></td>
       <td><input data-f="description" value="${esc(o.description || '')}" placeholder="${esc(a.description || '')}"></td>
       <td><button class="btn small ${o.alarms ? '' : 'sec'}" data-ova="${esc(a.name)}" title="${esc(T('eng.ov_alarms_tip'))}">${o.alarms ? T('eng.ov_alarms_own', { count: o.alarms.length }) : T('eng.ov_alarms_tpl', { count: (a.alarms || []).length })}</button></td></tr>`; };
