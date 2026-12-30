@@ -43,7 +43,15 @@
     const [list, lib] = await Promise.all([api('/api/hmi/list'), api('/api/hmi/library?drafts=1&lean=1'), drawing()]);
     // Large symbols come without their drawing: read those that a display draws with.
     const whole = d => Promise.all([...new Set((d.elements || []).map(e => e.symbol))].filter(n => lib.symbols[n]?.stub).map(async n => { lib.symbols[n] = await doc('symbol', n); }));
-    const groups = templates.map(t => [t, list.docs.filter(d => (d.templates || []).includes(t))]);
+    // A visual belongs to its first template; the others show it as inherited from that one.
+    const owner = d => d.kind === 'faceplate' ? null : (d.templates || [])[0];
+    const groups = templates.map(t => [t, list.docs.filter(d => (d.templates || []).includes(t) && (!owner(d) || owner(d) === t))]);
+    for (const d of list.docs) {
+      const o = owner(d);
+      if (!o || templates.includes(o) || !d.templates.slice(1).some(t => templates.includes(t))) continue;
+      let g = groups.find(([t]) => t === o); if (!g) groups.push(g = [o, []]);
+      g[1].push(d);
+    }
     // The faceplate that opens: the nearest one, and an own one before a standard one.
     let used = null; const standard = [];
     for (const [t, docs] of groups) {

@@ -113,6 +113,10 @@ Afgeleide templates erven ze mee.
   met de actie *popup* opent het beeld voor het object dat je bij de knop invult. Zo heb je
   één beeld voor alle tanks. Operators zien zo'n beeld niet los in hun lijst.
 - **Symbool:** objecten van de template krijgen dit symbool als je ze op een beeld sleept.
+- **Geërfd zonder afgeleide:** templates uit een import hebben soms geen template erboven,
+  terwijl ze in het oude systeem wel van een basistemplate erfden. Zet dan in het beeld of
+  symbool naast `"template"` de lijst `"inheritedBy"` met die templates. Ze tonen de
+  visualisatie dan als geërfd van de eigen template, zonder dat hun attributen veranderen.
 
 Bij hernoemen en verwijderen zie je waar een visualisatie wordt gebruikt. De versies van een
 verwijderde visualisatie blijven bewaard in de tabel `hmi_removed`.
