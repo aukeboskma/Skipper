@@ -39,18 +39,22 @@ window.SkipperEditLoad = (() => {
   let done = false, finish;
   const complete = new Promise(r => { finish = r; });
   const parts = new Map(); // object -> its tags, also those of the parts in its name
+  // Handed over at once: half a list would make tags look unknown that are still to come.
   async function rest() {
-    for (const o of await api('/api/objects')) objects.set(o.name, o);
+    const own = new Map(), all = [], list = await api('/api/objects');
     for (let after = ''; after !== null;) {
       const l = await api(`/api/tags?limit=${PIECE}${after && '&after=' + encodeURIComponent(after)}`);
       for (const t of l) {
-        tags.set(t.name, t);
+        all.push(t);
         for (let i = t.name.indexOf('.'); i > 0; i = t.name.indexOf('.', i + 1)) {
-          const o = t.name.slice(0, i); if (parts.has(o)) parts.get(o).push(t); else parts.set(o, [t]);
+          const o = t.name.slice(0, i); if (own.has(o)) own.get(o).push(t); else own.set(o, [t]);
         }
       }
       after = l.length < PIECE ? null : l.at(-1).name;
     }
+    for (const o of list) objects.set(o.name, o);
+    for (const t of all) tags.set(t.name, t);
+    for (const [o, l] of own) parts.set(o, l);
     done = true; finish();
   }
   // A failure (server just restarted) is tried again.
