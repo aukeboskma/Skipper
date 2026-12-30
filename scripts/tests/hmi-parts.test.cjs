@@ -62,3 +62,13 @@ test('one value does not draw the rest of the symbol again', () => {
   assert.ok(d.count(() => d.view.redrawAll() || d.run()) > 500);
   assert.ok(d.count(() => d.set('V1.Fault', true)) < 6);
 });
+
+test('an object with a list of its own never shows a step text of its template', () => {
+  const { H } = page(), lists = { Slow: { 2: 'Fill slowly' } };
+  const ctx = {
+    tags: new Map([['TA1.StepNo', {}], ['TA2.StepNo', { text_list: 'Slow' }]]),
+    listText: (l, v) => lists[l]?.[v] || '', stepText: (o, v) => ({ 2: 'Rinse', 3: 'Fill' })[v] || '',
+  };
+  assert.deepEqual([2, 3].map(v => H.stepOf('TA1', 'TA1.StepNo', v, ctx)), ['Rinse', 'Fill']);
+  assert.deepEqual([2, 3].map(v => H.stepOf('TA2', 'TA2.StepNo', v, ctx)), ['Fill slowly', '']);
+});

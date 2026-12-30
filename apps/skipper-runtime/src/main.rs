@@ -202,6 +202,25 @@ impl Plan {
 }
 
 /// `whole`: also what the other nodes run, for a screen server.
+/// Unit -> text list of its step attribute.
+fn step_lists(
+    units: &[skipper_model::runtime::BatchUnit],
+    tags: &[skipper_model::ResolvedTag],
+) -> std::collections::HashMap<String, String> {
+    let lists: std::collections::HashMap<&str, &String> = tags
+        .iter()
+        .filter_map(|t| Some((t.name.as_str(), t.text_list.as_ref()?)))
+        .collect();
+    let of = |fields: &[(&'static str, String)]| {
+        let (_, tag) = fields.iter().find(|(f, _)| *f == "step")?;
+        lists.get(tag.as_str()).map(|l| (*l).clone())
+    };
+    units
+        .iter()
+        .filter_map(|(unit, fields)| Some((unit.clone(), of(fields)?)))
+        .collect()
+}
+
 async fn plan_from_db(
     store: &ConfigStore,
     node: &str,
@@ -213,6 +232,8 @@ async fn plan_from_db(
     let (mut drivers, mut tags) = skipper_model::runtime::driver_configs(&model)?;
     let mut scripts = skipper_model::runtime::scripts(&model)?;
     let mut batch = skipper_model::runtime::batch_units(&model)?;
+    // Before the split: a screen server shows the batches of every node.
+    let step_lists = step_lists(&batch, &tags);
     // With several nodes on this configuration only the own part runs here. The objects of
     // the others stay known, for the object tree and the displays.
     let placement = store.deployed_placement(node).await?;
@@ -243,6 +264,7 @@ async fn plan_from_db(
                 level: t.map(|t| t.level.to_string()).unwrap_or_default(),
                 description: i.description.clone(),
                 description_i18n: i.description_i18n.clone(),
+                step_list: step_lists.get(&i.name).cloned(),
             }
         })
         .collect();

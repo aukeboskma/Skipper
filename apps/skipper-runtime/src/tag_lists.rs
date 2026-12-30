@@ -212,6 +212,7 @@ mod tests {
             level: level.into(),
             description: String::new(),
             description_i18n: Default::default(),
+            step_list: None,
         };
         let all = vec![
             object("Plant", "site", None),

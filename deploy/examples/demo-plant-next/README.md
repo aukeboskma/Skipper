@@ -4,8 +4,8 @@ A larger demo plant that is still being made. Nothing installs it: the demo that
 [`demo-plant`](../demo-plant/README.md) until this one is approved. The assignment, in Dutch, is in
 [OPDRACHT.md](OPDRACHT.md).
 
-What is here now is a starting point that works: one tank with two phases, their interlocks and running faults, a
-tab with settings per phase, and the display it stands on.
+What is here now is a starting point that works: two tanks with two phases, their interlocks and running faults, a
+tab with settings per phase, and the display they stand on. The second tank has step numbers and texts of its own.
 
 | File | What |
 |---|---|

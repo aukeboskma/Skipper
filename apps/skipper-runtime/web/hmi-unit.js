@@ -246,7 +246,7 @@
         row.state = s; row.play = play(s);
         r.classList.toggle('run', s === RUNNING); r.classList.toggle('fault', yes(v('RF')) || s === 8192);
         setText(ic, s === RUNNING ? '▶' : s === HELD ? '❚❚' : s === 2048 ? '✓' : s === 8192 || s === 16384 ? '■' : yes(v('IL')) ? '⛔' : '');
-        const st = step === undefined || step === null ? '' : H.listed(tagOf(x.object, 'StepNo'), step, ctx) || ctx.stepText?.(x.object, step) || (Number(step) ? String(step) : '');
+        const st = step === undefined || step === null ? '' : H.stepOf(x.object, tagOf(x.object, 'StepNo'), step, ctx) || (Number(step) ? String(step) : '');
         const wait = x.cip && s === 512 && requested(x.object, ctx) ? T(yes(v('Selected')) ? 'hmi.cip.selected' : 'hmi.cip.queued', { place: v('QueuePlace') || '–' }) : '';
         setText(sub, [wait || stateName(v('State')), s === RUNNING || s === HELD ? st : ''].filter(Boolean).join(' · '));
         // After a stop the first button resets the phase.

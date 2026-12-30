@@ -57,6 +57,9 @@ REASONS = {
 STEPS = {
     "Demo_Phase_Fill": {1: ("Open the route", "Route openen"), 2: ("First product to drain", "Eerste product naar riool"),
                         3: ("Fill", "Vullen"), 4: ("Flush the line", "Leiding naspoelen")},
+    # The second tank has another program: its own numbers and texts. See `steps` of tank().
+    "Demo_Fill_Slow": {1: ("Open the inlet", "Inlaat openen"), 2: ("Fill slowly", "Langzaam vullen"), 5: ("Fill", "Vullen"),
+                       8: ("Drain the line", "Leiding leeg laten lopen")},
     "Demo_Phase_Empty": {1: ("Open the route", "Route openen"), 2: ("Empty", "Legen"), 3: ("Flush the line", "Leiding naspoelen")},
 }  # fmt: skip
 TEXT_LISTS = [
@@ -75,7 +78,7 @@ PHASE = {
         attr("C", "D_INT", 4, "Command", "Commando", access="read_write",
              operate={"function": "phase.command", "confirm": "none", "status": "State"}),
         attr("RemTime", "INT", 8, "Time left in the step", "Resterende tijd in de stap", unit="s"),
-        attr("Reason", "INT", 10, "What last changed the state", "Wat de toestand het laatst veranderde", text_list=CONDITIONS),
+        attr("Reason", "INT", 10, "What last changed the state", "Wat de toestand het laatst veranderde", text_list=CONDITIONS, historize=True),
         attr("RemAmount", "REAL", 12, "Amount left", "Resterende hoeveelheid", unit="l"),
         attr("IL", "BOOL", (16, 0), "Interlocked: cannot start", "Vergrendeld: kan niet starten", scan_group="fast"),
         attr("RF", "BOOL", (16, 1), "Running fault: goes to held", "Running fault: gaat naar held", scan_group="fast", historize=True,
@@ -98,7 +101,7 @@ def phase_template(name, text, dutch, interlocks, running_faults):
         assert len(numbers) <= 16, f"{name}: there is room for 16"
         for n, number in enumerate(numbers):
             conditions += [
-                attr(f"{kind}{n + 1}", "BOOL", (bit_at + n // 8, n % 8), f"{en} {n + 1}", f"{nl_text} {n + 1}", scan_group="fast"),
+                attr(f"{kind}{n + 1}", "BOOL", (bit_at + n // 8, n % 8), f"{en} {n + 1}", f"{nl_text} {n + 1}", scan_group="fast", historize=True),
                 attr(f"{kind}{n + 1}_Text", "INT", text_at + 2 * n, f"Text of {en.lower()} {n + 1}", f"Tekst van {nl_text.lower()} {n + 1}",
                      text_list=CONDITIONS, sim_start=str(number)),
             ]  # fmt: skip
@@ -133,11 +136,11 @@ TANK = {
         alias("Fill", "State", "INT", 0, "State of filling", "Toestand vullen"),
         alias("Fill", "C", "D_INT", 4, "Command to filling", "Commando naar vullen")
         | {"access": "read_write", "operate": {"function": "phase.command", "confirm": "none", "status": "Fill_State"}},
-        alias("Fill", "StepNo", "INT", 2, "Step of filling", "Stap vullen", text_list="Demo_Phase_Fill"),
+        alias("Fill", "StepNo", "INT", 2, "Step of filling", "Stap vullen", historize=True, role="state", text_list="Demo_Phase_Fill"),
         alias("Empt", "State", "INT", 0, "State of emptying", "Toestand legen"),
         alias("Empt", "C", "D_INT", 4, "Command to emptying", "Commando naar legen")
         | {"access": "read_write", "operate": {"function": "phase.command", "confirm": "none", "status": "Empt_State"}},
-        alias("Empt", "StepNo", "INT", 2, "Step of emptying", "Stap legen", text_list="Demo_Phase_Empty"),
+        alias("Empt", "StepNo", "INT", 2, "Step of emptying", "Stap legen", historize=True, role="state", text_list="Demo_Phase_Empty"),
         parameter("Fill_MaxLevel", 100, "%", "Stop filling at", "Stop met vullen bij"),
         parameter("Fill_DrainTime", 104, "s", "First product to drain", "Eerste product naar riool"),
         parameter("Empt_EmptyDelay", 108, "s", "Empty after low level for", "Leeg na laag niveau gedurende"),
@@ -152,19 +155,32 @@ DEVICES = [{"name": "PLC1", "kind": "s7", "address": "127.0.0.1:10103", "rack": 
 INSTANCES = [{"name": "Intake", "template": "Demo_Area", "description": "Raw milk intake", "description_i18n": nl("Ontvangst rauwe melk")}]
 
 
-def tank(name, area, plc, db, text, dutch, start):
-    """`start`: what the simulated PLC starts with. Every setting needs a value."""
+def tank(name, area, plc, db, text, dutch, start, steps=None):
+    """`start`: what the simulated PLC starts with. Every setting needs a value.
+
+    `steps`: per phase another list of STEPS, for a tank whose program numbers its steps differently. Only that list
+    counts then, on the phase and on the tank, so a text of the template never shows for a number that means something else.
+    """
+    steps = steps or {}
+
     def add(object_name, template, parent, base, en, dutch_text, **more):
         INSTANCES.append({"name": object_name, "template": template, "parent": parent, "device": plc, "description": en,
                           "description_i18n": nl(dutch_text), "parameters": {"db": str(db), "base": str(base)}, **more})  # fmt: skip
 
-    add(name, "Demo_Tank", area, 0, text, dutch, overrides={k: {"sim_start": str(v)} for k, v in start.items()})
+    add(name, "Demo_Tank", area, 0, text, dutch, overrides={
+        **{k: {"sim_start": str(v)} for k, v in start.items()},
+        **{f"{phase}_StepNo": {"text_list": own} for phase, own in steps.items()},
+    })
     for template, key in ((FILL, "Fill"), (EMPTY, "Empt")):
-        add(f"{name}_{key}", template["name"], name, PHASES_AT[key], template["description"], template["description_i18n"]["nl"])
+        add(f"{name}_{key}", template["name"], name, PHASES_AT[key], template["description"], template["description_i18n"]["nl"],
+            **({"overrides": {"StepNo": {"text_list": steps[key]}}} if key in steps else {}))  # fmt: skip
 
 
 tank("TA100100", "Intake", "PLC1", 101, "Raw milk tank 1", "Rauwemelktank 1",
      {"Level": 35, "Temp": 5.2, "Fill_MaxLevel": 90, "Fill_DrainTime": 12, "Empt_EmptyDelay": 20, "Empt_FlushAmount": 150})  # fmt: skip
+tank("TA100200", "Intake", "PLC1", 102, "Raw milk tank 2", "Rauwemelktank 2",
+     {"Level": 60, "Temp": 4.8, "Fill_MaxLevel": 85, "Fill_DrainTime": 20, "Empt_EmptyDelay": 30, "Empt_FlushAmount": 200},
+     steps={"Fill": "Demo_Fill_Slow"})  # fmt: skip
 
 
 def write(name, value):

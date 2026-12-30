@@ -190,7 +190,10 @@ mod tests {
         let names: BTreeSet<&str> = docs.iter().map(|d| d.name.as_str()).collect();
         for t in &texts {
             let mut attributes = templates.iter().flat_map(|t| &t.attributes);
-            if attributes.any(|a| a.text_list.as_ref() == Some(&t.scope)) {
+            let mut own = instances.iter().flat_map(|i| i.overrides.values());
+            if attributes.any(|a| a.text_list.as_ref() == Some(&t.scope))
+                || own.any(|o| o.text_list.as_ref() == Some(&t.scope))
+            {
                 continue;
             }
             let template = templates.iter().find(|x| x.name == t.scope).unwrap();

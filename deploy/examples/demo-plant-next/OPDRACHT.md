@@ -41,7 +41,7 @@ eerlijk bij: Claude kijkt het dan extra na.
 
 | Bron | Waarvoor |
 |---|---|
-| `model.py`, `displays.py` in deze map | **Begin hier.** Eén tank met twee fases die in Skipper geprobeerd is: faceplate, fases starten, instellen |
+| `model.py`, `displays.py` in deze map | **Begin hier.** Twee tanks met twee fases die in Skipper geprobeerd zijn: faceplate, fases starten, instellen |
 | `deploy/examples/demo-plant/` | De huidige demo: tags, P&ID's, batches, menu, trends |
 | `docs/procesbeelden.md` | Formaat van beelden, symbolen, faceplates, animaties |
 | `docs/symbolen.md`, `apps/skipper-runtime/web/hmi-symbols.js` | Ingebouwde symbolen |
@@ -123,7 +123,10 @@ na *Restart*. Een bit is waar als hij blokkeert. Nummer ze vanaf 1 zonder gat.
 **Teksten komen uit lijsten.** De PLC stuurt per voorwaarde een bit (`IL1`) en een nummer (`IL1_Text`); Skipper zoekt de tekst op in een
 lijst. Alle redenen staan samen in `REASONS` in `model.py`, elk met een vast nummer: dezelfde reden heeft overal hetzelfde nummer en
 dezelfde tekst. Kies een logische nummering per soort (tank, fases, apparaten, routes, CIP) en schrijf teksten die een operator meteen
-begrijpt. De stappen staan per fase in `STEPS`, vanaf 1; de ingebouwde simulatie blijft op stap 1 staan. Gebruik zo'n lijst ook voor andere nummers, zoals de foutcode van een
+begrijpt. De stappen staan per fase in `STEPS`, vanaf 1; de ingebouwde simulatie blijft op stap 1 staan.
+Tanks hebben dezelfde fases, maar stapnummers en teksten kunnen per tank verschillen. Zo'n tank krijgt een eigen lijst met `steps` in
+`tank()`; `TA100200` is het voorbeeld. Laat dat in de demo op een paar plekken zien, en log stappen en voorwaarden (`historize`): dan staan
+de teksten ook in de trend. Gebruik zo'n lijst ook voor andere nummers, zoals de foutcode van een
 frequentieregelaar, een CIP-programma of de status van een monster.
 
 | Fase | Stappen, ongeveer | Interlocks | Running faults | Instellingen |

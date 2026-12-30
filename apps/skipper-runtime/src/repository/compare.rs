@@ -162,6 +162,11 @@ pub fn with_needs(
                     need(Kind::Instance, i.parent.as_deref());
                     need(Kind::Template, Some(&i.template));
                     need(Kind::Device, i.device.as_deref());
+                    // Its own step texts, and lists other than those of the template.
+                    need(Kind::TextList, Some(name));
+                    for o in i.overrides.values() {
+                        need(Kind::TextList, o.text_list.as_deref());
+                    }
                 }
             }
             _ => {

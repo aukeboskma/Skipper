@@ -101,6 +101,15 @@ impl Catalogue {
         r.or_insert_with_key(made).clone()
     }
 
+    /// The text of one number, per language.
+    pub fn of(&self, list: &str, number: i32) -> BTreeMap<String, String> {
+        self.list(list)
+            .iter()
+            .filter(|t| t.step_no == number)
+            .map(|t| (t.lang.clone(), t.text.clone()))
+            .collect()
+    }
+
     fn list(&self, name: &str) -> &[StepText] {
         let from = self.rows.partition_point(|t| t.scope.as_str() < name);
         let to = self.rows.partition_point(|t| t.scope.as_str() <= name);
@@ -497,7 +506,7 @@ async fn lists(State(st): State<St>, headers: HeaderMap) -> Response {
 
 /// A value as a number of a text; `None` for a fraction or something else.
 #[allow(clippy::cast_possible_truncation)]
-fn number(v: &skipper_core::Value) -> Option<i32> {
+pub fn number(v: &skipper_core::Value) -> Option<i32> {
     let f = v.as_f64()?;
     (f.fract() == 0.0 && f.abs() < f64::from(i32::MAX)).then_some(f as i32)
 }

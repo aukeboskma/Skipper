@@ -651,7 +651,7 @@ pub fn resolve_instance(r: &Resolver<'_>, inst: &Instance) -> Result<Vec<Resolve
             publish_deadband,
             role: a.role,
             parameter: a.parameter,
-            text_list: a.text_list.clone(),
+            text_list: ov.and_then(|o| o.text_list.clone()).or(a.text_list.clone()),
             sim_start,
             access: a.access,
             operate: a.operate.clone(),
@@ -1039,6 +1039,7 @@ pub(crate) mod tests {
                 AttributeOverride {
                     publish: Some(true),
                     publish_deadband: Some(0.2),
+                    text_list: Some("Own".into()),
                     ..Default::default()
                 },
             );
@@ -1053,6 +1054,8 @@ pub(crate) mod tests {
         let flow2 = get("P102.Flow").unwrap_or_else(|| panic!("no P102.Flow"));
         assert!(flow2.publish);
         assert_eq!(flow2.publish_deadband, Some(0.2));
+        assert_eq!(flow2.text_list.as_deref(), Some("Own"));
+        assert_eq!(level.text_list, None);
         assert!(!get("P101.Flow").is_some_and(|t| t.publish));
 
         // A negative deadband is refused.

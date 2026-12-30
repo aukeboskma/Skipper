@@ -114,8 +114,14 @@ for name, by_number in lists.items():
         if any(len(t) > 200 for t in by_lang.values()):
             err(f"list {name}", f"{no} has more than 200 characters")
 pointed = {a["text_list"] for t in templates.values() for a in t.get("attributes", []) if a.get("text_list")}
-for name in sorted(set(lists) - pointed - set(templates)):
-    err(f"list {name}", "is used by no attribute and is not the name of a template")
+for i in objects.values():
+    for a, own in (i.get("overrides") or {}).items():
+        if own.get("text_list"):
+            pointed.add(own["text_list"])
+            if own["text_list"] not in lists:
+                err(f"{i['name']}.{a}", f"list `{own['text_list']}` does not exist")
+for name in sorted(set(lists) - pointed - set(templates) - set(objects)):
+    err(f"list {name}", "is used by no attribute and is not the name of a template or an object")
 
 # ---------------------------------------------------------------- templates
 for name, t in templates.items():

@@ -35,13 +35,15 @@
     return known.get(key);
   }
   function loadContext() {
-    return context || (context = getJson('/api/trend/context').then(c => {
+    return context || (context = getJson('/api/trend/context?lang=' + encodeURIComponent(window.I18n?.lang || '')).then(c => {
       const m = new Map(); for (const t of c.step_texts || []) m.set(`${t.scope}|${t.step_no}`, t);
-      return { texts: m, templates: c.templates || {} };
-    }).catch(() => ({ texts: new Map(), templates: {} })));
+      return { texts: m, templates: c.templates || {}, lists: c.tag_lists || {} };
+    }).catch(() => ({ texts: new Map(), templates: {}, lists: {} })));
   }
-  function stepInfo(ctx, unit, no) {
-    const tpl = ctx.templates[unit];
+  // A list that the attribute names itself is the only one that counts.
+  function stepInfo(ctx, tag, no) {
+    const unit = tag.split('.')[0], tpl = ctx.templates[unit], own = ctx.lists[tag];
+    if (own) return ctx.texts.get(`${own}|${no}`) || null;
     return ctx.texts.get(`${unit}|${no}`) || (tpl && ctx.texts.get(`${tpl}|${no}`)) || ctx.texts.get(`*|${no}`) || null;
   }
   function hashColor(v) { let h = 0; for (const c of String(v)) h = (h * 31 + c.charCodeAt(0)) | 0; const hues = [210, 30, 150, 270, 50, 185, 330, 100]; return `hsl(${hues[Math.abs(h) % hues.length]} 35% 62%)`; }
@@ -183,13 +185,13 @@
       // step background
       const st = stepTag();
       if (st) {
-        const pts = points(data.get(st), from); const unit = st.split('.')[0];
+        const pts = points(data.get(st), from);
         for (let i = 0; i < pts.length; i++) {
           const [t, v, good] = pts[i]; let j = i; while (j + 1 < pts.length && pts[j + 1][1] === v) j++;
           const t1 = j + 1 < pts.length ? pts[j + 1][0] : end; i = j;
           if (!good || !v) continue;
           const x0 = Math.max(left, X(Math.max(t, from))), x1 = Math.min(right, X(t1)); if (x1 <= x0) continue;
-          const si = stepInfo(ctx, unit, v);
+          const si = stepInfo(ctx, st, v);
           g.fillStyle = hashColor(si?.phase_key || si?.phase || v); g.globalAlpha = .2; g.fillRect(x0, plotTop, x1 - x0, plotH); g.globalAlpha = 1;
           const label = si ? `${v} ${si.text}` : String(v);
           if (x1 - x0 > g.measureText(label).width + 6) { g.fillStyle = css('--muted', '#66707a'); g.textAlign = 'left'; g.fillText(label, x0 + 3, plotTop + 8); }
@@ -247,6 +249,7 @@
           const [tt, v, good] = pts[i]; const t1 = i + 1 < pts.length ? pts[i + 1][0] : end;
           const x0 = X(Math.max(tt, from)), x1 = X(Math.min(t1, end)); if (x1 <= x0 || !good || !v) continue;
           g.fillStyle = info(t).kind === 'digital' ? c : hashColor(v); g.fillRect(x0, y + 2, x1 - x0, laneH - 5);
+          const text = own(t, v); if (text && x1 - x0 > g.measureText(text).width + 6) { g.fillStyle = css('--text', '#1d2329'); g.textAlign = 'left'; g.fillText(text, x0 + 3, y + laneH / 2); }
         }
       });
       draw.geom = { left, right, from, to, top: plotTop, bottom: H - timeH }; showTip();
@@ -258,15 +261,17 @@
       return p ? ` <span style="color:var(--muted,#66707a)">(${esc(o.ref.label)}: ${esc(fmt(p[1]))})</span>` : '';
     }
 
+    // Number and text of a tag with a text list.
+    function own(tag, v) { const i = v && ctx.lists[tag] && stepInfo(ctx, tag, v); return i ? `${v} ${i.text}` : ''; }
     // The cursor and its values, where the mouse is; the chart itself is not drawn again.
     function showTip() {
       const gm = draw.geom; if (!gm) return;
       const x = hoverX; if (x === null || x < gm.left || x > gm.right) { hover = null; tipW = 0; line.hidden = tip.hidden = true; return; }
       hover = gm.from + (x - gm.left) / (gm.right - gm.left) * (gm.to - gm.from);
       line.hidden = false; line.style.left = x + 'px'; line.style.top = cv.offsetTop + gm.top + 'px'; line.style.height = gm.bottom - gm.top + 'px';
-      const rows = tags().map((t, i) => { const p = at(points(data.get(t), from), hover); return `<div><span style="display:inline-block;width:8px;height:3px;background:${COLORS[i % COLORS.length]};vertical-align:middle"></span> ${esc(t)}: <b>${p ? esc(fmt(p[1])) : '–'}</b>${refAt(t)}</div>`; });
+      const rows = tags().map((t, i) => { const p = at(points(data.get(t), from), hover); return `<div><span style="display:inline-block;width:8px;height:3px;background:${COLORS[i % COLORS.length]};vertical-align:middle"></span> ${esc(t)}: <b>${p ? esc(own(t, p[1]) || fmt(p[1])) : '–'}</b>${refAt(t)}</div>`; });
       const st = stepTag();
-      if (st) { const p = at(points(data.get(st), from), hover); if (p && p[1]) { const si = stepInfo(ctx, st.split('.')[0], p[1]); rows.push(`<div>${esc(st)}: <b>${esc(si ? `${p[1]} ${si.text}` : p[1])}</b></div>`); } }
+      if (st) { const p = at(points(data.get(st), from), hover); if (p && p[1]) { const si = stepInfo(ctx, st, p[1]); rows.push(`<div>${esc(st)}: <b>${esc(si ? `${p[1]} ${si.text}` : p[1])}</b></div>`); } }
       tip.innerHTML = `<div style="font-weight:600">${esc(window.I18n?.dateTime ? window.I18n.dateTime(hover) : new Date(hover).toLocaleString())}</div>${rows.join('')}`;
       tip.hidden = false; tip.style.minWidth = ''; const tw = tipW = Math.max(tipW, tip.offsetWidth); tip.style.minWidth = tw + 'px';
       tip.style.left = (x + 12 + tw > root.clientWidth ? x - tw - 12 : x + 12) + 'px'; tip.style.top = '28px';

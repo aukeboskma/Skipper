@@ -375,6 +375,9 @@ pub struct AttributeOverride {
     /// Per-instance historian deadband; `0` turns the template's deadband off.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub log_deadband: Option<f64>,
+    /// Another text list for this one object, such as when its steps are numbered differently.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub text_list: Option<String>,
     /// Another start value in a simulated PLC, see [`Attribute::sim_start`].
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sim_start: Option<String>,

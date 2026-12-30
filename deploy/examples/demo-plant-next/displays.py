@@ -37,19 +37,27 @@ TANK = {
             heading("Empty", "Legen"),
             setting("Empty delay", "Leegvertraging", "Empt_EmptyDelay", 0, 300), setting("Flush", "Naspoelen", "Empt_FlushAmount", 0, 1000)),
         tab("Alarms", "Alarmen", {"type": "alarms", "children": True}),
-        tab("Trend", "Trend", {"type": "trend", "inline": True, "attrs": ["Level", "Temp"], "span_s": 3600}),
+        tab("Trend", "Trend", {"type": "trend", "inline": True, "attrs": ["Level", "Temp", "Empt_StepNo"], "step": "Fill_StepNo", "span_s": 3600}),
         tab("Notes", "Notities", {"type": "notes"}),
     ],
 }  # fmt: skip
+
+
+def tank(name, number, x):
+    """A tank with its level; `number` is that of the first of its two elements."""
+    return [
+        {"id": f"e{number}", "type": "symbol", "layer": "eq", "symbol": "Tank bolle bodem", "object": name, "x": x, "y": 200, "w": 150, "h": 290,
+         "faceplate": "Demo tank", "attrMap": {"Niveau": "Level"}, "label": {"pos": "above", "bold": True, "size": 16}},
+        {"id": f"e{number + 1}", "type": "value", "layer": "val", "tag": f"{name}.Level", "x": x + 170, "y": 260, "w": 110, "h": 30, "size": 17, "decimals": 1},
+    ]  # fmt: skip
+
 
 INTAKE = {
     "title": "P&ID intake", "title_i18n": nl("P&ID ontvangst"), "area": "Demo", "order": 2, "home": True, "width": 1920, "height": 856,
     "background": "@background", "crossings": "gap",
     "layers": [{"id": "pipes", "name": "Pipes"}, {"id": "eq", "name": "Equipment"}, {"id": "val", "name": "Values", "operator": True}],
     "elements": [
-        {"id": "e1", "type": "symbol", "layer": "eq", "symbol": "Tank bolle bodem", "object": "TA100100", "x": 400, "y": 200, "w": 150, "h": 290,
-         "faceplate": "Demo tank", "attrMap": {"Niveau": "Level"}, "label": {"pos": "above", "bold": True, "size": 16}},
-        {"id": "e2", "type": "value", "layer": "val", "tag": "TA100100.Level", "x": 570, "y": 260, "w": 110, "h": 30, "size": 17, "decimals": 1},
+        *tank("TA100100", 1, 400), *tank("TA100200", 3, 900),
     ],
 }  # fmt: skip
 

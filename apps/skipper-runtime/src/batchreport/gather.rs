@@ -597,6 +597,10 @@ pub async fn report(
         warnings.push("steptexts");
         Default::default()
     });
+    // The list of its step attribute, or else what there is by name.
+    if let Some(l) = unit.and_then(|u| u.step_list.clone()) {
+        scopes = vec![l];
+    }
     let end = run.end;
     let steps = batch
         .steps

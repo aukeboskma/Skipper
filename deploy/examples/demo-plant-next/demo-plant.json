@@ -77,7 +77,8 @@
      "description_i18n": {
       "nl": "Wat de toestand het laatst veranderde"
      },
-     "text_list": "Demo_Conditions"
+     "text_list": "Demo_Conditions",
+     "historize": true
     },
     {
      "name": "RemAmount",
@@ -143,7 +144,8 @@
      "description_i18n": {
       "nl": "Vergrendeling 1"
      },
-     "scan_group": "fast"
+     "scan_group": "fast",
+     "historize": true
     },
     {
      "name": "IL1_Text",
@@ -164,7 +166,8 @@
      "description_i18n": {
       "nl": "Vergrendeling 2"
      },
-     "scan_group": "fast"
+     "scan_group": "fast",
+     "historize": true
     },
     {
      "name": "IL2_Text",
@@ -185,7 +188,8 @@
      "description_i18n": {
       "nl": "Vergrendeling 3"
      },
-     "scan_group": "fast"
+     "scan_group": "fast",
+     "historize": true
     },
     {
      "name": "IL3_Text",
@@ -206,7 +210,8 @@
      "description_i18n": {
       "nl": "Vergrendeling 4"
      },
-     "scan_group": "fast"
+     "scan_group": "fast",
+     "historize": true
     },
     {
      "name": "IL4_Text",
@@ -227,7 +232,8 @@
      "description_i18n": {
       "nl": "Running fault 1"
      },
-     "scan_group": "fast"
+     "scan_group": "fast",
+     "historize": true
     },
     {
      "name": "RF1_Text",
@@ -248,7 +254,8 @@
      "description_i18n": {
       "nl": "Running fault 2"
      },
-     "scan_group": "fast"
+     "scan_group": "fast",
+     "historize": true
     },
     {
      "name": "RF2_Text",
@@ -269,7 +276,8 @@
      "description_i18n": {
       "nl": "Running fault 3"
      },
-     "scan_group": "fast"
+     "scan_group": "fast",
+     "historize": true
     },
     {
      "name": "RF3_Text",
@@ -290,7 +298,8 @@
      "description_i18n": {
       "nl": "Running fault 4"
      },
-     "scan_group": "fast"
+     "scan_group": "fast",
+     "historize": true
     },
     {
      "name": "RF4_Text",
@@ -322,7 +331,8 @@
      "description_i18n": {
       "nl": "Vergrendeling 1"
      },
-     "scan_group": "fast"
+     "scan_group": "fast",
+     "historize": true
     },
     {
      "name": "IL1_Text",
@@ -343,7 +353,8 @@
      "description_i18n": {
       "nl": "Vergrendeling 2"
      },
-     "scan_group": "fast"
+     "scan_group": "fast",
+     "historize": true
     },
     {
      "name": "IL2_Text",
@@ -364,7 +375,8 @@
      "description_i18n": {
       "nl": "Vergrendeling 3"
      },
-     "scan_group": "fast"
+     "scan_group": "fast",
+     "historize": true
     },
     {
      "name": "IL3_Text",
@@ -385,7 +397,8 @@
      "description_i18n": {
       "nl": "Vergrendeling 4"
      },
-     "scan_group": "fast"
+     "scan_group": "fast",
+     "historize": true
     },
     {
      "name": "IL4_Text",
@@ -406,7 +419,8 @@
      "description_i18n": {
       "nl": "Running fault 1"
      },
-     "scan_group": "fast"
+     "scan_group": "fast",
+     "historize": true
     },
     {
      "name": "RF1_Text",
@@ -427,7 +441,8 @@
      "description_i18n": {
       "nl": "Running fault 2"
      },
-     "scan_group": "fast"
+     "scan_group": "fast",
+     "historize": true
     },
     {
      "name": "RF2_Text",
@@ -448,7 +463,8 @@
      "description_i18n": {
       "nl": "Running fault 3"
      },
-     "scan_group": "fast"
+     "scan_group": "fast",
+     "historize": true
     },
     {
      "name": "RF3_Text",
@@ -601,6 +617,8 @@
      "description_i18n": {
       "nl": "Stap vullen"
      },
+     "historize": true,
+     "role": "state",
      "text_list": "Demo_Phase_Fill"
     },
     {
@@ -635,6 +653,8 @@
      "description_i18n": {
       "nl": "Stap legen"
      },
+     "historize": true,
+     "role": "state",
      "text_list": "Demo_Phase_Empty"
     },
     {
@@ -772,6 +792,76 @@
    },
    "parameters": {
     "db": "101",
+    "base": "396"
+   }
+  },
+  {
+   "name": "TA100200",
+   "template": "Demo_Tank",
+   "parent": "Intake",
+   "device": "PLC1",
+   "description": "Raw milk tank 2",
+   "description_i18n": {
+    "nl": "Rauwemelktank 2"
+   },
+   "parameters": {
+    "db": "102",
+    "base": "0"
+   },
+   "overrides": {
+    "Level": {
+     "sim_start": "60"
+    },
+    "Temp": {
+     "sim_start": "4.8"
+    },
+    "Fill_MaxLevel": {
+     "sim_start": "85"
+    },
+    "Fill_DrainTime": {
+     "sim_start": "20"
+    },
+    "Empt_EmptyDelay": {
+     "sim_start": "30"
+    },
+    "Empt_FlushAmount": {
+     "sim_start": "200"
+    },
+    "Fill_StepNo": {
+     "text_list": "Demo_Fill_Slow"
+    }
+   }
+  },
+  {
+   "name": "TA100200_Fill",
+   "template": "Demo_Phase_Fill",
+   "parent": "TA100200",
+   "device": "PLC1",
+   "description": "Fill",
+   "description_i18n": {
+    "nl": "Vullen"
+   },
+   "parameters": {
+    "db": "102",
+    "base": "300"
+   },
+   "overrides": {
+    "StepNo": {
+     "text_list": "Demo_Fill_Slow"
+    }
+   }
+  },
+  {
+   "name": "TA100200_Empt",
+   "template": "Demo_Phase_Empty",
+   "parent": "TA100200",
+   "device": "PLC1",
+   "description": "Empty",
+   "description_i18n": {
+    "nl": "Legen"
+   },
+   "parameters": {
+    "db": "102",
     "base": "396"
    }
   }

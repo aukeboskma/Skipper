@@ -5171,6 +5171,7 @@
     "off0": "off (0)",
     "on1": "on (1)",
     "only_unit": "only {unit}",
+    "list_scope": "the text list {list}",
     "own_lane": "own lane",
     "pan_back": "Back in time",
     "pan_fwd": "Forward in time",

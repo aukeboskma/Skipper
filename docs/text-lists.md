@@ -28,8 +28,24 @@ database is away, the texts stay.
 | The name of an object | The steps of that object only; it goes before the one of the template |
 | `*` | Steps for which there is nothing else |
 
+## The same phase with other steps
+
+Two tanks can have the same phases while the steps are numbered differently. Give the second one its own list: open the object
+in `/ide`, and fill in the name of the list at `StepNo` in the column **Text list** (`overrides` in a file). Objects with the same
+program can share a list. For that object **only** this list counts. A step that is not in it shows as a number, never as the
+text that the number has on another tank.
+
+A list with the name of the object works too, for a single text that differs: numbers that are not in it get the text of the
+template.
+
+## On screens and in the trend
+
 An attribute with a text list shows its text wherever its value is shown: on a display, a card or a faceplate. A number that
 is not in the list shows as the number.
+
+The [trend](trend-in-beelden.md) uses the same lists. A logged number with a text list is drawn as a bar with *number · text*, also
+under the mouse and in the legend. A logged condition such as `IL1` has the text that belongs to it now as its description, so
+you can search for *tank is empty*. Batch reports use the list of the step attribute of the unit.
 
 ## Interlocks and running faults
 
