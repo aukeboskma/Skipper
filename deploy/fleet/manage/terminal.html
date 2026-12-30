@@ -11,11 +11,11 @@
 <body class="terminal">
 <header>
   <img src="/logo.svg" alt="" width="30" height="30">
-  <h1 id="name"></h1>
+  <div id="tabs" role="tablist"></div>
+  <select id="new"></select>
   <span class="spacer"></span>
   <span id="state" role="status"></span>
   <button class="flat" id="again" hidden></button>
-  <button class="flat" id="close" hidden></button>
 </header>
 <form id="door" hidden>
   <h2 id="door-title"></h2>
@@ -24,7 +24,7 @@
   <p class="bad" id="error" role="alert"></p>
   <button id="go"></button>
 </form>
-<div id="screen"></div>
+<div id="screens"><p id="none" hidden></p></div>
 <script src="/texts.js"></script>
 <script src="/xterm.js"></script>
 <script src="/xterm-fit.js"></script>
