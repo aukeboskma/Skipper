@@ -4,17 +4,25 @@ A larger demo plant that is still being made. Nothing installs it: the demo that
 [`demo-plant`](../demo-plant/README.md) until this one is approved. The assignment, in Dutch, is in
 [OPDRACHT.md](OPDRACHT.md).
 
-What is here now is a starting point that works: two tanks with two phases, their interlocks and running faults, a
-tab with settings per phase, and the display they stand on. The second tank has step numbers and texts of its own.
+Round 1 covers intake. See [ONTWERP.md](ONTWERP.md) for the visual design. Click a vessel or its card to
+open the phase board. TA100100 has all seven phases. TA100200 and TA100300 have Fill and Empt only.
+TA100200 keeps its own filling steps. Off-page arrows identify future sheets by section number.
+Each vessel has its own ice water valve, level transmitter and temperature transmitter.
+On the first vessel, try PV100109, LT100110 and TT100111. Click a bubble or its value to open the instrument.
+The card and the readings on the sheet use the tank's level and temperature. The transmitters start with
+the same values but have separate PLC addresses. The built-in simulator can vary them independently.
 
 | File | What |
 |---|---|
 | `model.py` | Makes `demo-plant.json` (templates, objects, PLCs, start values), and holds the texts of conditions and steps |
+| `common.py`, `devices.py`, `settings.py` | Address helpers, control modules, tank settings and sample limits |
+| `faceplates.py` | Tank, sample and equipment controls |
 | `displays.py` | Makes `demo-displays.json` (displays, symbols, faceplates, layout, [text lists](../../../docs/text-lists.md)) |
 | `check.py` | Checks all of it, without Skipper |
 
 ```bash
 python3 -B model.py && python3 -B displays.py && python3 -B check.py
+# From the repository root
 cargo test -p skipper-runtime hmi_load
 ```
 
@@ -29,5 +37,19 @@ In an empty environment of the kind *simulation* (`/environments`):
 
 Or run `python3 -B check.py --bundle /tmp/demo.json` and import that file with the import button of `/ide`.
 
-The simulation moves valves, motors, phases and the level of a tank after a command. It starts settings and the numbers of texts at their
-`sim_start`. It knows no interlocks between devices: that is for the PLC program of the demo, which comes last.
+## Review in simulation
+
+- On TA100100 choose Phases → Empty. Condition 4 (106) blocks starting until release. In Sample, click a result
+  for manual entry. The example temperature of 6.4 °C exceeds the 6.0 °C limit. Try 5.0 °C. Only the displayed
+  comparison changes. The example values and limits serve this fictional demonstration only.
+- Try Fill on TA100100 or Empty on the released TA100200. Check Hold, Restart and the level.
+  The built-in simulator uses step 1 and the shared state, step, command, IL and RF addresses.
+- Try manual operation of a free pump or valve. Check the output against the delayed feedback.
+  A shared alarm reports a device fault. Diagnostics lists the causes.
+- In Parameters, try the buttons below Auto start, Invert or Program. Each button writes to the same
+  backed-up parameter as the numeric field above it.
+
+The initial blocks on Empty, Clean and Maintenance are snapshots. The built-in simulator honours summary bits
+but does not recalculate conditions. It also generates generic analogue waves. The demo PLC in round 4 will
+drive routes, switches, input modes, batch changes, QC mixing via Agit, release and invalidation on a new fill.
+Until then an entry cannot release a batch and a level change cannot clear a block. No physical PLC is required.
