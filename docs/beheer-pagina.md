@@ -40,6 +40,10 @@ Log in met de naam en het wachtwoord waarmee je ook op de beheer-VM zelf inlogt.
   er intussen weer iets nieuws bij is gekomen.
 - Bij een VM met een database staat hoeveel verbindingen in gebruik en nog vrij zijn. `skipper-fleet list`
   toont ze ook.
+- De tabel met VM's begint met de beheer-VM zelf. Klik op een kolomkop om te sorteren, nog een keer voor de
+  andere kant op, en een derde keer voor de gewone volgorde. Je browser onthoudt het.
+- De versie is een icoon: groen met een vinkje is bij, oranje met een pijl loopt achter. De knoppen zijn ook
+  iconen. Houd de muis erop voor de versie of voor wat de knop doet.
 - Er loopt één opdracht tegelijk. Je kunt de pagina sluiten; het werk gaat door.
 - Gaat er iets mis, dan staat de reden onderaan in het verslag. Lukt het daarna alsnog, ook in de
   terminal, dan staat dat erbij. **Verslag sluiten** haalt het van de pagina; onder *Wat er gedaan is*
@@ -121,11 +125,15 @@ toont hetzelfde zodra er een extra omgeving is.
 sleutel of wachtwoord van die VM nodig, en ook geen melding meer over een gewijzigde *host key* als je
 een VM opnieuw maakt op hetzelfde adres: de beheer-VM legt de verbinding.
 
+Alle terminals staan als tabbladen in één venster. Een volgende VM kies je op de beheerpagina of met **+**;
+van dezelfde VM kun je er ook meer openen. Wisselen kan met de muis of met `Ctrl+Shift+pijl` naar links of
+rechts. Een stip betekent dat er in dat tabblad iets nieuws staat. Er kunnen er samen zestien open zijn.
+
 - Op een andere VM kun je met `sudo` alles. Op de beheer-VM zelf ben je gewoon jezelf en vraagt `sudo`
   om je wachtwoord.
 - Was je wachtwoord langer dan een kwartier geleden, dan vraagt de pagina het eerst opnieuw.
-- De terminal stopt als je uitlogt, een minuut na het sluiten van het tabblad, of als je een half uur
-  niets typt. Wat dan nog loopt, stopt ook. Start een lange update dus met de knoppen.
+- De terminal stopt als je uitlogt, als je het tabblad of het venster sluit, of als je er een half
+  uur niets in typt. Wat dan nog loopt, stopt ook. Start een lange update dus met de knoppen.
 - Onder *Wat er gedaan is* staat wie wanneer een terminal opende en op welke VM. Wat er getypt is,
   wordt niet bewaard.
 - Kopiëren en plakken gaat met `Ctrl+Shift+C` en `Ctrl+Shift+V`, of met de rechtermuisknop.

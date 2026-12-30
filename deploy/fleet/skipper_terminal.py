@@ -19,8 +19,9 @@ import termios
 import threading
 import time
 
-MOST = 8
+MOST = 16
 KEEP = 1_000_000  # bytes that a page can still get when it was away for a moment
+PART = 256_000  # at most this much of one terminal at once, so that the others get a turn
 WAIT = 20  # a page asks again after this long without news
 GONE = 60  # nobody reads it any more
 IDLE = 30 * 60
@@ -31,9 +32,9 @@ class Full(Exception):
 
 
 class Terminal:
-    def __init__(self, cmd, owner, size, ended=lambda: None):
+    def __init__(self, cmd, owner, size, ended, news):
         self.owner, self.ended = owner, ended
-        self.news, self.writing = threading.Condition(), threading.Lock()
+        self.news, self.writing = news, threading.Lock()  # `news` is one for all terminals
         self.data, self.start, self.closed = bytearray(), 0, False
         self.typed = self.read_at = time.monotonic()
         self.master, slave = pty.openpty()
@@ -72,15 +73,16 @@ class Terminal:
             self.master = None
         self.ended()
 
-    def read(self, start, wait=WAIT):
-        """What came after byte `start`; waits for it."""
+    def has(self, start):
+        return self.closed or self.start + len(self.data) > start
+
+    def read(self, start):
+        """What came after byte `start`. Only with `news` held."""
         self.read_at = time.monotonic()
-        with self.news:
-            self.news.wait_for(lambda: self.closed or self.start + len(self.data) > start, wait)
-            self.read_at = time.monotonic()
-            at = min(max(start, self.start), self.start + len(self.data))
-            got = bytes(self.data[at - self.start :])
-            return {"data": base64.b64encode(got).decode(), "next": at + len(got), "closed": self.closed}
+        end = self.start + len(self.data)
+        at = min(max(start, self.start), end)
+        got = bytes(self.data[at - self.start :][:PART])
+        return {"data": base64.b64encode(got).decode(), "next": at + len(got), "closed": self.closed and at + len(got) == end}
 
     def write(self, data):
         self.typed = time.monotonic()
@@ -100,7 +102,10 @@ class Terminal:
     def kill(self):
         try:
             os.killpg(self.process.pid, signal.SIGHUP)
-        except (ProcessLookupError, PermissionError):
+        except ProcessLookupError:
+            # Just started, so it has no group of its own yet; or it is gone, then this does nothing.
+            self.process.send_signal(signal.SIGHUP)
+        except PermissionError:
             pass
 
 
@@ -108,6 +113,7 @@ class Terminals:
     def __init__(self):
         self.lock = threading.Lock()
         self.all = {}
+        self.news = threading.Condition()
 
     def open(self, cmd, owner, size, ended=lambda: None):
         with self.lock:
@@ -115,7 +121,7 @@ class Terminals:
             if len(self.all) >= MOST:
                 raise Full
             key = secrets.token_hex(16)
-            self.all[key] = Terminal(cmd, owner, size, ended)
+            self.all[key] = Terminal(cmd, owner, size, ended, self.news)
             return key
 
     def tidy(self, active=lambda owner: True):
@@ -136,6 +142,18 @@ class Terminals:
         """None for one that is not there, and for one of somebody else."""
         x = self.all.get(key) if isinstance(key, str) else None
         return x if x and secrets.compare_digest(x.owner, owner) else None
+
+    def read(self, at, owner, wait=WAIT):
+        """News of several terminals ({id: first byte}) in one answer, because a browser keeps only
+        a few requests open at once. Waits until there is some; None for one that is gone."""
+        found = {key: self.get(key, owner) for key in at}
+        there = {key: x for key, x in found.items() if x}
+        for x in there.values():
+            x.read_at = time.monotonic()
+        with self.news:
+            if there and len(there) == len(at):
+                self.news.wait_for(lambda: any(x.has(at[key]) for key, x in there.items()), wait)
+            return {key: x and x.read(at[key]) for key, x in found.items()}
 
     def end(self, owner):
         with self.lock:

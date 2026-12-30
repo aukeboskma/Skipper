@@ -28,6 +28,7 @@ mod checkout;
 mod client_program;
 mod closed;
 mod collecting;
+mod compress;
 mod config;
 mod dali;
 mod demo_users;

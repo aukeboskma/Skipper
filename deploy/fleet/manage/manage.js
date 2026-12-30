@@ -106,7 +106,7 @@ async function readLog() {
 function render() {
   $('#login').hidden = true; $('#main').hidden = false; $('#logout').hidden = false;
   $('#who').textContent = state.user;
-  renderUpdate(); renderJob(); renderVms(); renderEnvironments(); HOSTS.render(); MIRROR.render(); GIT.render(); renderCare(); renderHistory();
+  renderUpdate(); renderJob(); VMS.render(); renderEnvironments(); HOSTS.render(); MIRROR.render(); GIT.render(); renderCare(); renderHistory();
 }
 const go = (label, action, o = {}) => el('button', { class: o.cls, disabled: running(), 'data-commit': o.commit, on: () => ask(action, o) }, label);
 
@@ -184,35 +184,6 @@ function renderJob() {
 async function closeJob() {
   try { await api('close', { job: state.job.id }); } catch (e) { if (e.status === 401) return showLogin(); }
   poll();
-}
-
-function renderVms() {
-  const v = state.vms, box = $('#vms');
-  if (!v) return fill(box, el('p', { class: 'muted' }, t('vms.loading')));
-  if (v.error !== undefined) return fill(box, el('p', { class: 'bad' }, t('vms.failed') + ' ' + v.error));
-  if (!v.vms.length) return fill(box, el('p', {}, t('vms.none')));
-  const waiting = v.vms.filter(x => x.reboot && !x.single_database).map(x => x.name);
-  const shell = name => el('a', { class: 'button', href: '/terminal' + (name ? '?vm=' + encodeURIComponent(name) : ''), target: '_blank', rel: 'noopener' }, t('vms.terminal'));
-  const row = x => el('tr', {},
-    el('td', { class: 'nw' }, ['plc', 'hmi', 'ide'].includes(x.role) && x.state !== 'problem'
-      ? el('a', { href: `https://${x.address}:8443/`, target: '_blank', rel: 'noopener' }, x.name) : el('b', {}, x.name)),
-    el('td', {}, x.role), el('td', { class: 'nw' }, x.address),
-    el('td', {}, el('span', { class: x.state === 'problem' ? 'bad' : x.state === 'ok' || x.state === 'active' ? 'good' : '' }, x.state === 'problem' ? x.text : t('state.' + x.state)),
-      x.reboot && el('span', { class: 'warn' }, ', ' + t('vms.reboot')),
-      x.connections && el('div', { class: 'small ' + (x.connections[0] >= x.connections[1] * .8 ? 'warn' : 'muted') },
-        t('vms.connections', { used: x.connections[0], max: x.connections[1], free: Math.max(0, x.connections[1] - x.connections[0]) }))),
-    el('td', { class: 'nw' }, x.version || '', x.version && v.newest && x.version !== v.newest && el('span', { class: 'warn' }, ` (${t('vms.old')})`)),
-    el('td', { class: 'act' },
-      state.terminal && shell(x.name),
-      x.reboot && go(t('vms.restart'), 'restart', { names: [x.name], database: x.single_database, cls: 'sec small' }),
-      x.state === 'active' && go(t('vms.switch'), 'switch', { names: [x.pair], cls: 'sec small' }),
-      go(t('vms.ubuntu'), 'os-update', { names: [x.name], database: x.single_database, cls: 'sec small' })));
-  fill(box, el('table', {}, el('thead', {}, el('tr', {}, ...['name', 'role', 'address', 'state', 'version'].map(k => el('th', {}, t('vms.' + k))), el('th', {}))),
-    el('tbody', {}, ...v.vms.map(row))),
-  waiting.length > 1 && el('div', { class: 'row' }, go(t('vms.restart_all', { names: waiting.join(', ') }), 'restart', { cls: 'sec' })),
-  state.own && (state.own.reboot || state.terminal) && el('div', { class: 'row' }, el('span', { class: state.own.reboot ? 'warn' : '' }, t(state.own.reboot ? 'vms.own' : 'vms.this', { name: state.own.name })),
-    state.terminal && shell(''), state.own.reboot && go(t('vms.restart'), 'restart-self', { cls: 'sec small' })),
-  !v.encrypted && v.vms.some(x => x.version) && el('p', { class: 'warn small' }, t('vms.plain')));
 }
 
 /** The name of a backup is its time: 2026-12-23_023000 */

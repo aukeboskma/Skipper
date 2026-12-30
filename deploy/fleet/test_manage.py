@@ -1,6 +1,7 @@
 """The management page: who gets in, what can be started, and what it says about updates.
 Run with: python3 deploy/fleet/test_manage.py"""
 
+import base64
 import contextlib
 import json
 import os
@@ -173,11 +174,27 @@ class Starting(Lab):
             self.addCleanup(of.kill)
             write = {"id": opened["id"], "data": "geheim"}
             self.assertEqual(self.ask("POST", "terminal-write", write, other)[0], 404)
-            self.assertEqual(self.ask("GET", "terminal-read", {"id": opened["id"], "from": 0}, other)[0], 404)
-            self.assertEqual(self.ask("POST", "terminal-write", write, token)[0], 200)
+            self.assertEqual(self.ask("GET", "terminal-read", {"at": f"{opened['id']}:0"}, other)[:2], (200, {opened["id"]: None}))
+            self.assertEqual(self.ask("GET", "terminal-read", {"at": "x"}, token)[0], 400)
+            self.assertEqual(self.ask("POST", "terminal-write", {**write, "data": base64.b64encode(b"geheim\n").decode()}, token)[0], 200)
+            # Two terminals in one request: an answer as soon as one of them has news.
+            second = self.ask("POST", "terminal-open", {"vm": "conf-1", **size}, token)[1]["id"]
+            self.addCleanup(self.w.terminals.get(second, self.w.door.key(token)).kill)
+            got, end = b"", time.monotonic() + 5
+            while b"geheim" not in got and time.monotonic() < end:
+                news = self.ask("GET", "terminal-read", {"at": f"{opened['id']}:{len(got)},{second}:0"}, token)[1]
+                got += base64.b64decode(news[opened["id"]]["data"])
+            self.assertIn(b"geheim", got)
+            self.assertEqual(news[second], {"data": "", "next": 0, "closed": False})
             # Who and where is kept, not what was typed.
             self.assertIn("conf-1", manage.HISTORY.read_text())
             self.assertNotIn("geheim", manage.HISTORY.read_text())
+            self.assertEqual(self.ask("POST", "terminal-write", {"close": [second, "x"]}, other)[0], 200)
+            self.assertFalse(self.w.terminals.get(second, self.w.door.key(token)).closed)
+            self.ask("POST", "terminal-write", {"close": [second, "x"]}, token)
+            while not self.w.terminals.get(second, self.w.door.key(token)).closed and time.monotonic() < end:
+                time.sleep(0.02)
+            self.assertTrue(self.w.terminals.get(second, self.w.door.key(token)).closed)
             self.ask("POST", "logout", {}, token)
             self.assertIsNone(self.w.terminals.get(opened["id"], self.w.door.key(token)))
             manage.NO_TERMINAL.touch()
@@ -436,7 +453,7 @@ class Texts(unittest.TestCase):
         text = (Path(__file__).parent / "manage/texts.js").read_text()
         nl, en = (set(re.findall(r"'([a-z_.A-Z-]+)': '", part)) for part in text.split("\n  en: {"))
         self.assertEqual(nl, en)
-        page = (Path(__file__).parent / "manage/manage.js").read_text() + (Path(__file__).parent / "manage/hosts.js").read_text() + (Path(__file__).parent / "manage/mirror.js").read_text() + (Path(__file__).parent / "manage/manage.html").read_text() + "".join((Path(__file__).parent / f"manage/terminal.{x}").read_text() for x in ("js", "html")) + (Path(__file__).parent / "manage/environments.js").read_text()
+        page = (Path(__file__).parent / "manage/manage.js").read_text() + (Path(__file__).parent / "manage/hosts.js").read_text() + (Path(__file__).parent / "manage/mirror.js").read_text() + (Path(__file__).parent / "manage/manage.html").read_text() + "".join((Path(__file__).parent / f"manage/terminal.{x}").read_text() for x in ("js", "html")) + "".join((Path(__file__).parent / f"manage/{x}.js").read_text() for x in ("environments", "vms"))
         used = set(re.findall(r"(?<![\w.])t\('([\w.-]+)'[,)]", page)) | set(re.findall(r'data-t="([^"]+)"', page))
         self.assertEqual(used - nl, set())
         for a in manage.ACTIONS:

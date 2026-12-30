@@ -19,6 +19,7 @@ pub mod nodes;
 pub mod partial;
 mod reconnect;
 mod recreate;
+pub mod since;
 
 pub mod priorities;
 
@@ -32,7 +33,7 @@ use skipper_model::deploy::{plan, DeployPlan, Model};
 use skipper_model::resolve::{resolve_instance, ModelError, Resolver};
 use skipper_model::versioning::{instance_change, template_change};
 use skipper_model::{Device, Instance, Template};
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::Arc;
 use thiserror::Error;
 use tokio::sync::Mutex;
@@ -243,7 +244,7 @@ impl ConfigStore {
         let c = self.client.lock().await;
         let rows = c
             .query(
-                "SELECT v.kind, v.definition FROM object_current c
+                "SELECT v.kind, v.definition::text FROM object_current c
                    JOIN object_version v USING (kind, name, version)
                   ORDER BY v.kind, v.name",
                 &[],
@@ -251,7 +252,7 @@ impl ConfigStore {
             .await?;
         model_from_rows(
             rows.iter()
-                .map(|r| (r.get::<_, String>(0), r.get::<_, Json>(1))),
+                .map(|r| (r.get::<_, &str>(0), r.get::<_, &str>(1))),
         )
     }
 
@@ -260,7 +261,7 @@ impl ConfigStore {
         let c = self.client.lock().await;
         let rows = c
             .query(
-                "SELECT v.kind, v.definition FROM deployment_object d
+                "SELECT v.kind, v.definition::text FROM deployment_object d
                    JOIN object_version v USING (kind, name, version)
                   WHERE d.deployment_id = (SELECT max(id) FROM deployment WHERE node = $1)
                   ORDER BY v.kind, v.name",
@@ -269,7 +270,7 @@ impl ConfigStore {
             .await?;
         model_from_rows(
             rows.iter()
-                .map(|r| (r.get::<_, String>(0), r.get::<_, Json>(1))),
+                .map(|r| (r.get::<_, &str>(0), r.get::<_, &str>(1))),
         )
     }
 
@@ -401,6 +402,7 @@ impl ConfigStore {
         let r_old = Resolver::new(&old.templates, &old.instances)
             .map_err(|e| ConfigError::Invalid(vec![e]))?;
 
+        let touched = touched_templates(&old_templates, &new.templates);
         let mut new_instances = new.instances.clone();
         for i in new_instances.iter_mut() {
             match old_instances.get(i.name.as_str()).copied() {
@@ -415,6 +417,8 @@ impl ConfigStore {
                         details: vec!["created".into()],
                     });
                 }
+                // Its tags follow from itself and its templates: most of a plant is untouched.
+                Some(o) if o == i && !touched.contains(i.template.as_str()) => {}
                 Some(o) => {
                     let old_tags =
                         resolve_instance(&r_old, o).map_err(|e| ConfigError::Invalid(vec![e]))?;
@@ -881,14 +885,37 @@ fn upsert<T: Clone>(list: &mut Vec<T>, items: &[T], key: impl Fn(&T) -> &String)
     }
 }
 
-fn model_from_rows(rows: impl Iterator<Item = (String, Json)>) -> Result<Model, ConfigError> {
+/// Templates that changed themselves or have a changed one above them.
+fn touched_templates<'a>(old: &HashMap<&str, &Template>, new: &'a [Template]) -> HashSet<&'a str> {
+    let by_name: HashMap<&str, &Template> = new.iter().map(|t| (t.name.as_str(), t)).collect();
+    let own: HashSet<&str> = new
+        .iter()
+        .filter(|t| old.get(t.name.as_str()).copied() != Some(*t))
+        .map(|t| t.name.as_str())
+        .collect();
+    new.iter()
+        .map(|t| t.name.as_str())
+        .filter(|name| {
+            // No chain is longer than the number of templates; `effective` refuses a cycle.
+            std::iter::successors(by_name.get(name), |t| {
+                t.parent.as_deref().and_then(|p| by_name.get(p))
+            })
+            .take(new.len())
+            .any(|t| own.contains(t.name.as_str()))
+        })
+        .collect()
+}
+
+fn model_from_rows<'a>(
+    rows: impl Iterator<Item = (&'a str, &'a str)>,
+) -> Result<Model, ConfigError> {
     let mut m = Model::default();
     for (kind, def) in rows {
         let bad = |e: serde_json::Error| ConfigError::Corrupt(e.to_string());
-        match kind.as_str() {
-            "template" => m.templates.push(serde_json::from_value(def).map_err(bad)?),
-            "instance" => m.instances.push(serde_json::from_value(def).map_err(bad)?),
-            "device" => m.devices.push(serde_json::from_value(def).map_err(bad)?),
+        match kind {
+            "template" => m.templates.push(serde_json::from_str(def).map_err(bad)?),
+            "instance" => m.instances.push(serde_json::from_str(def).map_err(bad)?),
+            "device" => m.devices.push(serde_json::from_str(def).map_err(bad)?),
             _ => {}
         }
     }
