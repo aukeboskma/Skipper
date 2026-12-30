@@ -105,7 +105,9 @@ commando's `ManMode`, `SimMode`, `AlarmSupressMode` (één p), `AlarmReset`, `Ma
 `ManLow`, `ManRev`. Transfer: zie `docs/plc-units.md`. Nieuwe namen zijn Engels.
 
 Commando's en instellingen krijgen `access: "read_write"` met een `operate.function` uit `docs/operating.md`. Elke instelling staat op
-een faceplate, met grenzen, en heeft per object een beginwaarde (`sim_start`, zie `tank()` in `model.py`).
+een faceplate, met grenzen, en heeft per object een beginwaarde (`sim_start`, zie `tank()` in `model.py`). Zet de grenzen van een getal
+ook in de template (`"limits": { "min": …, "max": … }` in `operate`): dan controleert de server ze. Een keuze, zoals aan/uit of een
+programma, krijgt knoppen in plaats van een getal om in te typen en houdt `parameter: true`.
 
 ## 5. Tanks
 
