@@ -1145,7 +1145,7 @@ window.SkipperHMI = (() => {
             break;
           }
           case 'setpoint': {
-            const tag = tagOf(obj, c.attr), lim = ctx.tags?.get?.(tag)?.operate?.entry || {}, min = c.min ?? lim.min, max = c.max ?? lim.max;
+            const tag = tagOf(obj, c.attr), op = ctx.tags?.get?.(tag)?.operate, lim = op?.entry || op?.limits || {}, min = c.min ?? lim.min, max = c.max ?? lim.max;
             const cur = h('span', 'fp-value', '–', body); h('span', 'fp-unit', c.unit ?? ctx.tags?.get?.(tag)?.unit ?? '', body);
             const inp = h('input', 'fp-input', undefined, body); inp.type = 'number'; inp.step = 'any'; if (min != null) inp.min = min; if (max != null) inp.max = max;
             const bt = h('button', 'fp-btn', T('hmi.fp.set'), body);

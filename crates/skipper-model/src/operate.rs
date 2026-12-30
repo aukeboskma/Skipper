@@ -90,7 +90,7 @@ impl Entry {
     fn validate(&self, data_type: DataType) -> Result<(), String> {
         let limits = [self.min, self.max];
         if limits.iter().flatten().any(|l| !l.is_finite()) {
-            return Err("a limit for manual entry is not a number".into());
+            return Err("a limit is not a number".into());
         }
         let number = !matches!(
             data_type,
@@ -101,12 +101,12 @@ impl Entry {
                 | DataType::DateTime
         );
         if !number && limits.iter().any(Option::is_some) {
-            return Err("limits for manual entry need a number".into());
+            return Err("limits need a number".into());
         }
         match limits {
-            [Some(min), Some(max)] if min > max => Err(format!(
-                "manual entry: minimum {min} is above maximum {max}"
-            )),
+            [Some(min), Some(max)] if min > max => {
+                Err(format!("limits: minimum {min} is above maximum {max}"))
+            }
             _ => Ok(()),
         }
     }
@@ -131,6 +131,9 @@ pub struct Operate {
     /// Filled in by hand by an operator, with limits.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub entry: Option<Entry>,
+    /// Lowest and highest value for a setting that is not in the list for manual entry.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub limits: Option<Entry>,
 }
 
 /// One allowed value of a command attribute.
@@ -179,13 +182,13 @@ impl Operate {
 
     /// Confirmation for `value`, and the entry of the list it matches.
     /// `Err` when only listed values are allowed and this is not one of them, or when it is
-    /// outside the limits for manual entry.
+    /// outside the limits.
     pub fn check(
         &self,
         value: &Value,
         data_type: DataType,
     ) -> Result<(Confirm, Option<&OperateValue>), String> {
-        if let Some(e) = &self.entry {
+        for e in self.entry.iter().chain(&self.limits) {
             e.check(value)?;
         }
         if self.values.is_empty() {
@@ -206,7 +209,7 @@ impl Operate {
                 self.function
             ));
         }
-        if let Some(e) = &self.entry {
+        for e in self.entry.iter().chain(&self.limits) {
             e.validate(data_type)?;
         }
         for v in &self.values {
@@ -250,6 +253,22 @@ mod tests {
         );
         assert!(Confirm::Second > Confirm::Password && Confirm::Password > Confirm::Confirm);
         assert_eq!(Confirm::parse("second"), Some(Confirm::Second));
+    }
+
+    #[test]
+    fn a_setting_stays_within_its_limits() {
+        let mut o = Operate::new("parameter.write", Confirm::Confirm);
+        o.limits = Some(Entry {
+            min: Some(10.0),
+            max: Some(95.0),
+        });
+        let check = |v| o.check(&Value::Real(v), DataType::Real).is_ok();
+        assert!(check(10.0) && check(95.0));
+        assert!(!check(9.9) && !check(500.0) && !check(f32::NAN));
+        assert_eq!(o.validate(DataType::Real), Ok(()));
+        assert!(o.validate(DataType::Bool).is_err());
+        // It is not in the list for manual entry.
+        assert!(o.entry.is_none());
     }
 
     #[test]

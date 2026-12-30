@@ -25,6 +25,8 @@
   document.head.append(Object.assign(document.createElement('style'), { textContent: `
   .fp { max-width:calc(100% - 20px); }
   .fp-wide .fp-ctl-value, .fp-wide .fp-ctl-state { display:inline-flex; width:33%; }
+  .fp-wide .fp-ctl-setpoint { display:inline-flex; width:49%; vertical-align:top; }
+  .fp-wide .fp-ctl-setpoint .fp-label { width:140px; }
   .fp-ctl-batchtable .fp-body, .fp-ctl-unitboard .fp-body, .fp-ctl-parameters .fp-body, .fp-ctl-notes .fp-body, .fp-ctl-synoptic .fp-body, .fp-ctl-alarms .fp-body { width:100%; flex-basis:100%; }
   .fp-table { border-collapse:collapse; width:100%; font-variant-numeric:tabular-nums; }
   .fp-table th { text-align:left; font-weight:400; color:var(--muted); font-size:12px; padding:2px 8px; white-space:nowrap; }
@@ -58,7 +60,8 @@
   .ub-lists { display:grid; grid-template-columns:1fr 1fr; gap:4px 12px; }
   .phases .ub-lists { grid-template-columns:1fr; }
   .ub-lists h5 { margin:2px 0; font-size:12px; color:var(--muted); font-weight:600; }
-  .fp-il.unknown { color:var(--muted); }
+  .fp-il.unknown, .fp-il.rest { color:var(--muted); }
+  .fp-il-rest { margin-top:4px; font-size:12px; color:var(--muted); }
   .ub-facts { color:var(--muted); font-size:12px; }
   .fp-scroll { max-height:420px; overflow:auto; width:100%; }
   .fp-search { width:100%; font:inherit; color:var(--text); background:var(--bg); border:1px solid var(--line); border-radius:5px; padding:4px 8px; }
@@ -105,9 +108,9 @@
     const re = new RegExp('^' + esc(pattern).replace('\\{object\\}', esc(obj)).replace(/\*/g, '(.+?)') + '$');
     return [...(ctx.objects?.keys?.() || [])].sort(natural).flatMap(n => { const m = n.match(re); return m ? [{ object: n, text: m.slice(1).join(' ') || n }] : []; });
   }
-  // Phases of a unit. `only` = list of prefixes; without it all, production first.
+  // Phases of a unit. `only` = list of prefixes, in the order to show them; without it all, production first.
   function phasesOf(obj, ctx, template, only) {
-    const rank = p => { const i = PHASE_ORDER.indexOf(p); return i < 0 ? 99 : i; };
+    const order = only?.length ? only : PHASE_ORDER, rank = p => { const i = order.indexOf(p); return i < 0 ? 99 : i; };
     return [...(ctx.objects?.values?.() || [])]
       .filter(o => (o.parent === obj || o.name === obj) && templates(o).includes(template || 'TP_Fase'))
       .map(o => { const key = o.name.startsWith(obj + '_') ? o.name.slice(obj.length + 1) : o.name; return { object: o.name, key, text: L(o, 'description') || key }; })
@@ -292,9 +295,12 @@
       lists.textContent = '';
       for (const g of groups) {
         const col = h('div', '', undefined, lists); h('h5', '', g.title, col);
-        const shown = g.list.filter(i => all || i.st !== 'ok');
+        const shown = g.list.filter(i => i.st !== 'ok'), rest = all ? g.list.filter(i => i.st === 'ok') : [];
         if (!shown.length) h('div', 'fp-il ok', '✓ ' + T('hmi.fp.il_all_ok'), col);
-        for (const i of shown) h('div', 'fp-il ' + i.st, { ok: '✓ ', bad: '⛔ ', unknown: '? ' }[i.st] + i.text, col);
+        for (const i of shown) h('div', 'fp-il ' + i.st, { bad: '⛔ ', unknown: '? ' }[i.st] + i.text, col);
+        // The text says what blocks ("Emergency stop active"), so a tick next to it would read as the opposite.
+        if (rest.length) h('div', 'fp-il-rest', T('hmi.unit.not_blocking'), col);
+        for (const i of rest) h('div', 'fp-il rest', i.text, col);
       }
     }
     let ready = false;

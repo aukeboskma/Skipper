@@ -91,8 +91,15 @@ for more than hold) and the minimum of the function on `/rights`. Wrong password
 same lockout as logging in.
 
 In the engineering screen the button in the column Access opens these settings: function,
-confirmation, allowed values and the attribute that shows the result. A value that operators fill in themselves gets its limits there
+confirmation, limits, allowed values and the attribute that shows the result. A value that operators fill in themselves gets its limits there
 too, see [manual-entry.md](manual-entry.md).
+
+## Limits
+
+A number can have a lowest and a highest value, in the same settings (`"limits": { "min": 10, "max": 95 }` next to
+`function` in an import file). The runtime refuses a value outside them, wherever it comes from: a faceplate, the live table or the API.
+A `setpoint` on a faceplate uses them when it has no `min` and `max` of its own. Limits that are only on the
+faceplate are not checked by the runtime. A script writes without them, and a recipe has its own limits.
 
 ## Audit trail
 
