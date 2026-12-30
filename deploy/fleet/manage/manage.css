@@ -60,3 +60,7 @@ label.check input { width:auto; }
 a { color:var(--accent); }
 code { font:.93em ui-monospace, Consolas, monospace; }
 @media (max-width:640px) { .two, .three { grid-template-columns:1fr; } header { padding:0 10px; gap:8px; } header h1 { font-size:15px; } button.flat { white-space:nowrap; padding:4px 8px; } header select { width:86px; } #who { display:none; } main { padding:10px; } .task { flex-direction:column; align-items:stretch; gap:8px; } }
+a.button { display:inline-block; font-size:13px; line-height:1.5; color:var(--text); border:1px solid var(--line); border-radius:7px; padding:3px 9px; text-decoration:none; } a.button:hover { border-color:var(--accent); } td.act > * + * { margin-left:6px; }
+body.terminal { height:100vh; height:100dvh; display:flex; flex-direction:column; } body.terminal header { flex:none; }
+#screen { flex:1; min-height:0; background:#14171a; padding:8px 4px 4px 8px; }
+#door { position:fixed; inset:52px 0 auto; z-index:3; max-width:380px; margin:9vh auto; background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:26px; } #door button { width:100%; }

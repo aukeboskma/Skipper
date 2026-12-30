@@ -19,7 +19,7 @@
 
 pub(crate) mod gather;
 mod pdf;
-mod reference;
+pub mod reference;
 mod scope;
 
 use crate::api::{require, ApiState};

@@ -24,7 +24,7 @@ install -d "$ROOT"/{DEBIAN,usr/bin,usr/lib/systemd/system,usr/share/skipper}
 for b in skipper skipper-agent skipper-runtime skipper-s7 skipper-dwh; do install -m 755 "target/release/$b" "$ROOT/usr/bin/"; done
 install -m 755 target/release/examples/units_demo_plc "$ROOT/usr/bin/skipper-demo-plc"
 install -m 755 deploy/fleet/skipper-node deploy/fleet/skipper-fleet "$ROOT/usr/bin/"
-install -m 644 deploy/fleet/skipper_pair.py deploy/fleet/skipper_tls.py "$ROOT/usr/share/skipper/"
+install -m 644 deploy/fleet/skipper_names.py deploy/fleet/skipper_pair.py deploy/fleet/skipper_tls.py "$ROOT/usr/share/skipper/"
 install -m 644 deploy/fleet/skipper_updates.py "$ROOT/usr/share/skipper/"
 install -m 644 deploy/fleet/skipper_manage.py "$ROOT/usr/share/skipper/"
 install -m 644 deploy/fleet/skipper_git.py deploy/fleet/skipper_git_copy.py "$ROOT/usr/share/skipper/"
@@ -35,7 +35,7 @@ install -d "$ROOT/usr/share/skipper/manage"
 install -m 644 deploy/fleet/manage/* assets/logo.svg "$ROOT/usr/share/skipper/manage/"
 install -m 755 deploy/tune-postgres.sh "$ROOT/usr/share/skipper/"
 install -m 644 deploy/fleet/prepare-template.sh "$ROOT/usr/share/skipper/"
-install -m 644 deploy/fleet/skipper_{create,hosts,mirror}.py deploy/proxmox/skipper-{vm,host}.sh "$ROOT/usr/share/skipper/"
+install -m 644 deploy/fleet/skipper_{create,environments,hosts,mirror,terminal}.py deploy/proxmox/skipper-{vm,host}.sh "$ROOT/usr/share/skipper/"
 install -m 755 deploy/fleet/askpass "$ROOT/usr/share/skipper/"
 install -m 644 deploy/examples/demo-plant/demo-{plant,displays}.json "$ROOT/usr/share/skipper/"
 for u in skipper-agent.service skipper-runtime.service skipper-dwh.service skipper-test-plc@.service; do

@@ -75,13 +75,15 @@ fn away(e: impl std::fmt::Display) -> Response {
     (StatusCode::SERVICE_UNAVAILABLE, e.to_string()).into_response()
 }
 
+pub async fn migrate(c: &mut Client) -> Result<(), tokio_postgres::Error> {
+    crate::trendlib::migrate(c, "batch_reference", 7_202_654, MIGRATIONS).await
+}
+
 async fn config(st: &ApiState) -> Result<Client, Response> {
     let conn = st.config_conn.as_ref();
     let conn = conn.ok_or_else(|| away("no configuration database ([config_db])"))?;
     let mut c = skipper_historian::connect(conn).await.map_err(away)?;
-    crate::trendlib::migrate(&mut c, "batch_reference", 7_202_654, MIGRATIONS)
-        .await
-        .map_err(internal)?;
+    migrate(&mut c).await.map_err(internal)?;
     Ok(c)
 }
 

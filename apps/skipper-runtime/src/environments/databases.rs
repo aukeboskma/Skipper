@@ -17,6 +17,8 @@ const NOT_COPIED: &[&str] = &[
     "access_role",
     "app_session",
     "app_user",
+    // Batches of the original: the history does not come along either.
+    "batch_reference",
     // Large, and handed out by the original.
     "client_program",
     // Copied together with the accounts, see `fill`. Who is logged in stays here.
@@ -339,9 +341,13 @@ async fn tables(src: &Tx<'_>, dst: &Tx<'_>) -> Result<Vec<String>> {
     let have = set(dst.query(TABLES, &[]).await?);
     let mut todo = set(src.query(TABLES, &[]).await?);
     todo.retain(|t| !NOT_COPIED.contains(&t.as_str()));
-    if let Some(t) = todo.iter().find(|t| !have.contains(*t)) {
+    let missing: Vec<&str> = todo.difference(&have).map(String::as_str).collect();
+    if !missing.is_empty() {
         // Better no copy than one that silently misses something.
-        bail!("table `{t}` of the configuration database cannot be copied");
+        bail!(
+            "tables of the configuration database that cannot be copied: {}",
+            missing.join(", ")
+        );
     }
     let mut needs: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
     for r in dst
@@ -467,6 +473,105 @@ mod tests {
         assert!(for_env("dbname='a b'", "sim").is_err());
     }
 
+    /// Copied, so [`fill`] must make them in the new database.
+    const COPIED: &[&str] = &[
+        "alarm_class",
+        "alarm_shelving",
+        "hmi_doc",
+        "hmi_object",
+        "hmi_package",
+        "hmi_package_event",
+        "hmi_package_item",
+        "hmi_package_setting",
+        "hmi_release",
+        "hmi_removed",
+        "ide_folder",
+        "ide_item",
+        "io_point",
+        "object_current",
+        "object_version",
+        "phase_view",
+        "recipe",
+        "recipe_event",
+        "recipe_setting",
+        "recipe_version",
+        "step_text",
+        "theme",
+        "trend_set",
+        "workstation",
+    ];
+
+    /// Tables of the history database.
+    const ELSEWHERE: &[&str] = &[
+        "calc_fill",
+        "calc_formula",
+        "calc_progress",
+        "collect_span",
+        "event",
+        "event_reason",
+        "event_tag",
+        "mail_event",
+        "mail_out",
+        "mail_told",
+        "param_backup",
+        "param_change",
+        "param_settings",
+        "param_unread",
+        "param_value",
+        "param_write",
+        "parameter_set",
+        "parameter_set_rule",
+        "screenshot",
+        "script_memory",
+        "script_run",
+        "trend_note",
+    ];
+
+    /// A new table in the configuration database must be in one of the lists. Without this,
+    /// copying an environment fails as soon as somebody opened the page that makes the table.
+    #[test]
+    fn every_table_has_a_place() {
+        fn look(dir: &std::path::Path, found: &mut BTreeMap<String, String>) {
+            for e in std::fs::read_dir(dir).expect("source folder").flatten() {
+                let path = e.path();
+                let file = path.display().to_string();
+                if path.is_dir() {
+                    look(&path, found);
+                } else if (file.ends_with(".rs") || file.ends_with(".sql"))
+                    && !file.ends_with("tests.rs")
+                {
+                    let text = std::fs::read_to_string(&path).expect("source file");
+                    for (_, rest) in text
+                        .match_indices("CREATE TABLE ")
+                        .map(|(i, m)| (i, &text[i + m.len()..]))
+                    {
+                        let rest = rest.strip_prefix("IF NOT EXISTS ").unwrap_or(rest);
+                        let name: String = rest
+                            .chars()
+                            .take_while(|c| {
+                                c.is_ascii_lowercase() || c.is_ascii_digit() || *c == '_'
+                            })
+                            .collect();
+                        if !name.is_empty() {
+                            found.insert(name, file.clone());
+                        }
+                    }
+                }
+            }
+        }
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+        let mut found = BTreeMap::new();
+        look(&root.join("src"), &mut found);
+        look(&root.join("../../crates/skipper-config/src"), &mut found);
+        assert!(found.contains_key("recipe") && found.contains_key("object_version"));
+        let known = [NOT_COPIED, COPIED, ELSEWHERE].concat();
+        found.retain(|t, _| !known.contains(&t.as_str()));
+        assert!(
+            found.is_empty(),
+            "add these to NOT_COPIED, or to `fill` and COPIED, or to ELSEWHERE: {found:?}"
+        );
+    }
+
     /// Needs SKIPPER_TEST_PG with a role that may make databases; skipped otherwise.
     #[tokio::test]
     async fn copy_is_complete_and_separate() -> Result<()> {
@@ -513,6 +618,7 @@ mod tests {
             crate::stations::migrate(&mut c).await?;
             crate::recipes::migrate(&mut c).await?;
             crate::theme::migrate(&mut c).await?;
+            crate::batchreport::reference::migrate(&mut c).await?;
             c.batch_execute(
                 "INSERT INTO workstation (name) VALUES ('PC1');
                  INSERT INTO client_program VALUES (true, '1', 'x', 1, 'x', 'eng', now())",
@@ -533,6 +639,12 @@ mod tests {
                     created_at: chrono::Utc::now(),
                 };
                 let notes = fill(&from, &to, true, &meta, "eng").await?;
+                let c = connect(&to).await?;
+                for t in COPIED {
+                    c.query_one(&format!("SELECT count(*) FROM {t}"), &[])
+                        .await
+                        .with_context(|| format!("table {t} is not in the copy"))?;
+                }
                 let copy = ConfigStore::connect(&to).await?;
                 let m = copy.configured().await?;
                 assert_eq!(m.instances.len(), 1);

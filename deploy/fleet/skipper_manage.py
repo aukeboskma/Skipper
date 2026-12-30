@@ -46,6 +46,7 @@ SESSIONS = RUN / "sessions.json"
 HERE = Path(__file__).resolve().parent
 PAGE = HERE / "manage"
 UNIT = "skipper-job"
+NO_TERMINAL = ETC / "no-terminal"  # with this file the page has no terminals
 REBOOT = Path("/run/reboot-required")  # Ubuntu says so
 FLEET = "/usr/bin/skipper-fleet"
 
@@ -254,6 +255,12 @@ class Door:
             raise Refused(401, "session")
         return s
 
+    def active(self, key):
+        """Whether the login behind this key still counts."""
+        with self.lock:
+            s = self.sessions.get(key)
+        return bool(s) and time.time() - s["at"] < SESSION and shadow(s["user"]) is not None
+
     def typed(self, session):
         with self.lock:
             session["typed"] = time.time()
@@ -362,6 +369,7 @@ def module(name):
 
 
 hosts = module("skipper_hosts")
+terminal = module("skipper_terminal")
 
 
 def update_server():
@@ -500,6 +508,7 @@ class Worker:
         self.door = Door()
         self.start_unit, self.active = start, active
         self.jobs = threading.Lock()
+        self.terminals = terminal.Terminals()
         self.looking = threading.Lock()
         self.source = {"error": None}
         self.listing = threading.Lock()
@@ -590,7 +599,8 @@ class Worker:
             route = {("POST", "login"): self.login, ("POST", "logout"): self.logout, ("GET", "state"): self.state,
                      ("GET", "log"): self.log, ("POST", "check"): self.check_now, ("POST", "start"): self.start, ("POST", "close"): self.close,
                      ("POST", "facts"): self.facts, ("POST", "plan"): self.plan, ("POST", "link"): self.link, ("POST", "unlink"): self.unlink,
-                     ("POST", "git"): self.git_login}  # fmt: skip
+                     ("POST", "git"): self.git_login, ("POST", "terminal-open"): self.terminal_open,
+                     ("GET", "terminal-read"): self.terminal_read, ("POST", "terminal-write"): self.terminal_write}  # fmt: skip
             f = route.get((q["method"], q["path"]))
             if not f:
                 raise Refused(404, "unknown")
@@ -608,6 +618,7 @@ class Worker:
 
     def logout(self, q, _):
         self.door.logout(q["token"])
+        self.terminals.end(self.door.key(q["token"]))
         return {}, ""
 
     def state(self, q, session):
@@ -619,7 +630,7 @@ class Worker:
         backups = sorted(p.stem for p in BACKUPS.glob("*.tar"))
         return {
             "user": session["user"], "fresh": time.time() - session["typed"] < FRESH, "page": page_version(),
-            "own": {"name": socket.gethostname(), "reboot": REBOOT.exists()},
+            "own": {"name": socket.gethostname(), "reboot": REBOOT.exists()}, "terminal": not NO_TERMINAL.exists(),
             "vms": self.vms, "source": self.source, "job": job, "history": done,
             "backup": backups[-1] if backups else None, "hosts": self.hosts, "unlinked": self.unlinked(), "mirror": self.mirror, "git": self.git_server(),
         }  # fmt: skip
@@ -669,6 +680,48 @@ class Worker:
             job = self._last_job()
             if job and job["id"] == q["body"].get("job") and "exit" in job:
                 write(JOBS / f"{job['id']}.json", {**job, "closed": True})
+        return {}
+
+    # A shell on a VM, or on this machine with an empty name; see skipper_terminal.py.
+
+    def terminal_open(self, q, session):
+        b, vms = q["body"], self.vm_list()
+        name = b.get("vm", "")
+        if NO_TERMINAL.exists():
+            raise Refused(403, "no-terminal")
+        if not isinstance(name, str) or (name and name not in vms):
+            raise Refused(400, "unknown")
+        self.confirmed(q, session)
+        cmd = terminal_command(vms[name]["address"]) if name else ["runuser", "--login", session["user"]]
+        key = secrets.token_hex(6)
+        note(id=key, action="terminal", detail=name or socket.gethostname(), by=session["user"], where="page", address=q["address"])
+        try:
+            return {"id": self.terminals.open(cmd, self.door.key(q["token"]), terminal.size_of(b), lambda: note(id=key, ok=True))}
+        except (terminal.Full, OSError) as e:
+            note(id=key, ok=False)
+            raise Refused(409, "terminals" if isinstance(e, terminal.Full) else "internal") from None
+
+    def terminal_of(self, q):
+        x = self.terminals.get(q["body"].get("id"), self.door.key(q["token"]))
+        if not x:
+            raise Refused(404, "terminal-gone")
+        return x
+
+    def terminal_read(self, q, _):
+        try:
+            start = max(0, int(q["body"].get("from", 0)))
+        except ValueError:
+            raise Refused(400, "unknown") from None
+        return self.terminal_of(q).read(start)
+
+    def terminal_write(self, q, _):
+        x, b = self.terminal_of(q), q["body"]
+        if "cols" in b:
+            x.resize(*terminal.size_of(b))
+        if b.get("close") is True:
+            x.kill()
+        elif b.get("data"):
+            x.write(terminal.keys_of(b))
         return {}
 
     def check_now(self, q, _):
@@ -804,6 +857,11 @@ class Worker:
             self.source = {**self.source, **look(fetch=False), "checked": self.source.get("checked")}
 
 
+def terminal_command(address):
+    """The same way in as `skipper-fleet` itself."""
+    return ["ssh", "-tt", "-i", str(ETC / "id_ed25519"), "-o", "BatchMode=yes", *hosts.options(), f"skipper-fleet@{address}"]
+
+
 def free_name(role, taken):
     """The next name for a role: plc-2b when plc-2a is there, hmi-2 after hmi-1 or scherm-1."""
     taken = {module("skipper_roles").current(n) for n in taken}
@@ -858,7 +916,10 @@ def serve_worker():
     path.unlink(missing_ok=True)
     server = Server(str(path), Request)
     path.chmod(0o660)
+    # A VM made on Proxmox gets a new /etc/hosts at every start of Ubuntu.
+    module("skipper_names").from_list(ETC / "fleet.json")
     threading.Thread(target=worker.keep_checking, daemon=True).start()
+    threading.Thread(target=worker.terminals.keep_tidy, args=(worker.door.active,), daemon=True).start()
     server.serve_forever()
 
 
@@ -866,7 +927,9 @@ def serve_worker():
 
 
 FILES = {"/": ("manage.html", "text/html"), "/manage.js": ("manage.js", "text/javascript"), "/texts.js": ("texts.js", "text/javascript"),
-         "/hosts.js": ("hosts.js", "text/javascript"), "/mirror.js": ("mirror.js", "text/javascript"), "/git.js": ("git.js", "text/javascript"),
+         "/hosts.js": ("hosts.js", "text/javascript"), "/mirror.js": ("mirror.js", "text/javascript"), "/environments.js": ("environments.js", "text/javascript"), "/git.js": ("git.js", "text/javascript"),
+         "/terminal": ("terminal.html", "text/html"), "/terminal.js": ("terminal.js", "text/javascript"),
+         "/xterm.js": ("xterm.js", "text/javascript"), "/xterm-fit.js": ("xterm-fit.js", "text/javascript"), "/xterm.css": ("xterm.css", "text/css"),
          "/manage.css": ("manage.css", "text/css"), "/logo.svg": ("logo.svg", "image/svg+xml")}  # fmt: skip
 COOKIE = "__Host-skipper-manage"
 
@@ -893,7 +956,9 @@ class Web(http.server.BaseHTTPRequestHandler):
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Referrer-Policy", "no-referrer")
-        self.send_header("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; "
+        # xterm.js makes its own style sheet.
+        styles = " 'unsafe-inline'" if self.path.partition("?")[0] == "/terminal" else ""
+        self.send_header("Content-Security-Policy", f"default-src 'none'; script-src 'self'; style-src 'self'{styles}; img-src 'self'; "
                          "connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'")  # fmt: skip
         if cookie is not None:
             age = "" if cookie else "; Max-Age=0"
@@ -906,10 +971,10 @@ class Web(http.server.BaseHTTPRequestHandler):
         self.answer(status, json.dumps({"error": error}).encode(), "application/json")
 
     def do_GET(self):  # noqa: N802
-        if self.path in FILES:
-            name, kind = FILES[self.path]
-            return self.answer(200, (PAGE / name).read_bytes(), kind)
         path, _, query = self.path.partition("?")
+        if self.path in FILES or path == "/terminal":
+            name, kind = FILES[path]
+            return self.answer(200, (PAGE / name).read_bytes(), kind)
         body = dict(p.partition("=")[::2] for p in query.split("&") if p)
         return self.api("GET", path, body)
 

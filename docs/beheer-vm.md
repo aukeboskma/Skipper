@@ -209,6 +209,19 @@ plc-1b   plc      192.168.1.65  stand-by  0.1.0+r412.g1a2b3c4
 
 Dit laat de staat zien op het moment dat je het vraagt. Het bewaakt niets en waarschuwt niet.
 
+### Op een VM zelf kijken
+
+```bash
+sudo skipper-fleet ssh conf-1                 # een opdrachtregel op die VM
+sudo skipper-fleet ssh conf-1 uptime          # één opdracht
+```
+
+In de browser doet de knop **Terminal** op de [beheerpagina](beheer-pagina.md#terminal) hetzelfde.
+
+De beheer-VM kent de andere VM's bij hun naam: `https://ide-1:8443` werkt daar, ook in een script. De
+namen staan in een eigen blok boven in `/etc/hosts` en gaan voor regels die je er zelf in zette. `apply`
+zorgt dat de beheer-VM ook het certificaat van de schermen vertrouwt. Op je eigen pc gebruik je het adres.
+
 ## 6. Onderhoud
 
 ### Skipper bijwerken
