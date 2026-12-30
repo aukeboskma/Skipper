@@ -11,8 +11,8 @@ CARGO="${CARGO:-cargo}"
 FROM=()
 [[ -z "${CARGO_SOURCES:-}" ]] || FROM=(--config "$CARGO_SOURCES")
 if [[ -z "${SKIP_BUILD:-}" ]]; then
-    "$CARGO" "${FROM[@]}" build --locked --release -p skipper-agent -p skipper-cli -p skipper-runtime -p skipper-s7-cli -p skipper-dwh-cli
-    "$CARGO" "${FROM[@]}" build --locked --release -p skipper-runtime --example units_demo_plc
+    "$CARGO" "${FROM[@]}" build --locked --release -p skipper-agent -p skipper-cli -p skipper-runtime -p skipper-s7-cli -p skipper-dwh-cli \
+        --bins --example units_demo_plc  # in one go, so they are compiled side by side
 fi
 # Higher for every commit, so an update is always newer: 0.1.0+r412.gabcdef0
 BASE="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)"

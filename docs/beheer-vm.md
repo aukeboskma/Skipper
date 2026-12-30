@@ -124,6 +124,10 @@ Dit is genoeg voor een test. Voor echt gebruik geef je `hist` en `plc` meer: zet
 Proxmox bij **Hardware** het geheugen, de cores of de schijf aan en start hem weer. Ubuntu gebruikt een
 grotere schijf vanzelf.
 
+`manage-1` bouwt Skipper bij elke update en gebruikt daarvoor al zijn cores: geef hem er 4, met minstens
+4 GB geheugen. Gemeten na een kleine wijziging: 1 minuut 40 met 4 cores, 3 minuten met 2 (met het
+pakket maken erbij). De eerste bouw, en die na een nieuwe versie van Rust, duurt langer (5 minuten met 4).
+
 ## 3. Inrichten
 
 Staan alle VM's er, geef dan:
