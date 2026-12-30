@@ -69,6 +69,19 @@ zonder streepje; de eerste twee cijfers zijn de sectie.
 Vind je een andere indeling beter, stel die dan voor in ronde 1. Houd het onder ongeveer 250 objecten: het moet als demo op
 één kleine machine draaien.
 
+**Routes.** Elke route is een object van het type Transfer, met bron en bestemming. Deze moeten er zijn:
+
+| Van | Naar | Aantal |
+|---|---|---|
+| Elke losplaats (2) | Elke rauwemelktank (3) | 6 |
+| Elke rauwemelktank (3) | Pasteur | 3 |
+| Pasteur | Elke opslagtank (3) | 3 |
+| Separator | Roomtank | 1 |
+| Elke opslagtank (3) | Aflevering | 3 |
+
+Beide losplaatsen kunnen tegelijk lossen, elk naar een andere tank. Een tank krijgt van één bron tegelijk; een tweede aanvraag wacht in
+de rij. De leidingen en kleppen op het P&ID moeten elke route ook echt mogelijk maken.
+
 ## 4. Apparaten
 
 Dit is wat operators en monteurs in een bestaand, volwassen bedieningssysteem per apparaat gewend zijn. Maak templates
@@ -158,12 +171,23 @@ met bitnamen. Pasteur en CIP krijgen hetzelfde patroon.
 Alles moet één geheel zijn: menu, overzicht, P&ID's, faceplates en trends. Bedenk eerst het systeem en teken daarna pas.
 Leg het vast in `ONTWERP.md` (hoogstens twee pagina's):
 
-- **Lagen van informatie,** naar ISA-101: fabrieksoverzicht, bedieningsbeeld per sectie, faceplate, diagnose. Wat ziet een operator
+- **Lagen van informatie,** naar ISA-101: stroomschema van de fabriek, bedieningsbeeld per sectie, faceplate, diagnose. Wat ziet een operator
   in vijf seconden, en waar klikt hij heen?
 - **Vaste plekken** op elk blad: titelblok, legenda, kaart van de unit met fase en batch, verwijzingen naar andere bladen.
 - **Raster en maten:** symboolmaten, lijndiktes voor hoofdleiding, hulpleiding en signaal, lettergroottes, afstanden.
 - **Kleur** alleen uit het thema (`@active`, `@product`, `@cip`, …). Rust is grijs; kleur betekent iets. `@fault` alleen voor storing.
 - **Eigen symbolen** `Demo …` waar de ingebouwde tekortschieten. Ze passen bij de ingebouwde in lijndikte en hoek.
+
+**Het stroomschema** is het hoogste beeld en het startscherm: geen P&ID, maar de hele fabriek als blokken, lijnen en knooppunten. Zie
+`schets-stroomschema.png` in deze map. De schets legt vast wat erop staat; de vormgeving volgt jouw eigen systeem.
+
+- **Blok** per losplaats, tank, pasteur, separator, CIP-station en aflevering, plus één voor de hulpstoffen: naam, tag, fase met de kleur
+  van zijn toestand, stap, niveau bij een tank, kwaliteitsstatus en aantal alarmen. Een klik opent het P&ID van dat onderdeel.
+- **Lijn** alleen waar product, room of reiniging heen kan. Een route die loopt krijgt de kleur van het medium en beweegt; de rest is grijs.
+- **Knooppunt** op elke plek waar een route gekozen wordt: gevuld als de route er openstaat, anders open. Tussen de losplaatsen en de
+  rauwemelktanks is dat een matrix: een verticale leiding per losplaats, en een knooppunt waar die de inlaat van een tank kruist (2 × 3).
+  Een klik op een knooppunt opent de transfer. Kruisen twee lijnen zonder knooppunt, onderbreek er dan één.
+- Lijnen en knooppunten volgen de transfers uit hoofdstuk 3, niet losse kleppen. Kleppen, pompen en metingen staan hier niet op.
 
 De P&ID's mogen duidelijk uitgebreider en mooier dan nu:
 
@@ -176,7 +200,7 @@ De P&ID's mogen duidelijk uitgebreider en mooier dan nu:
 - Een blad is 1920 × 856 onder het menu van 144 hoog. Wordt het te vol, splits het dan.
 - Waarde, eenheid en tagnaam staan bij elk type op dezelfde plek.
 
-Beelden: overzicht, een P&ID per sectie, een CIP-overzicht, een blad met trends en alarmen per sectie, en het menu. Kun je
+Beelden: stroomschema, een P&ID per sectie, een CIP-overzicht, een blad met trends en alarmen per sectie, en het menu. Kun je
 beelden echt tekenen (Skipper met een browser), bekijk ze dan zelf en doe de plaatjes bij de pull request. Kan dat niet, zeg dat.
 
 ## 7. Techniek waar het vaak misgaat
