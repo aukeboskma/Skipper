@@ -3,6 +3,9 @@
 Voor een testmachine met Ubuntu Server 24.04 of 26.04, bijvoorbeeld een VM op Proxmox. Aan
 het eind draait Skipper met een gesimuleerde PLC, dus zonder echte PLC. Niet voor productie.
 
+Wil je alleen rondkijken in een kant-en-klare fabriek? Dat kan met
+[één opdracht](help/nl/demo-plant.md#zelf-proberen-met-één-opdracht).
+
 Nodig: 4 cores, 8 GB geheugen en 40 GB schijf (minimaal 2 cores, 4 GB en 25 GB).
 
 ## 1. Machine controleren

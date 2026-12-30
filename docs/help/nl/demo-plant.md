@@ -63,7 +63,38 @@ Log in als `teamleider` of `engineer`; als `operator` kun je alles behalve stap 
 Meer over deze schermen: [Procesbeelden en bedienen](displays.md) · [Alarmen](alarms.md) ·
 [Batches](batches.md).
 
-## Installeren
+## Zelf proberen met één opdracht
+
+Alles komt op één machine: de databases, Skipper en de twee gesimuleerde PLC's. Dit is om uit te
+proberen, niet voor productie.
+
+**Met Proxmox** (versie 8 of nieuwer, met internet). Klik links op je server, kies **Shell** en plak:
+
+```bash
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/aukeboskma/Skipper/main/deploy/proxmox/skipper-vm.sh)" skipper-vm demo
+```
+
+Het script vraagt een vrij adres in je netwerk, een gebruikersnaam en een wachtwoord voor de VM. Het laat
+zien wat het gaat maken en begint pas als je `ja` typt. Daarna maakt het de VM `demo-1` met Ubuntu, 4 cores,
+8 GB geheugen en 40 GB schijf. Je andere VM's blijven zoals ze zijn.
+
+**Zonder Proxmox**: maak zelf een lege VM met Ubuntu Server 24.04, met dezelfde grootte. Log in en geef:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/aukeboskma/Skipper/main/deploy/demo.sh | sudo bash
+```
+
+Skipper wordt op de machine zelf gebouwd, dus het duurt een tijd. Aan het eind staat het webadres er:
+`https://<adres van de VM>:8443/hmi`. De browser waarschuwt voor het zelfgemaakte certificaat; kies
+*Geavanceerd* en ga door. Log in met `engineer` / `engineer`, of met een ander account van hierboven.
+
+- Ging er iets mis, geef dan op de VM de opdracht van *Zonder Proxmox* nog een keer. Zo werk je de demo
+  later ook bij. Wat je in de demofabriek hebt veranderd, blijft staan.
+- Zet deze VM niet open naar internet en sluit er geen echte PLC op aan.
+- De pagina *Systeem* blijft leeg: de bewaking van de servers zit niet in deze kleine opstelling.
+- Klaar? Verwijder de VM in Proxmox.
+
+## In een installatie met meer servers
 
 Dit doet wie de servers beheert, op de beheer-VM.
 

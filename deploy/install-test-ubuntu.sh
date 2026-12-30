@@ -74,7 +74,17 @@ fi
 
 say "1. Pakketten"
 export DEBIAN_FRONTEND=noninteractive
-apt-get update -q
+# Een nieuwe Ubuntu haalt soms net zijn eigen updates op; wacht daar dan op.
+APT_CONFIG="$(mktemp)"
+export APT_CONFIG
+trap 'rm -f "$APT_CONFIG"' EXIT
+echo 'DPkg::Lock::Timeout "600";' > "$APT_CONFIG"
+chmod 644 "$APT_CONFIG"
+for ((try = 1; ; try++)); do
+    apt-get update -q && break
+    ((try < 12)) || die "apt-get update lukt niet; heeft deze machine internet?"
+    sleep 10
+done
 apt-get install -y -q build-essential pkg-config git curl ca-certificates gnupg lsb-release \
     postgresql-client python3
 if [[ $DB == local ]]; then
@@ -247,6 +257,8 @@ if [[ $DEMO -eq 1 ]]; then
     echo
     echo "Bekijk bijvoorbeeld:  sudo -u postgres psql skipper_dwh -c 'SELECT * FROM rpt.batch ORDER BY start_ts LIMIT 20'"
 fi
+
+[[ -z "${SKIPPER_DEMO:-}" ]] || exit 0 # deploy/demo.sh gaat verder
 
 say "Klaar"
 cat <<DONE

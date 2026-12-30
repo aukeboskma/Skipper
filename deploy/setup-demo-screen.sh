@@ -13,9 +13,14 @@
 # Gebruik, vanuit de gekloonde repository:
 #   sudo deploy/setup-demo-screen.sh <import.json> [gebruikersnaam]
 #   sudo deploy/setup-demo-screen.sh --empty [gebruikersnaam]
+#   sudo deploy/setup-demo-screen.sh --demo
 #
 # Met --empty krijg je een lege Skipper: geen gesimuleerde PLC en geen objecten (stap 2 en 3
 # vervallen). Bedoeld voor een test met een echte PLC, zie docs/test-s7-300.md.
+#
+# Met --demo krijg je de demofabriek van deploy/examples/demo-plant, zonder vragen: twee
+# gesimuleerde PLC's, de beelden, en een account per rol met de naam als wachtwoord. Opnieuw
+# draaien laat de objecten en beelden staan zoals je ze hebt gemaakt. deploy/demo.sh doet dit.
 #
 # <import.json> komt van `skipper step7 --units` (zie docs/plc-units.md). Het PLC-adres
 # in dat bestand moet 127.0.0.1:10103 zijn. De gebruikersnaam is standaard wie sudo aanroept.
@@ -26,25 +31,30 @@ say() { printf '\n\033[1m== %s\033[0m\n' "$*"; }
 die() { echo "FOUT: $*" >&2; exit 1; }
 
 case "${1:-}" in
-    ""|-h|--help) sed -n '2,23p' "$0"; exit 0 ;;
+    ""|-h|--help) sed -n '2,28p' "$0"; exit 0 ;;
 esac
 [[ $EUID -eq 0 ]] || die "draai dit met sudo"
 EMPTY=0
+DEMO=0
+REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 if [[ "$1" == "--empty" ]]; then
     EMPTY=1
+elif [[ "$1" == "--demo" ]]; then
+    DEMO=1
+    JSON="$REPO/deploy/examples/demo-plant/demo-plant.json"
 else
     JSON="$(realpath "$1")"
     [[ -f "$JSON" ]] || die "bestand $1 bestaat niet"
 fi
 LOGIN="${2:-${SUDO_USER:-admin}}"
 [[ "$LOGIN" =~ ^[A-Za-z0-9._-]+$ ]] || die "gebruikersnaam mag alleen letters, cijfers, punt, - en _ bevatten"
-REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 USER_NAME="${SUDO_USER:-root}"
 USER_HOME="$(getent passwd "$USER_NAME" | cut -d: -f6)"
 ENV=/etc/skipper/skipper.env
 CONF=/etc/skipper/runtime.toml
+READY=/etc/skipper/demo-plant-ready # the objects of the demo plant are in
 NODE=demo
-[[ $EMPTY -eq 0 ]] || NODE=test
+[[ $EMPTY -eq 0 ]] || NODE="test"
 [[ -f "$ENV" && -x /usr/local/bin/skipper-runtime ]] || die "draai eerst: sudo deploy/install-test-ubuntu.sh"
 [[ $EMPTY -eq 1 ]] || grep -q '"127.0.0.1:10103"' "$JSON" \
     || die "het PLC-adres in $1 is niet 127.0.0.1:10103; dan zou Skipper een echte PLC benaderen"
@@ -55,6 +65,8 @@ if grep -q '^\[config_db\]' "$CONF" 2>/dev/null; then
     [[ -n "$NODE" ]] || die "geen node gevonden onder [config_db] in $CONF"
     echo "$CONF is al ingericht (node $NODE) en blijft zoals hij is."
 else
+    USERS=""
+    if [[ $DEMO -eq 0 ]]; then
     echo "Kies een wachtwoord voor '$LOGIN' in het Skipper-scherm (minstens 8 tekens, je ziet niets tijdens het typen)."
     while true; do
         read -rsp "Wachtwoord: " PW; echo
@@ -65,6 +77,13 @@ else
     done
     HASH="$(skipper-runtime --hash-password="$PW")"
     unset PW PW2
+    USERS="
+[[api.user]]
+name = \"$LOGIN\"
+password_hash = \"$HASH\"
+role = \"engineer\"
+language = \"nl\""
+    fi
     # De adressen van deze machine, zodat het zelfgemaakte certificaat erbij past.
     NAMES="$(hostname -I | tr ' ' '\n' | grep -E '^[0-9.]+$' | sed 's/.*/"&"/' | paste -sd, || true)"
     [[ ! -f "$CONF" ]] || cp -p "$CONF" "$CONF.voor-demo"
@@ -88,13 +107,16 @@ node = "$NODE"
 bind = "0.0.0.0:8443"
 tls = true
 tls_names = [$NAMES]
-
-[[api.user]]
-name = "$LOGIN"
-password_hash = "$HASH"
-role = "engineer"
-language = "nl"
+$USERS
 CONFEOF
+fi
+
+if [[ $DEMO -eq 1 ]]; then
+    # Everybody can guess the demo passwords, so never next to a real PLC.
+    (set -a; . "$ENV"; set +a; skipper export) | python3 -c '
+import json, sys
+sys.exit(any(not d["address"].startswith("127.0.0.1:") for d in json.load(sys.stdin)["devices"]))' \
+        || die "in deze Skipper staat een PLC die niet gesimuleerd is; er is niets toegevoegd"
 fi
 
 if [[ $EMPTY -eq 0 ]]; then
@@ -106,17 +128,35 @@ systemctl stop skipper-demo-plc 2>/dev/null || true
 install -m 755 "$REPO/target/release/examples/units_demo_plc" /usr/local/bin/skipper-demo-plc
 install -m 640 -g skipper "$JSON" /etc/skipper/demo-plc.json
 install -m 644 "$REPO/deploy/skipper-demo-plc.service" /etc/systemd/system/
+PLCS=(skipper-demo-plc)
+if [[ $DEMO -eq 1 ]]; then
+    sed 's/10103/10104/g' "$REPO/deploy/skipper-demo-plc.service" > /etc/systemd/system/skipper-demo-plc2.service
+    PLCS+=(skipper-demo-plc2)
+fi
 systemctl daemon-reload
-systemctl enable -q skipper-demo-plc
-systemctl restart skipper-demo-plc
+systemctl enable -q "${PLCS[@]}"
+systemctl restart "${PLCS[@]}"
 
 say "3. Objecten importeren en deployen"
+if [[ $DEMO -eq 1 && -f "$READY" ]]; then
+    echo "De demofabriek staat er al en blijft zoals hij is."
+else
 (
     set -a; . "$ENV"; set +a
     export SKIPPER_USER="$LOGIN"
     skipper import "$JSON" --comment "Demo-PLC"
     skipper deploy --node "$NODE" --comment "Demo-PLC"
 )
+[[ $DEMO -eq 0 ]] || touch "$READY"
+fi
+if [[ $DEMO -eq 1 ]]; then
+(
+    set -a; . "$ENV"; set +a
+    export RUST_LOG=warn
+    skipper-runtime --load-displays "$REPO/deploy/examples/demo-plant/demo-displays.json"
+    skipper-runtime --add-demo-users
+)
+fi
 fi
 
 say "4. Skipper starten"
@@ -130,6 +170,16 @@ curl -fsk --noproxy '*' -o /dev/null https://127.0.0.1:8443/login \
     || die "het scherm antwoordt niet op poort 8443; kijk met: journalctl -u skipper-runtime -n 50"
 
 say "Klaar"
-echo "Open in de browser op je eigen computer (gebruiker: $LOGIN):"
-hostname -I | tr ' ' '\n' | grep -E '^[0-9.]+$' | sed 's|.*|  https://&:8443/|' || true
+WHO="gebruiker: $LOGIN" PAGE=""
+[[ $DEMO -eq 0 ]] || WHO="log in als engineer, wachtwoord engineer" PAGE="hmi"
+echo "Open in de browser op je eigen computer ($WHO):"
+hostname -I | tr ' ' '\n' | grep -E '^[0-9.]+$' | sed "s|.*|  https://&:8443/$PAGE|" || true
 echo "De browser waarschuwt de eerste keer voor het zelfgemaakte certificaat; dat klopt."
+if [[ $DEMO -eq 1 ]]; then
+    cat <<'DEMOEOF'
+
+Andere accounts: kijker, operator, ontvangst, onderhoud, teamleider. Het wachtwoord is steeds de naam.
+Iedereen kan die raden: zet deze machine niet open naar internet en sluit er geen echte PLC op aan.
+Wat je kunt proberen: https://github.com/aukeboskma/Skipper/blob/main/docs/help/nl/demo-plant.md
+DEMOEOF
+fi
