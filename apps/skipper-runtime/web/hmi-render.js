@@ -950,6 +950,16 @@ window.SkipperHMI = (() => {
       for (const a of Object.values(sym?.markers || {})) d.add(tagOf(e.object, a, map));
       if (e.manualAttr) d.add(tagOf(e.object, e.manualAttr, map));
       if (sym?.badge?.attr) d.add(tagOf(e.object, sym.badge.attr, map));
+      // per-shape conditions, formulas and animations (symbolShape), e.g. of an imported AVEVA display
+      for (const sh of sym?.shapes || []) {
+        for (const c of sh.visibleWhen || []) cd(c, map);
+        if (sh.expr) exprDeps(sh.expr, e.object, map, d);
+        for (const a of sh.anim || []) {
+          if (a.tag || a.attr) d.add(a.tag || tagOf(e.object, a.attr, map));
+          if (a.expr) exprDeps(a.expr, e.object, map, d);
+          for (const c of (a.when || []).concat(...(a.rules || []).map(r => r.when || []))) cd(c, map);
+        }
+      }
     }
     if (e.type === 'card' && e.object) {
       for (const r of e.rows || []) if (r.attr) d.add(tagOf(e.object, r.attr));
