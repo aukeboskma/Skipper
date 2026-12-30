@@ -404,6 +404,9 @@ Productie / Fasen / Alarmen), `menu` (rechtermuisknop: `text`, `attr`, `value`,
 - `batchtable`, `unitboard`, `parameters`, `notes` en `synoptic` vormen samen de faceplate
   *TP Unit* en zijn ook in eigen faceplates te gebruiken; zie
   [units-and-phases.md](units-and-phases.md) (Engels).
+- `setpoint` zonder `min` en `max` neemt de grenzen van het attribuut (`operate.limits`). Die controleert de server ook;
+  grenzen die alleen op de faceplate staan niet. Is de faceplate breder dan 640, dan staan de instellingen in twee kolommen.
+- `unitboard` toont met `phases` alleen die fases, in die volgorde (bv. `["Fill", "Agit", "Empt"]`).
 - `interlocks` toont voorwaarden met ✓ of ⛔ en bovenaan "alle voorwaarden in orde" of
   hoeveel er niet kloppen. Een voorwaarde is in orde als `when` klopt.
 - `phaselist` toont meerdere fasen van één unit (bv. Productie en CIP) met hun toestand;

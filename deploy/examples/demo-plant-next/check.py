@@ -228,6 +228,12 @@ for (kind, name), doc in documents.items():
 
 # ---------------------------------------------------------------- settings
 on_faceplate = {d.get("attr") for d, _ in walk([v for (k, _), v in documents.items() if k == "faceplate"]) if d.get("type") == "setpoint"}
+# A choice can have buttons instead: at least two, with different values.
+choices = {(d["attr"], json.dumps(d["value"])) for d, _ in walk([v for (k, _), v in documents.items() if k == "faceplate"])
+           if "attr" in d and "value" in d and "text" in d}
+for attr in {a for a, _ in choices}:
+    if sum(a == attr for a, _ in choices) > 1:
+        on_faceplate.add(attr)
 for name, t in templates.items():
     for a in t.get("attributes", []):
         if a.get("parameter") and a["name"] not in on_faceplate:

@@ -28,8 +28,9 @@
         <label>${esc(T('eng.operate.function'))}</label><input id="op-fn" list="op-fns" value="${esc(o.function)}" pattern="[a-z0-9._\\-]+"><datalist id="op-fns">${known.map(f => `<option value="${esc(f)}">`).join('')}</datalist>
         <label>${esc(T('eng.operate.confirm'))}</label><select id="op-level">${levelOpts(o.confirm)}</select>
         <label>${esc(T('eng.operate.status'))}</label><select id="op-status">${opt('', o.status || '', '–')}${attrs().map(n => opt(n, o.status || '')).join('')}</select>
+        <div id="op-limits" style="display:flex;gap:10px">${['min', 'max'].map(k => `<label>${esc(T('eng.operate.entry_' + k))} <input id="op-${k}" inputmode="decimal" value="${esc((o.entry || o.limits)?.[k] ?? '')}" style="width:110px"></label>`).join('')}</div>
+        <p class="muted" style="margin:4px 0 0">${esc(T('eng.operate.limits_help'))}</p>
         <label style="display:flex;gap:6px;align-items:center;margin-top:12px"><input type="checkbox" id="op-entry" style="width:auto" ${o.entry ? 'checked' : ''}> ${esc(T('eng.operate.entry'))}</label>
-        <div id="op-limits" style="display:flex;gap:10px" ${o.entry ? '' : 'hidden'}>${['min', 'max'].map(k => `<label>${esc(T('eng.operate.entry_' + k))} <input id="op-${k}" inputmode="decimal" value="${esc(o.entry?.[k] ?? '')}" style="width:110px"></label>`).join('')}</div>
         <h3 style="margin:14px 0 4px">${esc(T('eng.operate.values'))} <button type="button" class="btn small sec" id="op-add">+</button></h3>
         <p class="muted" style="margin:0 0 6px">${esc(T('eng.operate.values_help'))}</p>
         ${o.values.length ? `<table><thead><tr><th>${esc(T('eng.operate.value'))}</th><th>${esc(T('eng.operate.text'))}</th><th>${esc(T('eng.operate.confirm'))}</th><th></th></tr></thead><tbody>${o.values.map((v, k) => `<tr data-k="${k}"><td><input data-v="value" value="${esc(v.value)}" style="width:130px"></td><td><input data-v="text" value="${esc(v.text || '')}" style="width:150px"></td><td><select data-v="confirm">${levelOpts(v.confirm)}</select></td><td><button type="button" class="btn small danger" data-rmv="${k}">✕</button></td></tr>`).join('')}</tbody></table>` : ''}
@@ -40,11 +41,11 @@
         o.function = q('#op-fn').value.trim(); o.confirm = q('#op-level').value;
         if (q('#op-status').value) o.status = q('#op-status').value; else delete o.status;
         const limit = k => q('#op-' + k).value.trim().replace(',', '.');
-        if (q('#op-entry').checked) o.entry = Object.fromEntries(['min', 'max'].filter(limit).map(k => [k, Number(limit(k))])); else delete o.entry;
+        const limits = Object.fromEntries(['min', 'max'].filter(limit).map(k => [k, Number(limit(k))]));
+        delete o.entry; delete o.limits;
+        if (q('#op-entry').checked) o.entry = limits; else if (Object.keys(limits).length) o.limits = limits;
         o.values = [...dlg.querySelectorAll('[data-k]')].map(tr => Object.fromEntries([...tr.querySelectorAll('[data-v]')].map(e => [e.dataset.v, e.value.trim()])));
       };
-      q('#op-entry').onchange = () => { q('#op-limits').style.display = q('#op-entry').checked ? 'flex' : 'none'; };
-      q('#op-entry').onchange();
       q('#op-add').onclick = () => { read(); o.values.push({ value: '', text: '', confirm: 'none' }); draw(); };
       dlg.querySelectorAll('[data-rmv]').forEach(b => b.onclick = () => { read(); o.values.splice(+b.dataset.rmv, 1); draw(); });
       q('#op-cancel').onclick = () => dlg.close();
@@ -52,8 +53,10 @@
         read();
         if (!/^[a-z0-9._-]{1,64}$/.test(o.function)) { q('#op-err').textContent = T('eng.operate.bad_function'); return; }
         if (o.values.some(v => v.value === '')) { q('#op-err').textContent = T('eng.operate.bad_value'); return; }
-        if (o.entry && (Object.values(o.entry).some(Number.isNaN) || o.entry.min > o.entry.max)) { q('#op-err').textContent = T('eng.operate.entry_bad'); return; }
-        a.operate = o; dlg.close(); renderEditor();
+        const lim = o.entry || o.limits;
+        if (lim && (Object.values(lim).some(Number.isNaN) || lim.min > lim.max)) { q('#op-err').textContent = T('eng.operate.entry_bad'); return; }
+        // The draft is read again while the dialog is open, with new objects for the attributes.
+        S.draft.attributes[i].operate = o; dlg.close(); renderEditor();
       };
     };
     draw(); dlg.showModal();
