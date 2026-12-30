@@ -112,15 +112,30 @@ pub async fn catalog(client: &Client) -> Result<Vec<HistTag>, tokio_postgres::Er
             &[],
         )
         .await?;
-    Ok(rows
-        .iter()
-        .map(|r| HistTag {
-            name: r.get(0),
-            data_type: r.get(1),
-            unit: r.get(2),
-            description: r.get(3),
-        })
-        .collect())
+    Ok(rows.iter().map(hist_tag).collect())
+}
+
+/// Of these tags the ones that are in the history database.
+pub async fn catalog_of(
+    client: &Client,
+    names: &[&str],
+) -> Result<Vec<HistTag>, tokio_postgres::Error> {
+    let rows = client
+        .query(
+            "SELECT name, data_type, unit, description FROM tag WHERE name = ANY($1)",
+            &[&names],
+        )
+        .await?;
+    Ok(rows.iter().map(hist_tag).collect())
+}
+
+fn hist_tag(r: &tokio_postgres::Row) -> HistTag {
+    HistTag {
+        name: r.get(0),
+        data_type: r.get(1),
+        unit: r.get(2),
+        description: r.get(3),
+    }
 }
 
 /// The last sample strictly before `ts`. With deadband logging this is the value

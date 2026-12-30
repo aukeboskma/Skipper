@@ -222,6 +222,13 @@ const ctxInfo = { texts: new Map(), views: [], templates: {}, canEdit: false };
 const PHASE_COLORS = { heating: '#c98a5a', cooling: '#6f97c4', circulating: '#5aa3a0', circulation: '#5aa3a0', emptying: '#9aa3ad', filling: '#7fae6e', cleaning: '#9b82c2', cip: '#9b82c2', fermenting: '#b5a25a', acidifying: '#b5a25a', waiting: '#c3c8ce', stirring: '#8fb0a0', dosing: '#c48aa6',
   verwarmen: '#c98a5a', koelen: '#6f97c4', circuleren: '#5aa3a0', circulatie: '#5aa3a0', legen: '#9aa3ad', vullen: '#7fae6e', reinigen: '#9b82c2', fermenteren: '#b5a25a', aanzuren: '#b5a25a', wachten: '#c3c8ce', roeren: '#8fb0a0', doseren: '#c48aa6' };
 let catalog = [], catalogByName = new Map(), loading = 0, reqSeq = 0;
+function knowTags(list) { catalog = list; catalogByName = new Map(list.map(t => [t.name, t])); }
+// The whole catalog comes behind the first trend. What needs it waits: true if that is later.
+let listed = null; const allTags = new Promise(r => { listed = () => { listed = null; r(); }; });
+function later(fn) {
+  if (!listed) return false;
+  const old = $('#msg').textContent; setMsg(T('trend.loading')); allTags.then(() => { setMsg(old); fn(); }); return true;
+}
 const cv = $('#plot'), ctx = cv.getContext('2d');
 const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 
@@ -884,7 +891,7 @@ function suggest() {
   if (!q) { box.hidden = true; return; }
   const words = q.split(/\s+/);
   const list = catalog.filter(t => words.every(w => t.name.toLowerCase().includes(w) || (t.description || '').toLowerCase().includes(w))).slice(0, 60);
-  box.innerHTML = list.map((t, i) => `<div data-i="${i}" class="${i === hl ? 'hl' : ''}"><span>${esc(t.name)}</span><span class="muted small">${esc(I18n.text(t, 'description'))}</span><span class="k">${esc(kindName(t.kind))}${t.live ? '' : ' · ' + T('trend.history_only')}</span></div>`).join('') || `<div class="muted">${T('trend.no_tag_found')}</div>`;
+  box.innerHTML = list.map((t, i) => `<div data-i="${i}" class="${i === hl ? 'hl' : ''}"><span>${esc(t.name)}</span><span class="muted small">${esc(I18n.text(t, 'description'))}</span><span class="k">${esc(kindName(t.kind))}${t.live ? '' : ' · ' + T('trend.history_only')}</span></div>`).join('') || `<div class="muted">${T(listed ? 'trend.loading' : 'trend.no_tag_found')}</div>`;
   box.hidden = false; box._list = list;
   box.querySelectorAll('[data-i]').forEach(d => d.onmousedown = e => { e.preventDefault(); addPen(list[+d.dataset.i].name); $('#tag-input').value = ''; box.hidden = true; });
 }
@@ -903,6 +910,7 @@ function addPen(tag, opts = {}) {
 
 // ---------- formulas ----------
 function openCalc(tag) {
+  if (later(() => openCalc(tag))) return;
   TrendCalc.open({ catalog, tag, tags: [...new Set(st.pens.map(p => p.tag))], engineer: ctxInfo.canEdit, window: windowRange, show: (name, old) => {
     if (old && old !== name) {
       const p = st.pens.find(p => p.tag === old);
@@ -1002,6 +1010,7 @@ function renderLibrary() {
   $('#lib-import').hidden = !local.length;
 }
 function openSet(x) {
+  if (later(() => openSet(x))) return;
   applyState(x.definition); st.set = { id: x.id, name: x.name, folder: x.folder, shared: x.shared, can_edit: x.can_edit };
   history.replaceState(null, '', `?set=${x.id}` + location.hash); showSetName();
 }
@@ -1069,6 +1078,7 @@ function phasePens(unit, phase) {
   return { tags, fromView: !!view };
 }
 function openPhase(ph) {
+  if (later(() => openPhase(ph))) return;
   const { tags } = phasePens(ph.unit, ph.name);
   const pad = Math.max(60000, (ph.end - ph.start) * .15);
   const o = { pens: tags.map(tag => ({ tag })), span: ph.end - ph.start + 2 * pad, to: ph.end + pad, batches: true,
@@ -1218,7 +1228,7 @@ $('#tag-input').onkeydown = e => {
   else if (e.key === 'Enter') { const t = list[hl >= 0 ? hl : 0]; if (t) { addPen(t.name); e.target.value = ''; $('#suggest').hidden = true; } }
   else if (e.key === 'Escape') $('#suggest').hidden = true;
 };
-$('#add-object').onclick = () => TrendObjects.open({ catalog, query: $('#tag-input').value.trim(), room: MAX_PENS - st.pens.length, add: list => {
+$('#add-object').onclick = () => later(() => $('#add-object').click()) || TrendObjects.open({ catalog, query: $('#tag-input').value.trim(), room: MAX_PENS - st.pens.length, add: list => {
   for (const t of list) addPen(t, { silent: true });
   $('#tag-input').value = ''; $('#suggest').hidden = true; renderPens(); updateComparePenList(); saveUrl(); load();
 } });
@@ -1267,16 +1277,19 @@ setInterval(() => { if (st.live && st.mode === 'time' && !drag) { st.to = Date.n
     $('#who').textContent = info.user ? `${info.user} (${info.role})` : '';
   } catch { /* info is optional */ }
   $('#phase-list').innerHTML = T('trend.phases').split(',').map(p => `<option value="${esc(p.trim())}">`).join('');
-  try { [catalog] = await Promise.all([api('/api/trend/tags'), loadContext()]); } catch (e) { setMsg(T('trend.tags_err', { msg: e.message })); }
-  catalogByName = new Map(catalog.map(t => [t.name, t]));
-  await loadLibrary();
+  await Promise.all([loadContext(), loadLibrary()]);
   let o = null; try { if (location.hash.length > 1) o = JSON.parse(decodeURIComponent(location.hash.slice(1))); } catch { /* ignore */ }
   const q = new URLSearchParams(location.search);
   // ?set=<id>: a saved trend; the hash (if any) holds unsaved changes on top of it.
   const saved = q.get('set') && library.find(x => String(x.id) === q.get('set'));
   if (saved) { st.set = { id: saved.id, name: saved.name, folder: saved.folder, shared: saved.shared, can_edit: saved.can_edit }; showSetName(); if (!o) o = saved.definition; }
   if (!o && q.get('tag')) o = { pens: q.get('tag').split(',').map(tag => ({ tag })) };
+  // First what the pens need; the list to choose from is that of a whole plant and comes later.
+  const names = [...new Set((o?.pens || []).map(p => p.tag))];
+  if (names.length) try { knowTags(await api('/api/trend/tags?names=' + encodeURIComponent(names.join(',')))); } catch (e) { setMsg(T('trend.tags_err', { msg: e.message })); }
   if (o) applyState(o); else { renderPens(); updateComparePenList(); load(); }
+  try { knowTags(await api('/api/trend/tags')); } catch (e) { setMsg(T('trend.tags_err', { msg: e.message })); }
+  listed(); if (document.activeElement === $('#tag-input')) suggest();
 })();
 </script>
 <script src="/alarm-line.js"></script>

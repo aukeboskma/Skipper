@@ -114,7 +114,7 @@ const st = {
   prio: new Set((url.get('class') || '').split(',').map(Number).filter(p => p >= 1)), // none chosen = all
   q: url.get('q') || '', state: url.get('state') || '',
 };
-let objects = new Map(), table = null, tree = null;
+let objects = null, table = null, tree = null;
 const sectionOf = name => /^[A-Za-z]{2,4}(\d{4})\d{2}(?!\d)/.exec(name || '')?.[1] || '';
 
 function saveUrl() {
@@ -141,20 +141,27 @@ const inPlace = () => { if (st.section) return a => sectionOf(a.object) === st.s
 
 // ---- tree with counts ----
 // Areas of the plant model, or sections: the first four digits of the tags.
-let sections = [];
+let sections = null;
 const counted = () => st.view === 'history' ? [] : (st.view === 'shelved' ? A.shelved() : A.active()).filter(matches);
-function buildTree() { sections = [...new Set([...objects.keys()].map(sectionOf).filter(Boolean))].sort(); }
+// The sections come from the names of all objects: only read when somebody asks for them.
+async function loadSections() {
+  if (sections) return; sections = [];
+  try { sections = [...new Set((await get('/api/objects')).map(o => sectionOf(o.name)).filter(Boolean))].sort(); renderTree(); }
+  catch (e) { sections = null; $('#meta').textContent = T('common.error', { msg: e.message }); }
+}
+async function get(p) { const r = await fetch(p); if (!r.ok) throw new Error(await r.text() || r.status); return r.json(); }
 function renderTree() {
   const box = $('#tree');
   if (st.group === 'area') {
+    if (!objects) return; // still coming: start()
     if (!tree) { box.textContent = ''; tree = SkipperAlarmVisuals.tree(box, { objects, selected: st.object, items: counted, onSelect: name => { st.object = name; st.section = ''; apply(); } }); }
     tree.select(st.object); return;
   }
-  tree?.destroy(); tree = null;
+  tree?.destroy(); tree = null; loadSections();
   const count = new Map(), list = counted();
   for (const a of list) { const k = sectionOf(a.object), c = count.get(k) || { n: 0, prio: 999 }; c.n++; c.prio = Math.min(c.prio, a.priority); count.set(k, c); }
   const top = box.scrollTop;
-  box.replaceChildren(...['', ...sections].map(s => {
+  box.replaceChildren(...['', ...(sections || [])].map(s => {
     const c = s ? count.get(s) : { n: list.length };
     const n = mk('div', { class: 'node' + (st.section === s ? ' sel' : '') + (c?.n || st.view === 'history' ? '' : ' quiet') }, mk('span', { class: 'nm' }, s || T('alarm.everything')), c?.n ? mk('span', { class: c.prio ? 'fa-prio fa-p' + A.classOf(c.prio) : 'n muted' }, String(c.n)) : null);
     n.dataset.name = s; return n;
@@ -294,15 +301,15 @@ async function start() {
   $('#event').append(mk('option', { value: '' }, T('alarm.event_all')), ...EVENTS.map(e => mk('option', { value: e }, T('alarm.event.' + e))));
   $('#q').value = st.q; $('#state').value = st.state; st.state = $('#state').value;
   try {
-    const get = async p => { const r = await fetch(p); if (!r.ok) throw new Error(await r.text() || r.status); return r.json(); };
-    const [info, list] = await Promise.all([get('/api/info'), get('/api/objects').catch(() => [])]);
+    // Only the areas for the tree; the alarms do not wait for it.
+    get('/api/objects?places=1' + (st.object ? '&with=' + encodeURIComponent(st.object) : '')).catch(() => []).then(l => { objects = new Map(l.map(o => [o.name, o])); renderTree(); });
+    const info = await get('/api/info');
     $('#meta').textContent = `node ${info.node}${info.role && info.role !== 'single' ? ` (${T(info.role === 'active' ? 'node.active' : 'node.standby')})` : ''} · v${info.version}`;
     $('#who').textContent = info.user; $('#classes').hidden = $('#shelving').hidden = !info.can_engineer;
-    objects = new Map(list.map(o => [o.name, o]));
   } catch (e) { $('#meta').textContent = T('common.error', { msg: e.message }); }
   $('#classes').onclick = () => SkipperAlarmClasses.edit();
   $('#shelving').onclick = () => SkipperAlarmShelving.edit();
-  buildTree(); apply();
+  apply();
   let frame = 0;
   A.onChange(() => { frame ||= requestAnimationFrame(() => { frame = 0; if (st.view === 'shelved' && A.ready && !shelf()) { st.view = 'current'; apply(); } tabs(); prioButtons(); if (st.view !== 'history') renderTree(); buttons(); }); });
 }

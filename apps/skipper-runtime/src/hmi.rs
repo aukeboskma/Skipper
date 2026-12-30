@@ -27,6 +27,7 @@
 //! | `GET /hmi/nav.js`         | viewer   | Viewer navigation: area tabs, history, popups |
 //! | `GET /hmi/edit`           | engineer | Display, symbol and faceplate editor          |
 //! | `GET /hmi/edit-assist.js` | engineer | Editor guides while dragging, automatic draft |
+//! | `GET /hmi/edit-load.js`   | engineer | Loading tags, objects and large symbols behind the display |
 //! | `GET /hmi/edit-period.js` | engineer | Editor fields of time picker, history, web    |
 //! | `GET /hmi/edit-script.js` | engineer | Editor script fields with live check          |
 //! | `GET /hmi/edit-shell.js`  | engineer | Editor workbench: menus, toolbars, panels     |
@@ -555,6 +556,7 @@ pub fn routes() -> Router<St> {
         .route("/hmi", get(viewer))
         .route("/hmi/nav.js", get(nav_js))
         .route("/hmi/edit-assist.js", get(editor_assist_js))
+        .route("/hmi/edit-load.js", get(editor_load_js))
         .route("/hmi/edit-period.js", get(editor_period_js))
         .route("/hmi/edit-script.js", get(editor_script_js))
         .route("/hmi/edit-shell.js", get(editor_shell_js))
@@ -637,6 +639,17 @@ async fn editor_assist_js(State(st): State<St>, headers: HeaderMap) -> Response 
     (
         [(header::CONTENT_TYPE, "text/javascript; charset=utf-8")],
         include_str!("../web/hmi-edit-assist.js"),
+    )
+        .into_response()
+}
+
+async fn editor_load_js(State(st): State<St>, headers: HeaderMap) -> Response {
+    if let Err(r) = require(&st, &headers, Role::Engineer) {
+        return r;
+    }
+    (
+        [(header::CONTENT_TYPE, "text/javascript; charset=utf-8")],
+        include_str!("../web/hmi-edit-load.js"),
     )
         .into_response()
 }
@@ -1024,7 +1037,8 @@ async fn doc(State(st): State<St>, headers: HeaderMap, Query(q): Query<DocQ>) ->
 #[derive(Deserialize)]
 struct LibQ {
     drafts: Option<u8>,
-    /// `1`: of large symbols only the names, in `large` ([`crate::hmi_index`]).
+    /// `1`: of large symbols only the names, in `large` ([`crate::hmi_index`]); with `drafts`
+    /// all but the drawing, with `stub: true`.
     lean: Option<u8>,
     package: Option<i64>,
 }
@@ -1044,7 +1058,8 @@ async fn library(State(st): State<St>, headers: HeaderMap, Query(q): Query<LibQ>
     };
     let sql = if drafts {
         "SELECT DISTINCT ON (kind, name) kind, name, major, minor, patch,
-                CASE WHEN kind = 'symbol' AND pg_column_size(doc) > $1 THEN NULL ELSE doc END
+                CASE WHEN kind = 'symbol' AND pg_column_size(doc) > $1
+                     THEN doc || '{\"shapes\": [], \"stub\": true}' ELSE doc END
          FROM hmi_doc WHERE kind IN ('symbol', 'faceplate')
          ORDER BY kind, name, major DESC, minor DESC, patch DESC"
     } else {

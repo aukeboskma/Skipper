@@ -40,7 +40,9 @@
   // `templates`: own template first, then the ones it is derived from.
   async function fill(box, templates, own, tell) {
     const doc = (kind, name) => fetch(`/api/hmi/doc?kind=${kind}&name=${encodeURIComponent(name)}&version=latest`).then(r => r.json()).then(r => r.doc);
-    const [list, lib] = await Promise.all([api('/api/hmi/list'), api('/api/hmi/library?drafts=1'), drawing()]);
+    const [list, lib] = await Promise.all([api('/api/hmi/list'), api('/api/hmi/library?drafts=1&lean=1'), drawing()]);
+    // Large symbols come without their drawing: read those that a display draws with.
+    const whole = d => Promise.all([...new Set((d.elements || []).map(e => e.symbol))].filter(n => lib.symbols[n]?.stub).map(async n => { lib.symbols[n] = await doc('symbol', n); }));
     const groups = templates.map(t => [t, list.docs.filter(d => (d.templates || []).includes(t))]);
     // The faceplate that opens: the nearest one, and an own one before a standard one.
     let used = null; const standard = [];
@@ -56,7 +58,7 @@
       const open = () => tell('open', { kind, name });
       if (!key.startsWith('standard/')) pic.onclick = open; else { pic.style.cursor = 'default'; pic.title = ''; }
       if (own && from !== templates[0] || own && key.startsWith('standard/')) text.append(el('button', { type: 'button', className: 'btn small sec', textContent: T('ide.visuals.variant'), title: T('ide.visuals.variant_tip', { name: templates[0] }), onclick: async () => tell('variant', { kind, name, template: templates[0], doc: await load() }) }));
-      load().then(d => pic.append(picture(kind, d, lib))).catch(() => { pic.textContent = '–'; });
+      load().then(async d => { await whole(d); pic.append(picture(kind, d, lib)); }).catch(() => { pic.textContent = '–'; });
       return el('div', { className: 'vis' + (kind === 'faceplate' && key !== used ? ' off' : '') }, pic, text);
     };
     const out = [];

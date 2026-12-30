@@ -101,8 +101,8 @@ $('#q').oninput = draw;
 (async () => {
   await I18n.init(); $('#lang').appendChild(I18n.picker());
   info = await api('/api/info'); $('#who').textContent = info.user;
-  const [list] = await Promise.all([api('/api/tags'), SkipperOperate.init()]);
-  for (const t of list) if (SkipperEntry.listed(t)) tags.set(t.name, t);
+  const [list] = await Promise.all([api('/api/tags?entry=1'), SkipperOperate.init()]);
+  for (const t of list) tags.set(t.name, t);
   SkipperEntry.init({ tags, values, allowed: () => !!info.can_write && info.role !== 'standby', say, via: () => 'manual entry' });
   draw(); connect(); await loadLast(); setInterval(loadLast, 30000);
 })().catch(fail);

@@ -24,10 +24,16 @@
   const LANE = new Set(['digital', 'state', 'identity']);
   const SPANS = [3600, 8 * 3600, 86400, 7 * 86400];
   const tr = (k, p, fb) => (window.T ? window.T(k, p) : fb);
-  let catalog = null, context = null;
+  let context = null;
 
   async function getJson(url) { const r = await fetch(url); if (!r.ok) throw new Error((await r.text()) || r.status); return r.json(); }
-  function loadCatalog() { return catalog || (catalog = getJson('/api/trend/tags').then(l => new Map(l.map(t => [t.name, t]))).catch(() => new Map())); }
+  // What is known of these tags; null when it could not be read. Not the list of the whole plant.
+  const known = new Map(); // names -> request
+  function loadCatalog(names) {
+    const key = names.join(',');
+    if (!known.has(key)) known.set(key, getJson('/api/trend/tags?names=' + encodeURIComponent(key)).then(l => new Map(l.map(t => [t.name, t])), () => { known.delete(key); return null; }));
+    return known.get(key);
+  }
   function loadContext() {
     return context || (context = getJson('/api/trend/context').then(c => {
       const m = new Map(); for (const t of c.step_texts || []) m.set(`${t.scope}|${t.step_no}`, t);
@@ -78,8 +84,10 @@
     const g = cv.getContext('2d');
     let data = new Map(), refData = new Map(), from = 0, to = 0, hover = null, hoverX = null, tipW = 0, timer = null, seq = 0, cat = new Map(), ctx = { texts: new Map(), templates: {} };
 
-    // Only historised tags (the catalog); an empty catalog means it could not be read.
-    const logged = t => !cat.size || cat.has(t);
+    // Only historised tags (the catalog), unless that could not be read.
+    let read = false;
+    const logged = t => !read || cat.has(t);
+    const asked = () => [...new Set([...o.tags, o.step].map(sub).filter(Boolean).flatMap(t => o.object ? [t, `${o.object}.${t}`] : [t]))];
     // With an object, a name may be one of its attributes: Level or TT.PV for FT01.TT.PV.
     const full = t => (!t || !o.object || cat.has(t) || !cat.has(`${o.object}.${t}`) ? t : `${o.object}.${t}`);
     const tags = () => o.tags.map(t => full(sub(t))).filter(t => t && logged(t));
@@ -269,7 +277,8 @@
 
     async function load() {
       const my = ++seq; to = o.to || Date.now(); from = o.to ? o.from : to - o.span_s * 1000;
-      [cat, ctx] = await Promise.all([loadCatalog(), loadContext()]);
+      const [found, texts] = await Promise.all([loadCatalog(asked()), loadContext()]);
+      cat = found || new Map(); read = !!found; ctx = texts;
       const list = [...new Set([...tags(), stepTag()].filter(Boolean))];
       if (list.length) {
         const width = Math.max(200, Math.round(root.clientWidth || 400) - 60);

@@ -178,7 +178,7 @@
   // The levels that say where something is; units and what is below them are not places.
   const PLACES = ['enterprise', 'site', 'area', 'process_cell'];
   let loading = null;
-  const load = () => loading ||= fetch('/api/objects').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(l => new Map(l.map(x => [x.name, x]))).catch(e => { loading = null; throw e; });
+  const load = () => loading ||= fetch('/api/objects?places=1').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(l => new Map(l.map(x => [x.name, x]))).catch(e => { loading = null; throw e; });
 
   // o.objects: Map of the objects when the screen has it; o.selected; o.onSelect(name);
   // o.items(): the alarms to count.
@@ -232,7 +232,8 @@
     const later = () => { if (nodes.size) frame ||= requestAnimationFrame(marks); };
     const stop = A.onChange(later);
     const begin = () => { build(); draw(); };
-    if (objects) begin(); else load().then(m => { objects = m; begin(); }).catch(e => { root.textContent = T('common.error', { msg: e.message }); });
+    // A display that was just opened does not have its objects yet: read the areas here.
+    if (objects?.size) begin(); else load().then(m => { objects = m; begin(); }).catch(e => { root.textContent = T('common.error', { msg: e.message }); });
     return { update: later, select: name => { selected = name; marks(); }, destroy: () => { stop(); cancelAnimationFrame(frame); root.remove(); } };
   }
 

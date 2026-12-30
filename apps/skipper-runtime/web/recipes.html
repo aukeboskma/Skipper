@@ -190,8 +190,10 @@ async function open(id, versionId) {
   const my = ++opening;
   const r = await api('/api/recipes/' + id).catch(fail); if (!r || my !== opening) return;
   R = r; history.replaceState(null, '', '/recipes?id=' + id);
-  const objects = await api('/api/objects').catch(() => []); if (my !== opening) return;
-  $('#phases').replaceChildren(...objects.filter(o => o.name.startsWith(r.unit + '_')).map(o => new Option(I18n.text(o, 'description'), o.name.slice(r.unit.length + 1))));
+  // The phases to choose from, behind the recipe.
+  api('/api/objects?prefix=' + encodeURIComponent(r.unit + '_')).then(l => {
+    if (my === opening) $('#phases').replaceChildren(...l.map(o => new Option(I18n.text(o, 'description'), o.name.slice(r.unit.length + 1))));
+  }, () => {});
   pick(r.versions.find(v => v.id === versionId) || r.versions[0]);
   drawList();
 }

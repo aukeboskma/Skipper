@@ -594,7 +594,7 @@ pub async fn report(
     let langs = trend::lang_order(st, q.lang.as_deref());
     let lang = langs.first().cloned().unwrap_or_default();
     let scope = Scope::new(&objects, &run.unit);
-    let mut catalog = trend::catalog(st).await;
+    let mut catalog = trend::catalog(st, None).await;
     catalog.retain(|tag, _| role.sees_tag(tag));
     let mut warnings = Vec::new();
 

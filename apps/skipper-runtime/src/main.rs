@@ -91,6 +91,7 @@ mod snmp;
 mod stations;
 mod steptext;
 mod storage;
+mod tag_lists;
 #[cfg(test)]
 mod test_support;
 mod theme;

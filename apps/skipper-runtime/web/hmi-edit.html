@@ -285,6 +285,7 @@
 <script src="/hmi/cip.js"></script>
 <script src="/hmi/valve.js"></script>
 <script src="/hmi/layout.js"></script>
+<script src="/hmi/edit-load.js"></script>
 <script>
 'use strict';
 const H = window.SkipperHMI;
@@ -298,7 +299,8 @@ let name = null, doc = null;    // current document
 let savedJson = null;           // JSON of the last saved/loaded version (dirty check)
 let version = null, released = null;
 let lib = { symbols: {}, faceplates: {} };
-const tags = new Map(), objects = new Map(), values = new Map();
+const tags = new Map(), objects = new Map(); // filled behind the display: hmi-edit-load.js
+const values = SkipperEditLoad.values(() => { if (kind === 'faceplate' && fpView && !fpTimer) fpTimer = setTimeout(() => { fpTimer = null; fpView?.update(); }, 300); });
 let sel = new Set(), activeLayer = null, tool = 'select';
 let undo = [], redo = [];
 let vb = null, view = null;
@@ -380,7 +382,7 @@ function fillDocSel() {
   s.value = cur ?? '';
 }
 async function refreshList() { const r = await api('/api/hmi/list'); docs = r.docs; fillDocSel(); }
-async function loadLib() { const [l, objs] = await Promise.all([api('/api/hmi/library?drafts=1'), H.valve.load().catch(() => ({}))]); lib = Object.assign(l, { objects: objs }); }
+async function loadLib() { const [l, objs] = await Promise.all([api('/api/hmi/library?drafts=1&lean=1'), H.valve.load().catch(() => ({}))]); lib = Object.assign(l, { objects: objs }); }
 
 async function openDoc(n) {
   if (dirty() && !confirm(T('hmie.discard_confirm'))) { fillDocSel(); return; }
@@ -392,7 +394,8 @@ async function openDoc(n) {
     const r = await api(`/api/hmi/doc?kind=${kind}&name=${encodeURIComponent(n)}&version=latest`);
     name = n; doc = r.doc; version = r.version; released = r.released; savedJson = JSON.stringify(doc);
   } else { name = null; doc = null; version = null; released = null; savedJson = null; }
-  localStorage.setItem('hmi-edit-' + kind, n || '');
+  localStorage.setItem('hmi-edit-' + kind, n || ''); values.forget();
+  if (kind === 'display') await SkipperEditLoad.symbols(doc);
   activeLayer = doc?.layers?.[doc.layers.length - 1]?.id || null;
   if (kind === 'display' && doc) { const v = doc.layers.find(l => /waard|value/i.test(l.name)); if (v) activeLayer = v.id; else activeLayer = doc.layers[Math.min(1, doc.layers.length - 1)].id; }
   showKind(); fit(); fillDocSel(); updateState();
@@ -440,6 +443,7 @@ function draw() {
   if (kind === 'symbol') { const r = document.createElementNS(NS, 'rect'); Object.entries({ x: 0, y: 0, width: doc.w, height: doc.h, fill: 'none', stroke: '#2a7de1', 'stroke-dasharray': '2 2', 'stroke-width': 0.3, 'pointer-events': 'none' }).forEach(([k, v]) => r.setAttribute(k, v)); ov.appendChild(r); }
   if (vb) svg.setAttribute('viewBox', vb.join(' '));
   drawOverlay();
+  if (kind === 'display') SkipperEditLoad.symbols(doc)?.then(ok => { if (ok) draw(); }); // one that was just added
 }
 function redrawSel() {
   if (kind === 'symbol') { draw(); return; }
@@ -551,6 +555,7 @@ $('#sym-filter').oninput = renderSyms;
 function symCard(n, s) {
     const svg = document.createElementNS(H.NS, 'svg'); H.renderSymbolPreview(svg, s, H.symbolLibrary.previewState(s));
     const card = h('div', { class: 'sym', draggable: 'true', title: n }, svg, H.L(s, 'title') || n);
+    SkipperEditLoad.card(svg, n, whole => H.renderSymbolPreview(svg, whole, H.symbolLibrary.previewState(whole)));
     card.ondragstart = ev => ev.dataTransfer.setData('text/x-skipper', JSON.stringify({ symbol: n }));
     card.onclick = () => { const c = [vb[0] + vb[2] / 2, vb[1] + vb[3] / 2]; addSymbol(n, null, c[0], c[1]); };
     return card;
@@ -563,25 +568,23 @@ function renderObjects() {
   const box = $('#objs'); box.textContent = '';
   const f = $('#obj-filter').value.trim().toLowerCase();
   const list = [...objects.values()].sort((a, b) => a.name.localeCompare(b.name, 'nl', { numeric: true }));
-  if (!list.length) box.append(h('p', { class: 'hint' }, T('hmie.no_objects')));
+  if (!list.length) box.append(h('p', { class: 'hint' }, T(SkipperEditLoad.ready() ? 'hmie.no_objects' : 'common.loading')));
   let n = 0;
-  // One pass over the tags; looking through all of them for each object takes minutes.
-  const own = new Map(list.map(o => [o.name, []]));
-  for (const t of tags.values()) for (let i = t.name.indexOf('.'); i > 0; i = t.name.indexOf('.', i + 1)) own.get(t.name.slice(0, i))?.push(t);
   for (const o of list) {
-    const attrs = own.get(o.name);
+    const attrs = SkipperEditLoad.parts.get(o.name) || [];
     const hit = !f || o.name.toLowerCase().includes(f) || (o.description || '').toLowerCase().includes(f) || attrs.some(t => t.name.toLowerCase().includes(f));
     if (!hit || n++ > 400) continue;
     const open = !!f && attrs.some(t => t.name.toLowerCase().includes(f));
     const row = h('div', { class: 'obj', draggable: 'true', title: H.L(o, 'description') }, attrs.length ? h('span', { class: 'tw' }, open ? '▾ ' : '▸ ') : '  ', o.name, ' ', h('span', { class: 'tp' }, o.template));
     row.ondragstart = ev => ev.dataTransfer.setData('text/x-skipper', JSON.stringify({ object: o.name }));
     const sub = h('div', { hidden: !open });
-    row.onclick = () => { sub.hidden = !sub.hidden; row.firstChild.textContent = sub.hidden ? '▸ ' : '▾ '; };
-    for (const t of attrs) {
+    row.onclick = () => { fill(); sub.hidden = !sub.hidden; row.firstChild.textContent = sub.hidden ? '▸ ' : '▾ '; };
+    const fill = () => { if (!sub.children.length) for (const t of attrs) {
       const a = h('div', { class: 'obj attr', draggable: 'true' }, t.name.slice(o.name.length + 1), ' ', h('span', { class: 'tp' }, (t.unit || '') + ' ' + (typeof t.data_type === 'string' ? t.data_type : 'STRING')));
       a.ondragstart = ev => ev.dataTransfer.setData('text/x-skipper', JSON.stringify({ tag: t.name }));
       sub.append(a);
-    }
+    } };
+    if (open) fill();
     box.append(row, sub);
   }
 }
@@ -1007,10 +1010,7 @@ function field(target, [key, label, type, extra], onChange, help) {
 function datalists() {
   let dl = $('#dl-obj');
   if (!dl) { document.body.append(h('datalist', { id: 'dl-obj' }), h('datalist', { id: 'dl-tag' }), h('datalist', { id: 'dl-disp' })); }
-  // As one fragment: a plant has more tags than a call can have arguments.
-  const options = names => { const f = document.createDocumentFragment(); for (const n of names) f.append(h('option', { value: n })); return f; };
-  $('#dl-obj').replaceChildren(options(objects.keys()));
-  $('#dl-tag').replaceChildren(options(tags.keys()));
+  // Objects and tags are filled while typing: hmi-edit-load.js.
   $('#dl-disp').replaceChildren(...docs.filter(d => d.kind === 'display').map(d => h('option', { value: d.name })));
 }
 function attrList(obj) {
@@ -1620,7 +1620,7 @@ function fillFpObjects() {
   s.replaceChildren(h('option', { value: '' }, list.length ? T('hmie.pick_object') : T('hmie.no_object')), ...list.map(o => h('option', { value: o.name }, `${o.name} (${o.template})`)));
   s.value = list.some(o => o.name === cur) ? cur : (list[0]?.name || '');
 }
-let fpView = null;
+let fpView = null, fpTimer = null;
 function renderFpPreview() {
   if (kind !== 'faceplate' || !doc) return;
   const obj = fpPreviewObj() || 'OBJECT';
@@ -1632,6 +1632,7 @@ $('#fp-obj').onchange = () => renderFpEditor();
 // ---------------------------------------------------------------- tank/line matrix
 const splitNames = v => String(v || '').split(/[,;\s]+/).map(x => x.trim()).filter(Boolean);
 $('#b-matrix').onclick = () => {
+  if (SkipperEditLoad.after(() => $('#b-matrix').click())) return;
   datalists();
   const tanks = [...objects.values()].filter(o => o.level === 'unit' && /tank|silo/i.test(o.template)).map(o => o.name);
   if (!$('#mx-tanks').value && tanks.length) $('#mx-tanks').value = tanks.join(', ');
@@ -1772,8 +1773,6 @@ addEventListener('beforeunload', ev => { if (dirty()) { ev.preventDefault(); ev.
 async function start() {
   try {
     const info = await api('/api/info'); $('#who').textContent = info.user;
-    const [tl, ol] = await Promise.all([api('/api/tags'), api('/api/objects').catch(() => [])]);
-    tl.forEach(t => tags.set(t.name, t)); ol.forEach(o => objects.set(o.name, o));
     await Promise.all([refreshList(), loadLib()]);
     screenLayout = await SkipperLayout.standard(docs);
     datalists();
@@ -1782,10 +1781,7 @@ async function start() {
     const first = docs.find(d => d.kind === 'display')?.name;
     await openDoc(last && docs.some(d => d.kind === 'display' && d.name === last) ? last : (first || ''));
     if (!first) toast(T('hmie.no_displays_yet'));
-    // Live values for the faceplate preview.
-    const ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/api/ws');
-    let t = null;
-    ws.onmessage = ev => { const m = JSON.parse(ev.data); (m.snapshot || []).concat(m.updates || []).forEach(s => values.set(s.tag, s)); if (kind === 'faceplate' && fpView && !t) t = setTimeout(() => { t = null; fpView.update(); }, 300); };
+    SkipperEditLoad.start().then(() => { datalists(); if (!doc) return; if (kind === 'faceplate') { fillFpObjects(); renderFpEditor(); } else { renderObjects(); draw(); if (!$('#props').contains(document.activeElement)) renderProps(); } });
   } catch (e) { toast(e.message, true); $('#state').textContent = T('common.error', { msg: e.message }); }
 }
 I18n.init().then(() => { $('#lang').appendChild(I18n.picker()); start(); });
