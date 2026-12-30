@@ -19,7 +19,8 @@ modules instead of loose tag lists.
 
 Skipper comes with a small made-up dairy plant on two simulated PLCs: six tanks, a pasteuriser,
 P&ID displays, alarms, trends and batches. No hardware needed, and nothing you do can break
-anything. What there is to try and how to install it: **[The demo plant](docs/help/en/demo-plant.md)**
+anything. One command installs it on an empty Ubuntu 24.04, another also makes the VM on Proxmox.
+What there is to try and how to install it: **[The demo plant](docs/help/en/demo-plant.md)**
 ([Nederlands](docs/help/nl/demo-plant.md)).
 
 ![Overview of the demo plant](docs/images/demo-overview.png)

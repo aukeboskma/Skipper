@@ -6,7 +6,8 @@
 # De andere VM's maak je vanaf de beheer-VM met: sudo skipper-fleet create
 #
 # The updateserver, voor een omgeving zonder internet (docs/updateserver.md), maakt dezelfde regel met
-# `skipper-vm update-server` erachter.
+# `skipper-vm update-server` erachter. Met `skipper-vm demo` erachter krijg je één VM met de
+# demofabriek, om Skipper uit te proberen (docs/help/nl/demo-plant.md).
 #
 # It only adds: it takes a free VM id, and never changes the settings of Proxmox or another
 # VM. When something fails it removes the VM that it was making, and nothing else.
@@ -200,6 +201,7 @@ management() {
     # What manage-1 was called before.
     if [[ $NAME == manage-1 ]] && vm_names | grep -qxF beheer-1; then NAME="beheer-1"; fi
     if vm_names | grep -qxF "$NAME"; then
+        [[ $NAME != demo-1 ]] || die "er is al een VM $NAME. Log daarop in en geef: curl -fsSL ${REPO/github.com/raw.githubusercontent.com}/main/$SETUP | sudo bash"
         [[ $NAME != update-1 ]] || die "er is al een VM $NAME. Log daarop in en geef: cd ~/Skipper && sudo $SETUP"
         die "er is al een VM $NAME. Log daarop in en ga verder met: sudo skipper-fleet create"
     fi
@@ -303,6 +305,11 @@ LATER
     "${on[@]}" "sed -i '/ skipper-install\$/d' ~/.ssh/authorized_keys"
     say "$NAME is klaar"
     [[ $NAME != update-1 ]] || return 0 # what comes next is above
+    if [[ $NAME == demo-1 ]]; then
+        echo "Open https://$address:8443/hmi en log in als engineer, wachtwoord engineer."
+        echo "De browser waarschuwt voor het zelfgemaakte certificaat; dat klopt."
+        return 0
+    fi
     cat <<NEXT
 Ga verder op $NAME om de andere VM's te maken, ook die op je andere Proxmox-server:
   ssh $user@$address
@@ -317,6 +324,10 @@ main() {
         update-server)
             [[ -z $UPDATES ]] || die "de updateserver zelf heeft internet nodig; gebruik de regel uit docs/updateserver.md"
             NAME="update-1" MEMORY=2048 DISK=120 SETUP="deploy/setup-update-server.sh"
+            management ;;
+        demo)
+            [[ -z $UPDATES ]] || die "de demo heeft internet nodig; gebruik de regel uit docs/help/nl/demo-plant.md"
+            NAME="demo-1" MEMORY=8192 DISK=40 SETUP="deploy/demo.sh"
             management ;;
         facts | make) "$@" ;;
         *) die "onbekende opdracht: $1" ;;
