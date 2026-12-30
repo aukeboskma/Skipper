@@ -68,6 +68,9 @@
           const r = await fetch(src).catch(() => null);
           if (r?.ok) y.setAttribute('src', await dataUrl(await r.blob()));
         }
+      } else if (tag === 'image' && x.getAttribute('href')?.startsWith('/')) { // a picture of a display
+        const r = await fetch(x.getAttribute('href')).catch(() => null);
+        if (r?.ok) y.setAttribute('href', await dataUrl(await r.blob()));
       } else if (tag === 'input') {
         if (x.type === 'checkbox' || x.type === 'radio') y.toggleAttribute('checked', x.checked);
         else y.setAttribute('value', x.type === 'password' ? '•'.repeat(x.value.length) : x.value);

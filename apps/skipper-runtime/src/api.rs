@@ -452,6 +452,7 @@ pub fn router(state: St) -> Router {
         .merge(crate::scripts::api::routes())
         .merge(crate::snmp::routes())
         .merge(crate::hmi::routes())
+        .merge(crate::hmi_image::routes())
         .merge(crate::hmi_index::routes())
         .merge(crate::hmi_layout::routes())
         .merge(crate::hmi_manage::routes())

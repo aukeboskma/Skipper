@@ -38,12 +38,24 @@
     for (const n of l.large || []) large.set(n, null);
     return l;
   }
+  // Reads the pictures that `doc` has by their address, so that they show together with the rest.
+  // The browser keeps them: the next display with the same picture has it at once.
+  const shown = new Map(); // address -> the request
+  function pictures(doc) {
+    const need = new Set([...(doc?.elements || []), ...(doc?.shapes || [])].map(e => e.href).filter(h => h?.startsWith('/api/hmi/image/')));
+    const all = Promise.all([...need].map(h => {
+      if (!shown.has(h)) { const i = new Image(); i.src = h; shown.set(h, i.decode().catch(() => { shown.delete(h); })); }
+      return shown.get(h);
+    }));
+    // A slow picture does not hold up the display.
+    return Promise.race([all, new Promise(r => setTimeout(r, 2000))]);
+  }
   // Reads the large symbols that `doc` draws with. To be called before drawing it.
   async function symbols(doc) {
     const need = new Set((doc?.elements || []).map(e => e.symbol).filter(n => large.has(n)));
     await Promise.all([...need].map(n => {
-      if (!large.get(n)) large.set(n, api('/api/hmi/doc?kind=symbol&name=' + encodeURIComponent(n) + version)
-        .then(r => { lib.symbols[n] = { ...r.doc, version: r.version }; })
+      if (!large.get(n)) large.set(n, api('/api/hmi/doc?kind=symbol&name=' + encodeURIComponent(n) + (version || '&images=ref'))
+        .then(async r => { await pictures(r.doc); lib.symbols[n] = { ...r.doc, version: r.version }; })
         .catch(() => { large.set(n, null); })); // drawn as unknown; the next display tries again
       return large.get(n);
     }));
@@ -67,5 +79,5 @@
     return true;
   }
 
-  root.SkipperOpen = { first, saved, remember, library, symbols, rest, after, complete };
+  root.SkipperOpen = { first, saved, remember, library, symbols, pictures, rest, after, complete };
 })(globalThis);

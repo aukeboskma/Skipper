@@ -48,6 +48,7 @@ mod export_views;
 mod fetch;
 mod help;
 mod hmi;
+mod hmi_image;
 mod hmi_index;
 mod hmi_layout;
 mod hmi_load;

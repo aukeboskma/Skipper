@@ -96,6 +96,26 @@ Measured on one machine, with 12,279 objects, 157,626 tags and 186 symbols of a 
 | Manual entry | 0.9 s | 0.2 s | 0.9 s | 0.2 s |
 | Trend with one pen | 0.8 s | 0.3 s | 0.8 s | 0.5 s |
 
+### Pictures
+
+A display or symbol is stored with its pictures inside, also when others have the same one. The
+viewer asks for documents with `images=ref`: it then gets the address of a picture of 4 kB or more,
+made from its content, and reads every picture once. The editor, exports and copies keep getting the
+whole document. Screens without the option work as before.
+
+Measured by opening 186 displays of a plant one after the other, over a simulated 100 Mbit/s with a
+processor at half speed. They hold 598 pictures, 52 different ones:
+
+| | Before | Now |
+|---|---|---|
+| Read from the server | 39.9 MB | 9.3 MB |
+| Memory of the tab afterwards | 721 MB | 589 MB |
+| Time to open a display, median | 0.13 s | 0.11 s |
+| Display with 145 pictures (5 MB) | 0.59 s | 0.20 s |
+
+Joining shapes that never change into one was not built: creating all shapes of a display takes 7 ms
+(median) in that test, so there is little to gain, and shapes stay separate for the editor.
+
 ## Measured
 
 On one machine with 4 cores, with the runtime, PostgreSQL and the load together. The PLCs are
