@@ -4604,9 +4604,9 @@
     "next": "Verder",
     "import_wrong": "Dit bestand kan niet worden geïmporteerd",
     "no_lists": "Er staan geen tekstlijsten in dit bestand.",
-    "import_summary": "{lists} lijsten: {added} nieuwe nummers, {changed} gewijzigd, {removed} verwijderd.",
+    "import_summary": "Lijsten: {lists}. {added} nieuwe nummers, {changed} gewijzigd, {removed} verwijderd.",
     "import_whole": "Verwijder nummers uit deze lijsten die niet in het bestand staan",
-    "imported": "Geïmporteerd: {lists} lijsten.",
+    "imported": "Geïmporteerd. Lijsten: {lists}.",
     "file": {
       "column": "Regel {line}: de kolom \"{what}\" is geen taal. Gebruik een code zoals en of nl.",
       "no_number": "Er is geen kolom \"nummer\".",

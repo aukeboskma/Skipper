@@ -4607,9 +4607,9 @@
     "next": "Next",
     "import_wrong": "This file cannot be imported",
     "no_lists": "There are no text lists in this file.",
-    "import_summary": "{lists} lists: {added} new numbers, {changed} changed, {removed} removed.",
+    "import_summary": "Lists: {lists}. {added} new numbers, {changed} changed, {removed} removed.",
     "import_whole": "Remove numbers from these lists that are not in the file",
-    "imported": "Imported: {lists} lists.",
+    "imported": "Imported. Lists: {lists}.",
     "file": {
       "column": "Line {line}: the column \"{what}\" is not a language. Use a code such as en or nl.",
       "no_number": "There is no column \"number\".",

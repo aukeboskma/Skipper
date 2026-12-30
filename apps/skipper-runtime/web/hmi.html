@@ -392,9 +392,10 @@ function setAlarms(list, objs) {
 function showNode() {
   $('#meta').textContent = `node ${info.node}${info.role && info.role !== 'single' ? ` (${T(info.role === 'active' ? 'node.active' : 'node.standby')})` : ''} · v${info.version}`;
 }
+// Everything again: the values are gone, or a text list changed.
+function redraw() { view?.redrawAll(); SkipperLayout.redraw(); openFps.forEach(f => f.view.update()); }
 function connect() {
   let pending = new Set(), timer = null;
-  const redraw = () => { view?.redrawAll(); SkipperLayout.redraw(); openFps.forEach(f => f.view.update()); };
   const flush = () => { timer = null; const t = pending; pending = new Set(); view?.redraw(t); SkipperLayout.redraw(t); openFps.forEach(f => f.view.update()); };
   H.live.connect(m => {
     if (m.snapshot) { clearTimeout(timer); timer = null; pending.clear(); values.clear(); m.snapshot.forEach(s => values.set(s.tag, s)); redraw(); showNode(); }
@@ -406,7 +407,7 @@ function connect() {
   }, error => toast(error));
 }
 
-SkipperTexts.onChange(() => { redraw(); SkipperLayout.redraw(); });
+SkipperTexts.onChange(redraw);
 SkipperAlarms.onChange(ev => setAlarms(SkipperAlarms.active(), ev.objects));
 window.onAlarmObject = obj => openFaceplate(obj);
 

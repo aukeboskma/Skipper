@@ -327,19 +327,19 @@
   {
    "name": "Demo_Phase_Fill",
    "texts": {
-    "10": {
+    "1": {
      "en": "Open the route",
      "nl": "Route openen"
     },
-    "20": {
+    "2": {
      "en": "First product to drain",
      "nl": "Eerste product naar riool"
     },
-    "30": {
+    "3": {
      "en": "Fill",
      "nl": "Vullen"
     },
-    "40": {
+    "4": {
      "en": "Flush the line",
      "nl": "Leiding naspoelen"
     }
@@ -348,15 +348,15 @@
   {
    "name": "Demo_Phase_Empty",
    "texts": {
-    "10": {
+    "1": {
      "en": "Open the route",
      "nl": "Route openen"
     },
-    "20": {
+    "2": {
      "en": "Empty",
      "nl": "Legen"
     },
-    "30": {
+    "3": {
      "en": "Flush the line",
      "nl": "Leiding naspoelen"
     }

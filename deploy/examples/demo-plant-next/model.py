@@ -53,11 +53,11 @@ REASONS = {
     401: ("Source not available", "Bron niet beschikbaar"),
     402: ("Destination not available", "Bestemming niet beschikbaar"),
 }
-# The steps of a phase are in a list with the name of its template.
+# The steps of a phase are in a list with the name of its template. The built-in simulation stays at step 1.
 STEPS = {
-    "Demo_Phase_Fill": {10: ("Open the route", "Route openen"), 20: ("First product to drain", "Eerste product naar riool"),
-                        30: ("Fill", "Vullen"), 40: ("Flush the line", "Leiding naspoelen")},
-    "Demo_Phase_Empty": {10: ("Open the route", "Route openen"), 20: ("Empty", "Legen"), 30: ("Flush the line", "Leiding naspoelen")},
+    "Demo_Phase_Fill": {1: ("Open the route", "Route openen"), 2: ("First product to drain", "Eerste product naar riool"),
+                        3: ("Fill", "Vullen"), 4: ("Flush the line", "Leiding naspoelen")},
+    "Demo_Phase_Empty": {1: ("Open the route", "Route openen"), 2: ("Empty", "Legen"), 3: ("Flush the line", "Leiding naspoelen")},
 }  # fmt: skip
 TEXT_LISTS = [
     {"name": name, "texts": {str(no): {"en": en, "nl": dutch} for no, (en, dutch) in sorted(texts.items())}}

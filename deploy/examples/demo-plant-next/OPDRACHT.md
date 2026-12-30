@@ -123,7 +123,7 @@ na *Restart*. Een bit is waar als hij blokkeert. Nummer ze vanaf 1 zonder gat.
 **Teksten komen uit lijsten.** De PLC stuurt per voorwaarde een bit (`IL1`) en een nummer (`IL1_Text`); Skipper zoekt de tekst op in een
 lijst. Alle redenen staan samen in `REASONS` in `model.py`, elk met een vast nummer: dezelfde reden heeft overal hetzelfde nummer en
 dezelfde tekst. Kies een logische nummering per soort (tank, fases, apparaten, routes, CIP) en schrijf teksten die een operator meteen
-begrijpt. De stappen staan per fase in `STEPS`. Gebruik zo'n lijst ook voor andere nummers, zoals de foutcode van een
+begrijpt. De stappen staan per fase in `STEPS`, vanaf 1; de ingebouwde simulatie blijft op stap 1 staan. Gebruik zo'n lijst ook voor andere nummers, zoals de foutcode van een
 frequentieregelaar, een CIP-programma of de status van een monster.
 
 | Fase | Stappen, ongeveer | Interlocks | Running faults | Instellingen |
