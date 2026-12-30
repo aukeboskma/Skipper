@@ -200,11 +200,15 @@ async fn do_rename(tx: &Transaction<'_>, d: &Doc, to: &str) -> Result<Option<boo
 }
 
 async fn remove(State(st): State<St>, headers: HeaderMap, Json(d): Json<Doc>) -> Response {
-    let user = match require(&st, &headers, Role::Engineer) {
-        Ok(u) => u,
-        Err(r) => return r,
-    };
-    let mut c = match client(&st).await {
+    match require(&st, &headers, Role::Engineer) {
+        Ok(user) => remove_doc(&st, &user, d.kind, d.name).await,
+        Err(r) => r,
+    }
+}
+
+pub async fn remove_doc(st: &ApiState, user: &str, kind: DocKind, name: String) -> Response {
+    let d = Doc { kind, name };
+    let mut c = match client(st).await {
         Ok(c) => c,
         Err(r) => return r,
     };
@@ -215,7 +219,7 @@ async fn remove(State(st): State<St>, headers: HeaderMap, Json(d): Json<Doc>) ->
     }
     let done = async {
         let tx = c.transaction().await?;
-        let found = do_remove(&tx, &d, &user).await?;
+        let found = do_remove(&tx, &d, user).await?;
         tx.commit().await?;
         Ok::<_, Error>(found)
     }
@@ -227,7 +231,7 @@ async fn remove(State(st): State<St>, headers: HeaderMap, Json(d): Json<Doc>) ->
     }
     st.audit
         .record(
-            AuditEvent::new(Category::Engineering, "hmi_remove", &user).object(format!(
+            AuditEvent::new(Category::Engineering, "hmi_remove", user).object(format!(
                 "{}/{}",
                 d.kind.as_str(),
                 d.name

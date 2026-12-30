@@ -25,6 +25,7 @@ const PAGES: &[&str] = &[
     "/io",
     "/calc",
     "/packages",
+    "/repository",
     // Dividing the PLCs over the servers is part of deploying.
     "/nodes",
 ];
@@ -36,6 +37,7 @@ const API: &[&str] = &[
     "/api/trend/calc/save",
     "/api/packages",
     "/api/nodes",
+    "/api/repository",
     // An extra environment has its own engineering, so it does not belong here either.
     "/api/environments/create",
 ];
@@ -206,6 +208,7 @@ mod tests {
             ("POST", "/api/calc/fill"),
             ("POST", "/api/trend/calc/save"),
             ("PUT", "/api/nodes/devices"),
+            ("POST", "/api/repository/pull"),
             ("POST", "/api/environments/create"),
         ] {
             let r = ask(&st, method, path, false).await;

@@ -52,7 +52,7 @@ Package: skipper
 Version: $VERSION
 Architecture: $(dpkg --print-architecture)
 Maintainer: Skipper <noreply@invalid>
-Depends: python3, libc6, adduser, openssl, sudo
+Depends: python3, libc6, adduser, openssl, sudo, git, openssh-client
 Section: misc
 Priority: optional
 Description: Skipper SCADA

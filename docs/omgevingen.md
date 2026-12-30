@@ -19,6 +19,12 @@ maar geen historie. Ook referentiebatches, berichten, e-mailinstellingen en de W
 | Test | Echte PLC's. In een kopie staan ze uit tot je ze zelf aanzet. |
 | Productie | Echte PLC's. In een kopie staan ze uit tot je ze zelf aanzet. |
 
+## Vullen uit git
+
+Koppel een omgeving op *Ontwikkelen > Git* (`/repository`) aan een git-repository. Je ziet wat er nieuw, gewijzigd of
+verdwenen is, en haalt op wat je aanvinkt. Vergelijken kan overal, ophalen alleen in een simulatie. Zie
+[repository.md](repository.md) (Engels).
+
 ## Simulatie
 
 Een simulatie bereikt nooit een echte PLC. Voordat een driver start, vervangt de runtime het

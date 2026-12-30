@@ -1,5 +1,5 @@
 # Servers and environments
-<!-- screens: /dashboard /system /logs /diagnostics /nodes /environments /simulation -->
+<!-- screens: /dashboard /system /logs /diagnostics /nodes /environments /simulation /repository -->
 
 ## Is everything running?
 
@@ -46,6 +46,10 @@ at the top right of every screen.
 
 On *Environments* (`/environments`), **New environment** makes a copy of an existing one. A simulation
 as a copy of production is the place to practise and try things out.
+
+What is in a git repository, you pull in with *Git* (`/repository`) in the workspace *Engineering*. After
+**Compare** you see what is new, changed or gone, and on which side. **Pull** puts what you tick in the
+environment. That last step is only possible in a simulation. More: [Git](../../repository.md).
 
 In a simulation, *Simulation load* (`/simulation`) makes all values change at once, to see what the
 servers can handle.

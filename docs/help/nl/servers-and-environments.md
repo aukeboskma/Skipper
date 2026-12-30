@@ -1,5 +1,5 @@
 # Servers en omgevingen
-<!-- screens: /dashboard /system /logs /diagnostics /nodes /environments /simulation -->
+<!-- screens: /dashboard /system /logs /diagnostics /nodes /environments /simulation /repository -->
 
 ## Draait alles?
 
@@ -47,6 +47,10 @@ rechtsboven op elk scherm.
 
 Op *Omgevingen* (`/environments`) maak je met **Nieuwe omgeving** een kopie van een bestaande. Een
 simulatie als kopie van productie is de plek om te oefenen en dingen uit te proberen.
+
+Wat in een git-repository staat, haal je op met *Git* (`/repository`) in de werkruimte *Ontwikkelen*. Na
+**Vergelijken** zie je wat nieuw, gewijzigd of verdwenen is, en aan welke kant. Met **Ophalen** komt wat je
+aanvinkt in de omgeving. Dat laatste kan alleen in een simulatie. Meer: [Git](../../repository.md) (Engels).
 
 In een simulatie laat *Belasting simulatie* (`/simulation`) alle waarden tegelijk veranderen, om te zien
 wat de servers aankunnen.

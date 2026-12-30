@@ -142,6 +142,7 @@ what happens when it fails: **[The machines](docs/help/en/machines.md)**
   object and hours, and who hears that a line stands still for too long; after a switchover
   nothing is mailed twice ([docs](docs/mail.md)).
 - **Environments:** fully separate installations on one server (production, test, simulation), each with its own process and databases; a simulation never reaches a PLC ([docs](docs/omgevingen.md)).
+- **Link with git:** link an environment to a git repository, see what is new, changed or gone and on which side, and pull what you choose into a simulation ([docs](docs/repository.md)).
 - **Workspaces:** operation, analysis, recipes, engineering and administration each have their own colour and menu, with one button to switch ([docs](docs/workspaces.md)). All screens share one style ([rules](docs/ui-style.md)).
 - **Tour:** a button below every screen explains its parts one by one, only those that the user may use ([docs](docs/tour.md)).
 - **Help on every screen:** the button *?* or F1 opens the page about that screen, in English or Dutch, with search and without internet. The same pages are on GitHub: [help](docs/help/en/README.md) ([Nederlands](docs/help/nl/README.md)).

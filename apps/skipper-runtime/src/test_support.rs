@@ -47,6 +47,7 @@ pub fn state(conn: String) -> Arc<ApiState> {
         i18n: Arc::new(crate::i18n::Catalogs::load(&Default::default()).expect("catalogs")),
         environments: crate::environments::Environments::new(&cfg),
         secrets: Default::default(),
+        repository: crate::repository::Repository::new(&cfg),
     })
 }
 pub fn headers(user: &str) -> HeaderMap {

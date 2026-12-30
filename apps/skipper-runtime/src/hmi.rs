@@ -1102,22 +1102,26 @@ async fn history(State(st): State<St>, headers: HeaderMap, Query(q): Query<HistQ
 }
 
 #[derive(Deserialize)]
-struct SaveReq {
-    kind: DocKind,
-    name: String,
-    doc: Value,
+pub struct SaveReq {
+    pub kind: DocKind,
+    pub name: String,
+    pub doc: Value,
     #[serde(default)]
-    comment: Option<String>,
+    pub comment: Option<String>,
     /// Release the new version right away.
     #[serde(default)]
-    release: bool,
+    pub release: bool,
 }
 
 async fn save(State(st): State<St>, headers: HeaderMap, Json(req): Json<SaveReq>) -> Response {
-    let user = match require(&st, &headers, Role::Engineer) {
-        Ok(u) => u,
-        Err(r) => return r,
-    };
+    match require(&st, &headers, Role::Engineer) {
+        Ok(user) => save_doc(&st, &user, req).await,
+        Err(r) => r,
+    }
+}
+
+/// Check, save and audit a new version.
+pub async fn save_doc(st: &ApiState, user: &str, req: SaveReq) -> Response {
     if let Err(e) = check_name(&req.name) {
         return err(StatusCode::UNPROCESSABLE_ENTITY, e);
     }
@@ -1139,7 +1143,7 @@ async fn save(State(st): State<St>, headers: HeaderMap, Json(req): Json<SaveReq>
         )
             .into_response();
     }
-    let mut c = match client(&st).await {
+    let mut c = match client(st).await {
         Ok(c) => c,
         Err(r) => return r,
     };
@@ -1201,7 +1205,7 @@ async fn save(State(st): State<St>, headers: HeaderMap, Json(req): Json<SaveReq>
             Ok(Some(p)) => return crate::packages::held(&req.name, &p),
             Err(e) => return db_err(e),
         }
-        if let Err(e) = put_release(&tx, req.kind, &req.name, &version.to_string(), &user).await {
+        if let Err(e) = put_release(&tx, req.kind, &req.name, &version.to_string(), user).await {
             return db_err(e);
         }
     }
@@ -1209,7 +1213,7 @@ async fn save(State(st): State<St>, headers: HeaderMap, Json(req): Json<SaveReq>
         return db_err(e);
     }
     let old = prev.as_ref().map(|(v, _)| v.to_string());
-    let mut e = AuditEvent::new(Category::Engineering, "hmi_save", &user)
+    let mut e = AuditEvent::new(Category::Engineering, "hmi_save", user)
         .object(format!("{}/{}", req.kind.as_str(), req.name))
         .change(old.map(Value::from), Some(json!(version.to_string())))
         .details(json!({ "bytes": size, "released": req.release }));
@@ -1219,12 +1223,12 @@ async fn save(State(st): State<St>, headers: HeaderMap, Json(req): Json<SaveReq>
     st.audit.record(e).await;
     if req.release {
         audit_release(
-            &st,
+            st,
             req.kind,
             &req.name,
             None,
             &version.to_string(),
-            &user,
+            user,
             comment,
         )
         .await;

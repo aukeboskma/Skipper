@@ -1325,6 +1325,7 @@
     "only_simulation": "Dit is een schermserver. Daarom kun je hier alleen een simulatie maken. Gebruik voor een test met echte PLC's een aparte Skipper.",
     "open": "Openen",
     "open_eng": "Engineering",
+    "open_git": "Git",
     "open_hmi": "Bedienen",
     "remove": "Verwijderen…",
     "remove_help": "De omgeving stopt en verdwijnt uit de lijst. De databases blijven op de server staan. Typ de naam {name} ter bevestiging.",
@@ -3072,6 +3073,7 @@
     "parameters": "Parameters",
     "parameter_sets": "Wijzigingssets",
     "recipes": "Recepten",
+    "repository": "Git",
     "rights": "Rechten",
     "roles": "Rollen",
     "screenshots": "Screenshots",
@@ -3690,6 +3692,130 @@
     "via_plc": "uit de PLC",
     "waiting": "Aangeboden door {user} op {time}; wacht op goedkeuring.",
     "yes": "ja"
+  },
+  "repository": {
+    "title": "Git",
+    "link": "Koppeling met een git-repository",
+    "edit": "Wijzigen",
+    "url": "Adres van de repository",
+    "url_help": "SSH, zoals git@git.example.com:team/fabriek.git, of een adres dat met https:// begint. Bij SSH maakt Skipper zelf een sleutel. Skipper leest alleen en verandert niets in git.",
+    "branch": "Tak (branch)",
+    "branch_none": "hoofdtak",
+    "folder": "Map in de repository",
+    "folder_none": "alles",
+    "user": "Gebruikersnaam",
+    "user_none": "niet nodig bij een token",
+    "password": "Wachtwoord of token",
+    "where": "Tak: {branch} · Map: {folder}",
+    "unlink": "Ontkoppelen",
+    "unlink_text": "De omgeving blijft zoals hij is. Alleen de koppeling, de sleutel en wat Skipper onthield over eerdere vergelijkingen gaan weg.",
+    "key": "Sleutel van Skipper",
+    "key_help": "Zet deze openbare sleutel bij de repository als deploy key, met alleen leesrecht:",
+    "copy": "Kopiëren",
+    "copied": "Gekopieerd",
+    "new_key": "Nieuwe sleutel",
+    "new_key_text": "De oude sleutel werkt daarna niet meer. Zet de nieuwe bij de repository.",
+    "only_compare": "Deze omgeving is geen simulatie. Je kunt hier vergelijken, maar niet ophalen: zo komt er nooit per ongeluk iets uit git bij een echte PLC.",
+    "differences": "Verschillen",
+    "compare": "Vergelijken",
+    "not_yet": "Nog niet vergeleken sinds Skipper gestart is.",
+    "step": {
+      "fetch": "Ophalen uit git…",
+      "read": "Bestanden lezen…",
+      "compare": "Vergelijken met deze omgeving…",
+      "objects": "Objecten opslaan…",
+      "displays": "Beelden opslaan…",
+      "deploy": "Deployen…"
+    },
+    "pulled": "Opgehaald: {saved} objecten, {displays} beelden, {removed} verwijderd. Nog niet gedeployd.",
+    "pulled_deployed": "Opgehaald en gedeployd: {saved} objecten, {displays} beelden, {removed} verwijderd.",
+    "any": "Alle verschillen {n}",
+    "state": {
+      "new": "Nieuw",
+      "changed_there": "Gewijzigd in git",
+      "changed_both": "Aan beide kanten gewijzigd",
+      "different": "Verschilt",
+      "changed_here": "Hier gewijzigd",
+      "deleted_here": "Hier verwijderd",
+      "removed": "Verdwenen uit git",
+      "only_here": "Alleen hier"
+    },
+    "about": {
+      "new": "Staat in git en nog niet in deze omgeving",
+      "changed_there": "In git gewijzigd, hier niet",
+      "changed_both": "In git én hier gewijzigd sinds ze gelijk waren",
+      "different": "Nooit gelijk geweest, dus niet bekend wie het wijzigde",
+      "changed_here": "Hier gewijzigd, in git niet",
+      "deleted_here": "Hier verwijderd, staat nog in git",
+      "removed": "Stond in git en nu niet meer",
+      "only_here": "Heeft nooit in git gestaan. Ophalen laat dit met rust"
+    },
+    "lose": {
+      "changed_both": "De wijziging van hier wordt vervangen door die uit git.",
+      "different": "Wat hier staat, wordt vervangen door wat in git staat.",
+      "changed_here": "De wijziging van hier wordt teruggedraaid.",
+      "removed": "Wordt ook hier verwijderd."
+    },
+    "kind": {
+      "template": "Template",
+      "instance": "Object",
+      "device": "PLC",
+      "display": "Beeld",
+      "symbol": "Symbool",
+      "faceplate": "Faceplate",
+      "layout": "Schermindeling"
+    },
+    "col": {
+      "name": "Naam",
+      "kind": "Soort",
+      "state": "Verschil",
+      "what": "Wat ophalen verandert"
+    },
+    "all": "Alles in deze lijst",
+    "all_kinds": "Alle soorten",
+    "search": "Zoek op naam of area",
+    "more": "De eerste {n} van {all}; zoek om de rest te zien.",
+    "commit": "Git: {id} “{title}” van {author}, {at}.",
+    "same_count": "{n} gelijk.",
+    "same": "Geen verschillen met git.",
+    "checked_out": "Uitgecheckt door {user}",
+    "problems": "Alles tegelijk ophalen zou nu geweigerd worden:",
+    "other_files": "Overgeslagen, geen bestanden van Skipper: {files}",
+    "io_points": "De bestanden bevatten ook {n} regels van de IO-lijst. Die worden niet vergeleken en niet opgehaald.",
+    "chosen": "{n} gekozen. Wat ze nodig hebben en hier nog niet staat, komt vanzelf mee.",
+    "deploy": "daarna deployen",
+    "pull": "Ophalen",
+    "sure": "Weet je het zeker?",
+    "error": {
+      "url": "Geef een adres als git@server:map/naam.git of https://server/map/naam.git.",
+      "url_password": "Zet het wachtwoord niet in het adres maar in het eigen veld.",
+      "branch_name": "Deze naam van een tak kan niet.",
+      "folder_name": "Geef een map in de repository, zonder .. erin.",
+      "password_again": "Geef het wachtwoord opnieuw: het oude hoorde bij een andere server of gebruiker.",
+      "password": "Het opgeslagen wachtwoord of de sleutel is niet te lezen.",
+      "login": "De git-server laat Skipper niet binnen. Staat de sleutel bij de repository, of klopt het wachtwoord?",
+      "branch": "Deze tak bestaat niet in de repository.",
+      "folder": "Deze map bestaat niet in de repository.",
+      "not_found": "De repository is niet gevonden. Klopt het adres, en mag deze sleutel of gebruiker erbij?",
+      "network": "De git-server is niet te bereiken vanaf deze server.",
+      "certificate": "Het certificaat van de git-server wordt niet vertrouwd.",
+      "host_key": "De git-server heeft een andere sleutel dan eerst. Klopt dat, sla de koppeling dan opnieuw op.",
+      "timeout": "Git doet er te lang over.",
+      "no_git": "Git staat niet op deze server. Werk de server bij via de beheerpagina.",
+      "git": "Git geeft een fout:",
+      "disk": "Skipper kan niet schrijven op deze server:",
+      "database": "De configuratiedatabase geeft een fout:",
+      "content": "Een bestand in de repository klopt niet, dus er is niet vergeleken:",
+      "nothing": "Er staan geen bestanden van Skipper in deze map.",
+      "moved": "Deze zijn hier gewijzigd na het vergelijken. Er is niets opgehaald; kijk eerst naar de nieuwe verschillen.",
+      "save": "Opslaan is geweigerd. Wat hieronder nog als verschil staat, is niet opgehaald:",
+      "deploy": "Alles is opgeslagen, maar de deploy is mislukt:",
+      "busy": "Er loopt al een vergelijking of ophaalactie.",
+      "compare_first": "Vergelijk eerst opnieuw.",
+      "choice": "Kies uit de lijst met verschillen.",
+      "not_simulation": "Ophalen kan alleen in een simulatie.",
+      "no_link": "Er is geen koppeling."
+    }
   },
   "rights": {
     "add_user": "Uitzondering voor gebruiker toevoegen",
@@ -4622,6 +4748,24 @@
         "list": { "title": "Pakketten", "text": "Een pakket bevat wijzigingen aan beelden die bij elkaar horen." },
         "package": { "title": "Testen, goedkeuren, publiceren", "text": "Die stappen doorloop je hier. Operators krijgen alles in één keer, en je kunt ook weer terug." },
         "new": { "title": "Nieuw pakket", "text": "Begin hier als je meerdere wijzigingen samen wilt publiceren." }
+      },
+      "repository": {
+        "link": {
+          "title": "De koppeling",
+          "text": "Uit welke git-repository, tak en map deze omgeving kan ophalen."
+        },
+        "compare": {
+          "title": "Vergelijken",
+          "text": "Haalt de nieuwste versie uit git en toont wat er anders is. Er verandert nog niets."
+        },
+        "differences": {
+          "title": "De verschillen",
+          "text": "Nieuw, gewijzigd of verdwenen, en aan welke kant. Vink aan wat je wilt hebben."
+        },
+        "pull": {
+          "title": "Ophalen",
+          "text": "Zet wat je aanvinkte in deze omgeving. Dit kan alleen in een simulatie."
+        }
       },
       "layout": {
         "list": { "title": "Indelingen", "text": "Een indeling zet een vast menu om de procesbeelden heen." },

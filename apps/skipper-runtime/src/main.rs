@@ -75,6 +75,7 @@ mod parameter_sets;
 mod parameters;
 mod procedures;
 mod recipes;
+mod repository;
 mod rights;
 mod roles;
 mod screenshots;
@@ -923,6 +924,7 @@ async fn serve_api(s: Serve<'_>) -> Result<()> {
         i18n: Arc::new(i18n::Catalogs::load(&cfg.i18n)?),
         environments: environments.clone(),
         secrets: secrets::Secrets::load(cfg)?,
+        repository: repository::Repository::new(cfg),
     });
     users::spawn_refresh(state.clone());
     directory::spawn_refresh(state.clone());
