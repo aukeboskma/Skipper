@@ -54,7 +54,7 @@ keep one window fast is to draw less:
 A web page can move work to other cores (web workers), but not drawing. Measured under full load
 on displays of 1,400 to 8,400 shapes: unpacking the values takes about 0.1 % of one core and all
 conditions and formulas together about 1 %. Another core could take over no more than that, and
-copying the values to it costs about as much. The browser already turns the drawing into pixels on
+copying the values to it takes time as well. The browser already turns the drawing into pixels on
 other threads. On the server, drivers, history, scripts and web connections are already spread, see
 the table above.
 
