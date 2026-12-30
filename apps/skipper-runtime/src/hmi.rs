@@ -876,7 +876,9 @@ struct ListEntry {
     latest: String,
     saved_by: String,
     saved_at: chrono::DateTime<chrono::Utc>,
-    /// Templates it belongs to.
+    /// Templates it belongs to: for a display or symbol its own template first, then the
+    /// templates that show it as inherited (`inheritedBy`, e.g. from an import whose templates
+    /// carry no parent).
     templates: Vec<String>,
     /// The start screen.
     home: bool,
@@ -906,7 +908,10 @@ async fn list(State(st): State<St>, headers: HeaderMap, Query(q): Query<ListQ>) 
             "SELECT DISTINCT ON (d.kind, d.name) d.kind, d.name, d.major, d.minor, d.patch,
                     coalesce(rd.doc->>'title', d.doc->>'title', d.name), r.version, d.saved_by, d.saved_at,
                     CASE WHEN d.kind = 'faceplate' THEN d.doc->'appliesTo'
-                         ELSE jsonb_build_array(d.doc->'template') END,
+                         ELSE jsonb_build_array(d.doc->'template')
+                              || CASE WHEN jsonb_typeof(d.doc->'template') = 'string'
+                                       AND jsonb_typeof(d.doc->'inheritedBy') = 'array'
+                                      THEN d.doc->'inheritedBy' ELSE '[]' END END,
                     coalesce(rd.doc->'home' = 'true', false),
                     CASE WHEN $2 AND d.kind = 'display' THEN rd.doc END
              FROM hmi_doc d
