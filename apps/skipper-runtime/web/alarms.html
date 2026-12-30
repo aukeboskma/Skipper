@@ -212,6 +212,8 @@ function occurrence(e) {
     mk('td', {}, mk('a', { href: '/trend?tag=' + encodeURIComponent(e.tag), title: T('alarm.open_trend', { tag: e.tag }) }, e.object)), mk('td', { class: 'wrap' }, I18n.text(e, 'message') || e.alarm),
     mk('td', {}, at(e.raised_at)), mk('td', {}, at(e.acked_at)), mk('td', {}, e.acked_by || ''),
     mk('td', {}, at(e.cleared_at) || mk('b', {}, T(e.ended_at ? 'alarm.removed' : 'alarm.still_active'))), mk('td', {}, span(e.raised_at, e.cleared_at)), mk('td', {}, span(e.raised_at, e.acked_at)));
+  // Still waiting for it: the same menu as in the current list.
+  if (!e.acked_at) A.menu(tr, () => A.row(e.tag, e.alarm), () => tr.replaceWith(occurrence({ ...e, acked_at: new Date().toISOString(), acked_by: $('#who').textContent })));
   return tr;
 }
 async function loadHistory(next) {

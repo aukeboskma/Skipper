@@ -301,6 +301,7 @@ function runAction(e, ev) {
 // ---- context menu from the faceplate's menu configuration ----
 function closeMenu() { document.querySelectorAll('.menu').forEach(m => m.remove()); }
 document.addEventListener('click', closeMenu);
+document.addEventListener('contextmenu', closeMenu, true);
 function showMenu(e, x, y) {
   closeMenu();
   const [, fp] = H.faceplateFor(e.object, lib, objects, e.faceplate);

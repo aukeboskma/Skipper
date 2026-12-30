@@ -16,6 +16,7 @@
       "other": "{count} alarms acknowledged"
     },
     "active_title": "Active alarms",
+    "already_acked": "Already acknowledged",
     "and_more": "and {count} more",
     "by_area": "Area",
     "by_section": "Section",
@@ -73,6 +74,7 @@
       "other": "{count} hours"
     },
     "list": "Alarm list",
+    "may_not_ack": "You may not acknowledge this alarm",
     "minutes": "{count} minutes",
     "next": "Next alarm",
     "no_connection": "No connection: the alarm list is not up to date.",

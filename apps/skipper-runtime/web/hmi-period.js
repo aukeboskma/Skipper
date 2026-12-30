@@ -107,7 +107,9 @@
           const cells = [mk('td', {}, A?.badge ? A.badge(a.priority) : String(a.priority)), mk('td', {}, a.object || a.tag), mk('td', { class: 'wrap' }, (window.I18n?.text ? I18n.text(a, 'message') : a.message) || a.alarm),
             mk('td', {}, at(a.raised_at)), mk('td', {}, at(a.acked_at)), mk('td', { class: 'muted' }, a.acked_by || ''),
             mk('td', {}, at(a.cleared_at) || mk('b', {}, tr(a.ended_at ? 'alarm.removed' : 'alarm.still_active', {}, ''))), mk('td', { class: 'muted' }, dur(a.raised_at, a.cleared_at))];
-          body.append(mk('tr', {}, cells.slice(0, cols.length)));
+          const row = mk('tr', {}, cells.slice(0, cols.length)); body.append(row);
+          // The server writes it down a moment later; who scrolled down keeps the place.
+          if (!a.acked_at) A?.menu?.(row, () => A.row(a.tag, a.alarm), () => { cells[4].textContent = at(new Date().toISOString()); setTimeout(() => { if (!scroll.scrollTop) load(); }, 1500); });
         }
         more.hidden = got.length < 200;
         foot.textContent = rows.length ? tr('hmi.period.count', { count: rows.length, from: at(p.from), to: at(p.to) }, `${rows.length}`) : tr('alarm.no_history', {}, 'Nothing in this period.');

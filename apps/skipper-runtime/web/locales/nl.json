@@ -16,6 +16,7 @@
       "other": "{count} alarmen geaccepteerd"
     },
     "active_title": "Actieve alarmen",
+    "already_acked": "Al geaccepteerd",
     "and_more": "en nog {count}",
     "by_area": "Gebied",
     "by_section": "Sectie",
@@ -70,6 +71,7 @@
     "history_more": "Eerste {count} regels; scroll verder voor meer",
     "hours": "{count} uur",
     "list": "Alarmlijst",
+    "may_not_ack": "Je mag dit alarm niet accepteren",
     "minutes": "{count} minuten",
     "next": "Volgend alarm",
     "no_connection": "Geen verbinding: de alarmlijst is niet actueel.",

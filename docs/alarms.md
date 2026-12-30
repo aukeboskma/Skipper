@@ -36,6 +36,14 @@ top, in the colour of the alarm:
 
 When the connection is lost the line turns purple and says that the list is not up to date.
 
+## Right mouse button
+
+A click with the right mouse button on an alarm opens a menu with **Acknowledge**: in the alarm
+line, the window, every alarm list, the alarm page (also in the history, while the alarm still
+waits for it) and faceplates. The rights and the audit trail are those of the button. When it is
+not possible, the menu says why. It also works on an alarm line or list with `ack` switched off:
+that only hides the buttons.
+
 ## Alarm page
 
 ![Alarm page inside a screen layout](images/alarm-page.png)
@@ -159,5 +167,8 @@ objects and everything below them:
   I18n.init().then(() => SkipperAlarms.list(document.querySelector('#box'), { objects: ['TA100100'] }));
 </script>
 ```
+
+`SkipperAlarms.menu(element, () => row)` gives an alarm that you draw yourself the menu of the
+right mouse button.
 
 Only the rows in view are drawn, and the runtime sends changes at most four times a second.

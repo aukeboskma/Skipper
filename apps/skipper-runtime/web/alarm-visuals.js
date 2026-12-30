@@ -78,6 +78,8 @@
     const ackBtn = mk('button', { class: 'fa-btn', onclick: () => { if (ackBtn.alarm) A.ack([ackBtn.alarm]); } }, T('alarm.ack'));
     const root = mk('div', { class: 'av av-line' }, o.counts === false ? null : counts, cur, ackBtn, step, mk('button', { class: 'fa-btn', onclick: () => popup({ ...o, under: root }) }, T('alarm.list') + ' ▾'));
     el.append(root);
+    // Also without the button (o.ack: false): the rights decide.
+    A.menu(cur, () => A.connected && ackBtn.alarm);
 
     function move(d) {
       if (!l.length) return;
