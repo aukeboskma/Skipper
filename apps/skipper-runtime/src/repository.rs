@@ -25,6 +25,7 @@
 mod compare;
 mod content;
 mod git;
+mod parallel;
 #[cfg(test)]
 mod tests;
 
@@ -39,6 +40,7 @@ use axum::routing::{get, post};
 use axum::{Json, Router};
 use compare::{Item, State as Difference};
 use content::{Hashes, Key, Kind, There};
+use futures_util::stream::{self, StreamExt, TryStreamExt};
 use git::{Access, Commit, Failure, Git};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
@@ -47,6 +49,7 @@ use skipper_config::checkout::Need;
 use skipper_config::{Changes, ConfigError, ConfigStore};
 use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use tokio_postgres::Client;
 
@@ -532,7 +535,16 @@ async fn fetch_and_compare(st: &ApiState) -> Result<Comparison, Failure> {
         },
     };
     let commit = st.repository.git().fetch(&access).await?;
-    compare_with(st, &c, commit, l.settings.folder).await
+    let there = read(&st.repository, &commit, &l.settings.folder).await?;
+    compare_with(st, &c, commit, l.settings.folder, there).await
+}
+
+async fn read(repo: &Repository, commit: &Commit, folder: &str) -> Result<There, Failure> {
+    repo.step("read", 0, 0);
+    There::read(&repo.git(), &commit.id, folder, |n, all| {
+        repo.step("read", n, all);
+    })
+    .await
 }
 
 /// What this environment has: the newest version of everything, also when it is not released.
@@ -541,7 +553,11 @@ async fn here(
     c: &Client,
 ) -> Result<(skipper_model::deploy::Model, Hashes), Failure> {
     let model = store(st)?.configured().await.map_err(db)?;
-    let mut hashes = content::hashes_of(&model);
+    let (model, mut hashes) = parallel::compute(move || {
+        let hashes = content::hashes_of(&model);
+        (model, hashes)
+    })
+    .await?;
     // Makes the tables when nobody opened a display yet.
     let mut hmi = skipper_historian::connect(st.config_conn.as_deref().unwrap_or_default())
         .await
@@ -555,7 +571,7 @@ async fn here(
         )
         .await
         .map_err(db)?;
-    // One by one: together they can be hundreds of megabytes.
+    // A few at a time: together they can be hundreds of megabytes.
     let one = c
         .prepare(
             "SELECT doc FROM hmi_doc
@@ -563,15 +579,24 @@ async fn here(
         )
         .await
         .map_err(db)?;
-    for r in newest {
-        let (kind, name): (String, String) = (r.get(0), r.get(1));
-        let v: [i32; 3] = [r.get(2), r.get(3), r.get(4)];
-        let doc = c
-            .query_opt(&one, &[&kind, &name, &v[0], &v[1], &v[2]])
-            .await;
-        if let (Some(kind), Some(doc)) = (Kind::parse(&kind), doc.map_err(db)?) {
-            hashes.insert((kind, name), content::hash(&doc.get(0)));
-        }
+    let one = &one;
+    let mut documents = stream::iter(newest)
+        .map(|r| async move {
+            let (kind, name): (String, String) = (r.get(0), r.get(1));
+            let v: [i32; 3] = [r.get(2), r.get(3), r.get(4)];
+            let doc = c
+                .query_opt(one, &[&kind, &name, &v[0], &v[1], &v[2]])
+                .await
+                .map_err(db)?;
+            let (Some(kind), Some(doc)) = (Kind::parse(&kind), doc) else {
+                return Ok(None);
+            };
+            let hash = parallel::compute(move || content::hash(&doc.get(0))).await?;
+            Ok::<_, Failure>(Some(((kind, name), hash)))
+        })
+        .buffer_unordered(parallel::width());
+    while let Some(d) = documents.try_next().await? {
+        hashes.extend(d);
     }
     Ok((model, hashes))
 }
@@ -581,13 +606,9 @@ async fn compare_with(
     c: &Client,
     commit: Commit,
     folder: String,
+    there: There,
 ) -> Result<Comparison, Failure> {
     let repo = &st.repository;
-    repo.step("read", 0, 0);
-    let there = There::read(&repo.git(), &commit.id, &folder, |n, all| {
-        repo.step("read", n, all);
-    })
-    .await?;
     if there.hashes.is_empty() {
         let e = format!("{} other JSON files", there.other.len());
         return Err(Failure::new("nothing", e));
@@ -611,7 +632,14 @@ async fn compare_with(
     changes.instances = pick(&m.instances, |i| differs(Kind::Instance, &i.name));
     changes.devices = devices(&m.devices, &model.devices, |n| differs(Kind::Device, n));
     let mut problems = Vec::new();
-    match store.preview(&changes).await {
+    // Checking the whole plant takes seconds, and says nothing when nothing differs.
+    let nothing =
+        changes.templates.is_empty() && changes.instances.is_empty() && changes.devices.is_empty();
+    let preview = match nothing {
+        true => Ok(Vec::new()),
+        false => store.preview(&changes).await,
+    };
+    match preview {
         Ok(saved) => {
             let mut details: HashMap<Key, Vec<String>> = saved
                 .into_iter()
@@ -762,7 +790,15 @@ async fn start_pull(
     };
     tokio::spawn(async move {
         let st = &job.0;
-        let outcome = pull(st, &user, &seen, wanted, req.deploy).await;
+        // Read once, also for the comparison afterwards.
+        let there = read(&st.repository, &seen.commit, &seen.folder).await;
+        let (there, outcome) = match there {
+            Ok(t) => {
+                let done = pull(st, &user, &seen, &t, wanted, req.deploy).await;
+                (Ok(t), done)
+            }
+            Err(f) => (Err(f.clone()), Err(f)),
+        };
         let mut e = AuditEvent::new(Category::Engineering, "repository_pulled", user)
             .object(seen.commit.id.clone())
             .details(json!({ "title": seen.commit.title, "done": outcome.as_ref().ok() }));
@@ -773,7 +809,7 @@ async fn start_pull(
         // Also after a failure: a part may have been saved.
         let again = async {
             let c = database(st).await.map_err(db)?;
-            compare_with(st, &c, seen.commit.clone(), seen.folder.clone()).await
+            compare_with(st, &c, seen.commit.clone(), seen.folder.clone(), there?).await
         };
         let again = again.await;
         let mut w = st.repository.work();
@@ -796,15 +832,11 @@ async fn pull(
     st: &ApiState,
     user: &str,
     seen: &Comparison,
+    there: &There,
     wanted: BTreeSet<Key>,
     deploy: bool,
 ) -> Result<Pulled, Failure> {
     let (repo, git, store) = (&st.repository, st.repository.git(), store(st)?);
-    repo.step("read", 0, 0);
-    let there = There::read(&git, &seen.commit.id, &seen.folder, |n, all| {
-        repo.step("read", n, all);
-    })
-    .await?;
     let c = database(st).await.map_err(db)?;
     let (model, now) = here(st, &c).await?;
     let chosen: Vec<&Item> = seen
@@ -828,12 +860,26 @@ async fn pull(
         .into_iter()
         .partition(|k| !there.hashes.contains_key(k));
     let mut symbols = HashMap::new();
-    for key in take.iter().filter(|k| k.0 == Kind::Display) {
-        let doc = there.document(&git, key).await?;
-        let used = compare::symbols_in(crate::hmi::DocKind::Display, &doc);
-        symbols.insert(key.clone(), used);
+    let displays: Vec<Key> = take
+        .iter()
+        .filter(|k| k.0 == Kind::Display)
+        .cloned()
+        .collect();
+    let mut used = stream::iter(displays)
+        .map(|key| {
+            let git = &git;
+            async move {
+                let doc = there.document(git, &key).await?;
+                let used = compare::symbols_in(crate::hmi::DocKind::Display, &doc);
+                Ok::<_, Failure>((key, used))
+            }
+        })
+        .buffer_unordered(parallel::width());
+    while let Some((key, names)) = used.try_next().await? {
+        symbols.insert(key, names);
     }
-    let take = compare::with_needs(&take, &there, &now, &symbols);
+    drop(used);
+    let take = compare::with_needs(&take, there, &now, &symbols);
 
     let has = |set: &BTreeSet<Key>, k: Kind, n: &String| set.contains(&(k, n.clone()));
     let names = |k: Kind| -> Vec<String> {
@@ -872,21 +918,33 @@ async fn pull(
     }
     let documents: Vec<(&Key, crate::hmi::DocKind)> =
         take.iter().filter_map(|k| Some((k, k.0.doc()?))).collect();
-    for (n, (key, kind)) in documents.iter().enumerate() {
-        repo.step("displays", n, documents.len());
-        let req = crate::hmi::SaveReq {
-            kind: *kind,
-            name: key.1.clone(),
-            doc: there.document(&git, key).await?,
-            comment: Some(comment.clone()),
-            release: true,
-        };
-        let r = crate::hmi::save_doc(st, user, req).await;
-        if !r.status().is_success() {
-            return Err(named(&key.1, failed("save", r).await));
+    let ready = AtomicUsize::new(0);
+    repo.step("displays", 0, documents.len());
+    // Several at once, but first all symbols and only then the displays that use them.
+    for same_kind in documents.chunk_by(|a, b| a.0 .0 == b.0 .0) {
+        let (git, comment, ready, total) = (&git, &comment, &ready, documents.len());
+        let mut work = Vec::with_capacity(same_kind.len());
+        for (key, kind) in same_kind {
+            work.push(async move {
+                let req = crate::hmi::SaveReq {
+                    kind: *kind,
+                    name: key.1.clone(),
+                    doc: there.document(git, key).await?,
+                    comment: Some(comment.clone()),
+                    release: true,
+                };
+                let r = crate::hmi::save_doc(st, user, req).await;
+                if !r.status().is_success() {
+                    return Err(named(&key.1, failed("save", r).await));
+                }
+                let n = ready.fetch_add(1, Ordering::Relaxed) + 1;
+                repo.step("displays", n, total);
+                Ok(())
+            });
         }
-        done.displays += 1;
+        parallel::each(work).await?;
     }
+    done.displays = documents.len();
     for key in &gone {
         if let Some(kind) = key.0.doc() {
             let r = crate::hmi_manage::remove_doc(st, user, kind, key.1.clone()).await;

@@ -5,7 +5,9 @@
 //! Other JSON files are left alone, and the screen says which.
 
 use super::git::{Failure, File, Git};
+use super::parallel::{compute, width};
 use crate::hmi::DocKind;
+use futures_util::stream::{self, StreamExt, TryStreamExt};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
@@ -83,6 +85,33 @@ struct Documents {
     documents: Vec<Document>,
 }
 
+/// One file, with the hashes of what is in it.
+enum Read {
+    Objects(Box<Changes>, Hashes),
+    Documents(Vec<(Key, String)>),
+    Other,
+}
+
+fn read(path: &str, bytes: &[u8]) -> Result<Read, String> {
+    Ok(match parse(path, bytes)? {
+        Content::Objects(mut c) => {
+            let m = Model {
+                templates: std::mem::take(&mut c.templates),
+                instances: std::mem::take(&mut c.instances),
+                devices: std::mem::take(&mut c.devices),
+            };
+            let hashes = hashes_of(&m);
+            (c.templates, c.instances, c.devices) = (m.templates, m.instances, m.devices);
+            Read::Objects(c, hashes)
+        }
+        Content::Documents(l) => {
+            let key = |d: Document| ((Kind::from(d.kind), d.name), hash(&d.doc));
+            Read::Documents(l.into_iter().map(key).collect())
+        }
+        Content::Other => Read::Other,
+    })
+}
+
 enum Content {
     Objects(Box<Changes>),
     Documents(Vec<Document>),
@@ -125,10 +154,19 @@ impl There {
     ) -> Result<There, Failure> {
         let files = git.files(commit, folder).await?;
         let (mut out, mut errors, all) = (There::default(), Vec::new(), files.len());
-        for (n, f) in files.into_iter().enumerate() {
+        // Several files at once, but in the order of the list.
+        let mut files = stream::iter(files)
+            .map(|f| async move {
+                let bytes = git.read(&f).await?;
+                let path = f.path.clone();
+                let content = compute(move || read(&path, &bytes)).await?;
+                Ok::<_, Failure>((Arc::new(f), content))
+            })
+            .buffered(width());
+        let mut n = 0;
+        while let Some((f, content)) = files.try_next().await? {
             progress(n, all);
-            let bytes = git.read(&f).await?;
-            let f = Arc::new(f);
+            n += 1;
             let mut add = |key: Key, hash: String| {
                 if out.hashes.get(&key).is_some_and(|h| *h != hash) {
                     let (kind, name) = (key.0.as_str(), &key.1);
@@ -139,29 +177,23 @@ impl There {
                 }
                 out.hashes.insert(key, hash);
             };
-            match parse(&f.path, &bytes) {
-                Ok(Content::Objects(c)) => {
-                    let m = Model {
-                        templates: c.templates,
-                        instances: c.instances,
-                        devices: c.devices,
-                    };
-                    for (key, hash) in hashes_of(&m) {
+            match content {
+                Ok(Read::Objects(c, hashes)) => {
+                    for (key, hash) in hashes {
                         add(key, hash);
                     }
                     out.io_points += c.io.upsert.len();
-                    out.model.templates.extend(m.templates);
-                    out.model.instances.extend(m.instances);
-                    out.model.devices.extend(m.devices);
+                    out.model.templates.extend(c.templates);
+                    out.model.instances.extend(c.instances);
+                    out.model.devices.extend(c.devices);
                 }
-                Ok(Content::Documents(l)) => {
-                    for d in l {
-                        let key = (Kind::from(d.kind), d.name);
-                        add(key.clone(), hash(&d.doc));
+                Ok(Read::Documents(l)) => {
+                    for (key, hash) in l {
+                        add(key.clone(), hash);
                         out.documents.insert(key, f.clone());
                     }
                 }
-                Ok(Content::Other) => out.other.push(f.path.clone()),
+                Ok(Read::Other) => out.other.push(f.path.clone()),
                 // Leaving it out would make what is in it look removed.
                 Err(e) => errors.push(e),
             }
