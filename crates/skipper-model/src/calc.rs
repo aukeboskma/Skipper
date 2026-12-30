@@ -191,7 +191,7 @@ pub(crate) fn check(tags: &[ResolvedTag]) -> Vec<ModelError> {
     errors
 }
 
-fn formula(t: &ResolvedTag) -> Option<Formula> {
+pub(crate) fn formula(t: &ResolvedTag) -> Option<Formula> {
     Formula::parse(&t.calc.as_ref()?.formula).ok()
 }
 

@@ -17,6 +17,7 @@
 //! * [`procedure`] is what goes along with a request to a database, and what starts it.
 //! * [`calc`] is an attribute with a formula instead of a PLC address.
 //! * [`resolve`] turns instances into concrete tags (name + S7 address).
+//! * [`check`] says whether a model is right, and after a change looks only at what it touches.
 //! * [`deploy`] compares what runs with what is configured and produces a
 //!   deploy plan with per-object version changes.
 //! * [`partial`] composes what runs when only some objects are deployed or undeployed.
@@ -27,6 +28,7 @@
 pub mod address;
 pub mod bulk;
 pub mod calc;
+pub mod check;
 pub mod deploy;
 pub mod fetch;
 pub mod hierarchy;

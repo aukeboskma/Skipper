@@ -5,12 +5,13 @@
 //! added, changed (with its old and new version and the reasons) or removed.
 //! Applying the plan is the runtime's job; this module only decides.
 
+use crate::check::{check, unchanged_templates};
 use crate::object::{Instance, Template};
-use crate::resolve::{resolve_instance, ModelError, ResolvedTag, Resolver};
-use crate::versioning::{instance_change, Change};
+use crate::resolve::{resolve_instance, ModelError, Resolver};
+use crate::versioning::instance_change;
 use semver::Version;
 use serde::Serialize;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 
 /// A full, consistent model: what is configured or what is deployed.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, serde::Deserialize)]
@@ -63,27 +64,17 @@ impl DeployPlan {
     }
 }
 
-fn tags_by_instance(
-    r: &Resolver<'_>,
-    instances: &[Instance],
-) -> Result<BTreeMap<String, Vec<ResolvedTag>>, ModelError> {
-    instances
-        .iter()
-        .map(|i| Ok((i.name.clone(), resolve_instance(r, i)?)))
-        .collect()
+/// Compare the deployed model with the configured one, after checking that one.
+pub fn plan(deployed: &Model, configured: &Model) -> Result<DeployPlan, Vec<ModelError>> {
+    check(configured, None)?;
+    compare(deployed, configured).map_err(|e| vec![e])
 }
 
-/// Compare the deployed model with the configured one.
-pub fn plan(deployed: &Model, configured: &Model) -> Result<DeployPlan, Vec<ModelError>> {
-    let rc = Resolver::new(&configured.templates, &configured.instances).map_err(|e| vec![e])?;
-    rc.validate()?;
-    let rd = Resolver::new(&deployed.templates, &deployed.instances).map_err(|e| vec![e])?;
-    let new_tags = tags_by_instance(&rc, &configured.instances).map_err(|e| vec![e])?;
-    let errors = crate::runtime::check_devices(&configured.devices, new_tags.values().flatten());
-    if !errors.is_empty() {
-        return Err(errors);
-    }
-    let old_tags = tags_by_instance(&rd, &deployed.instances).map_err(|e| vec![e])?;
+/// [`plan`] for a configured model that already passed [`check`].
+pub fn compare(deployed: &Model, configured: &Model) -> Result<DeployPlan, ModelError> {
+    let rc = Resolver::new(&configured.templates, &configured.instances)?;
+    let rd = Resolver::new(&deployed.templates, &deployed.instances)?;
+    let same = unchanged_templates(&deployed.templates, &configured.templates);
 
     let old: BTreeMap<&str, &Instance> = deployed
         .instances
@@ -101,17 +92,13 @@ pub fn plan(deployed: &Model, configured: &Model) -> Result<DeployPlan, Vec<Mode
             None => p.steps.push(DeployStep::Add {
                 instance: name.to_string(),
                 version: n.version.clone(),
-                tags: new_tags.get(*name).map_or(0, Vec::len),
+                tags: resolve_instance(&rc, n)?.len(),
             }),
+            // Its tags follow from itself and its templates: nothing can have changed.
+            Some(o) if o == n && same.contains(n.template.as_str()) => {}
             Some(o) => {
-                let empty = Vec::new();
-                let change: Option<Change> = instance_change(
-                    o,
-                    old_tags.get(*name).unwrap_or(&empty),
-                    n,
-                    new_tags.get(*name).unwrap_or(&empty),
-                );
-                if let Some(c) = change {
+                let (before, after) = (resolve_instance(&rd, o)?, resolve_instance(&rc, n)?);
+                if let Some(c) = instance_change(o, &before, n, &after) {
                     let expected = c.next_version(&o.version);
                     if n.version <= o.version {
                         p.unversioned
@@ -143,21 +130,23 @@ pub fn plan(deployed: &Model, configured: &Model) -> Result<DeployPlan, Vec<Mode
         .filter(|t| crate::script::shares(t))
         .map(|t| t.name.as_str())
         .collect();
+    let templates: HashMap<&str, &Template> = (configured.templates.iter())
+        .map(|t| (t.name.as_str(), t))
+        .collect();
+    let running: HashMap<&str, &Template> = (deployed.templates.iter())
+        .map(|t| (t.name.as_str(), t))
+        .collect();
     for i in &configured.instances {
         let mut t = Some(i.template.as_str());
         while let Some(name) = t {
             if !used.insert(name) {
                 break;
             }
-            t = configured
-                .templates
-                .iter()
-                .find(|x| x.name == name)
-                .and_then(|x| x.parent.as_deref());
+            t = templates.get(name).and_then(|x| x.parent.as_deref());
         }
     }
     for t in &configured.templates {
-        let old_t = deployed.templates.iter().find(|o| o.name == t.name);
+        let old_t = running.get(t.name.as_str());
         if old_t.is_some_and(|o| o.version == t.version) {
             continue;
         }

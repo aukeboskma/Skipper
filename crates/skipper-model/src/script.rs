@@ -170,8 +170,8 @@ pub(crate) fn trigger_tag(
         .or_insert_with(|| inst.name.clone());
     let tag = crate::resolve::expand(name, &params)?;
     let known = tag.split_once('.').is_some_and(|(object, attr)| {
-        let of = r.instance(object).map(|i| r.effective(&i.template));
-        matches!(of, Some(Ok((a, _))) if a.iter().any(|a| a.name == attr))
+        let of = r.instance(object).map(|i| r.inherited(&i.template));
+        matches!(of, Some(Ok(t)) if t.attributes.iter().any(|a| a.name == attr))
     });
     if !known {
         return Err(format!("trigger tag `{tag}` does not exist"));
