@@ -778,20 +778,9 @@ async fn context(State(st): State<St>, headers: HeaderMap, Query(q): Query<LangQ
         .unwrap_or_default();
     let langs = lang_order(&st, q.lang.as_deref());
     let lang = langs.first().cloned().unwrap_or_default();
-    let (texts, views, note) = match config_client(&st).await {
-        Ok(c) => match (
-            crate::steptext::list(&c, &langs, true).await,
-            crate::steptext::views(&c).await,
-        ) {
-            (Ok(t), Ok(v)) => (t, v, None),
-            (Err(e), _) | (_, Err(e)) => (Vec::new(), Vec::new(), Some(e.to_string())),
-        },
-        Err(_) => (
-            Vec::new(),
-            Vec::new(),
-            Some("no configuration database".to_string()),
-        ),
-    };
+    let all = st.live.texts.get();
+    let (texts, views) = (all.pick(&langs, true), &all.views);
+    let note = (!all.loaded).then_some("no configuration database");
     Json(json!({
         "user": user, "can_edit": can_edit && st.config_conn.is_some(), "lang": lang,
         "base_lang": st.i18n.base_language(),
@@ -843,6 +832,7 @@ async fn put_steptext(
                     .then(|| json!({ "text": t.text.trim(), "phase": t.phase })),
             )
             .details(json!({ "lang": t.lang, "via": "trend" }));
+            crate::texts::refresh(&st, &client).await;
             st.audit.record(e).await;
             StatusCode::NO_CONTENT.into_response()
         }
@@ -876,6 +866,7 @@ async fn put_phaseview(
             .object(format!("{}/{}", v.scope, v.phase))
             .change(None, Some(json!(v.attributes)))
             .details(json!({ "via": "trend" }));
+            crate::texts::refresh(&st, &client).await;
             st.audit.record(e).await;
             StatusCode::NO_CONTENT.into_response()
         }
@@ -919,12 +910,8 @@ async fn missing(State(st): State<St>, headers: HeaderMap, Query(q): Query<Missi
         }
         Err(e) => return (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()).into_response(),
     };
-    let texts = match config_client(&st).await {
-        Ok(c) => crate::steptext::list(&c, &lang_order(&st, q.lang.as_deref()), false)
-            .await
-            .unwrap_or_default(),
-        Err(_) => Vec::new(),
-    };
+    let langs = lang_order(&st, q.lang.as_deref());
+    let texts = st.live.texts.get().pick(&langs, false);
     let templates: BTreeMap<String, String> = st
         .live
         .objects

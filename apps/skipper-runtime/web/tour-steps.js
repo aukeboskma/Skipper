@@ -123,6 +123,11 @@
       ['attributes', ['[data-tab="attrs"]']],
       ['import', ['#import']],
     ] },
+    { id: 'texts', screen: '/texts', name: 'nav.texts', steps: [
+      ['lists', ['#all']],
+      ['list', ['#one']],
+      ['files', ['#files']],
+    ] },
     { id: 'calc', screen: '/calc', name: 'calc.title', steps: [
       ['list', ['#tags']],
       ['search', ['#search']],

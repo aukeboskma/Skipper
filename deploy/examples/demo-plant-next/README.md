@@ -9,8 +9,8 @@ tab with settings per phase, and the display it stands on.
 
 | File | What |
 |---|---|
-| `model.py` | Makes `demo-plant.json` (templates, objects, PLCs) and `start-values.json` |
-| `displays.py` | Makes `demo-displays.json` (displays, symbols, faceplates, layout, step texts) |
+| `model.py` | Makes `demo-plant.json` (templates, objects, PLCs, start values), and holds the texts of conditions and steps |
+| `displays.py` | Makes `demo-displays.json` (displays, symbols, faceplates, layout, [text lists](../../../docs/text-lists.md)) |
 | `check.py` | Checks all of it, without Skipper |
 
 ```bash
@@ -27,8 +27,7 @@ In an empty environment of the kind *simulation* (`/environments`):
 2. Compare, tick everything, tick *then deploy*, and pull.
 3. Open `/hmi?layout=Demo`.
 
-Step texts do not come along that way. To get them too, run `python3 -B check.py --bundle /tmp/demo.json` and import that
-file with the import button of `/ide`.
+Or run `python3 -B check.py --bundle /tmp/demo.json` and import that file with the import button of `/ide`.
 
-The simulation moves valves, motors, phases and the level of a tank after a command. It knows no interlocks between
-devices, and settings start at 0; `start-values.json` is for the PLC program of the demo, which comes last.
+The simulation moves valves, motors, phases and the level of a tank after a command. It starts settings and the numbers of texts at their
+`sim_start`. It knows no interlocks between devices: that is for the PLC program of the demo, which comes last.

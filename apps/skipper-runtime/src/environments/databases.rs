@@ -29,6 +29,8 @@ const NOT_COPIED: &[&str] = &[
     "deployment_placement",
     "device_node",
     "skipper_schema",
+    // Only counts changes; copying the texts counts here.
+    "step_text_change",
     // A copy must not mail anybody by itself.
     "mail_rule",
     "mail_server",

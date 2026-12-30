@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<title>Skipper · Text lists</title>
+<link rel="stylesheet" href="/style.css">
+<style>
+  body { margin:0; font:14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--text); }
+  header { display:flex; gap:16px; align-items:center; padding:10px 16px; background:var(--panel); border-bottom:1px solid var(--line); }
+  header h1 { font-size:16px; margin:0; } header .meta { color:var(--muted); font-size:12px; } header .spacer { flex:1; }
+  main { padding:16px; display:grid; grid-template-columns:minmax(260px, 340px) minmax(0, 1fr); gap:16px; align-items:start; max-width:1500px; }
+  section { background:var(--panel); border:1px solid var(--line); border-radius:8px; min-width:0; }
+  section h2 { font-size:13px; margin:0; padding:10px 12px; border-bottom:1px solid var(--line); overflow-wrap:anywhere; }
+  .bar { display:flex; gap:8px; align-items:center; padding:10px 12px; flex-wrap:wrap; } .grow { flex:1; min-width:0; }
+  input, select { font:inherit; color:var(--text); background:var(--bg); border:1px solid var(--line); border-radius:6px; padding:4px 7px; }
+  #q { flex:1; min-width:120px; }
+  #lists { max-height:calc(100svh - 260px); min-height:120px; overflow-y:auto; border-top:1px solid var(--line); }
+  #lists button { display:block; width:100%; text-align:left; font:inherit; color:var(--text); background:none; border:0; border-bottom:1px solid var(--line); padding:7px 12px; cursor:pointer; overflow-wrap:anywhere; }
+  #lists button[aria-current=true] { background:color-mix(in srgb, var(--accent) 14%, transparent); box-shadow:inset 3px 0 var(--accent); }
+  #lists small { display:block; color:var(--muted); font-size:12px; }
+  .scroll { overflow-x:auto; }
+  table { width:100%; border-collapse:collapse; }
+  th, td { text-align:left; padding:5px 6px; border-bottom:1px solid var(--line); } th:first-child, td:first-child { padding-left:12px; }
+  th { color:var(--muted); font-weight:500; font-size:12px; white-space:nowrap; }
+  td input { width:100%; min-width:150px; } td.no { width:1px; } td.no input { width:90px; min-width:0; text-align:right; } td.x { width:1px; }
+  td input.wrong { border-color:var(--bad); }
+  .muted { color:var(--muted); } .err { color:var(--bad); } .good { color:var(--good); } .warn { color:var(--warn); }
+  .pad { padding:10px 12px; margin:0; } .help { font-size:12px; }
+  #missing button { margin:2px 4px 2px 0; }
+  dialog { background:var(--panel); color:var(--text); border:1px solid var(--line); border-radius:10px; max-width:560px; } dialog h2 { font-size:16px; margin:0 0 8px; }
+  dialog .row { display:flex; gap:8px; justify-content:flex-end; margin-top:16px; } dialog ul { margin:6px 0; padding-left:20px; max-height:40svh; overflow:auto; }
+  dialog label { display:block; margin:8px 0; } dialog input:not([type=checkbox]) { width:100%; }
+  @media (max-width:800px) { main { grid-template-columns:minmax(0, 1fr); } #lists { max-height:35svh; } }
+</style>
+</head>
+<body>
+<header>
+  <h1 data-i18n="texts.title">Text lists</h1>
+  <span class="spacer"></span>
+  <span class="meta" id="who"></span><span id="lang"></span>
+</header>
+<script src="/workspaces.js"></script>
+<main>
+  <section id="all">
+    <h2 data-i18n="texts.lists"></h2>
+    <div class="bar"><input id="q" type="search" data-i18n-ph="texts.search_lists"><button class="btn" id="new" data-i18n="texts.new"></button></div>
+    <div id="lists"></div>
+    <div class="bar" id="files"><button class="btn sec" id="import" data-i18n="texts.import"></button><button class="btn sec" id="export-csv" data-i18n="texts.export_csv"></button><button class="btn sec" id="export-json" data-i18n="texts.export_json"></button></div>
+    <input id="file" type="file" accept=".csv,.txt,.json" hidden>
+  </section>
+  <section id="one">
+    <h2 id="name"></h2>
+    <p class="pad muted" id="about"></p>
+    <div id="body" hidden>
+      <div class="pad warn" id="missing" hidden></div>
+      <div class="bar"><input id="find" type="search" data-i18n-ph="texts.search_texts"><button class="btn sec" id="add" data-i18n="texts.add"></button><button class="btn sec" id="add-lang" data-i18n="texts.add_language"></button>
+        <label><input type="checkbox" id="phases"> <span data-i18n="texts.phases"></span></label></div>
+      <div class="scroll"><table><thead id="head"></thead><tbody id="rows"></tbody></table></div>
+      <p class="pad muted help" id="more"></p>
+      <div class="bar" id="save-bar"><button class="btn danger" id="remove" data-i18n="texts.remove"></button><span class="grow" id="status" role="status"></span><button class="btn" id="save" data-i18n="common.save"></button></div>
+    </div>
+  </section>
+</main>
+<dialog id="ask"><form method="dialog"><h2 id="ask-title"></h2><div id="ask-body"></div><p class="err" id="ask-error" role="alert"></p><div class="row"><button class="btn sec" value="" formnovalidate data-i18n="common.cancel"></button><button class="btn" value="yes" id="ask-yes"></button></div></form></dialog>
+<script src="/i18n.js"></script>
+<script src="/session.js"></script>
+<script src="/texts-file.js"></script>
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const SHOWN = 300;
+let all = [], base = 'en', open = null, dirty = false;
+// `open`: { name, mark, langs, phases, rows: [{ no, texts, phases }] }
+
+async function api(method, path, body) {
+  const r = await fetch(path, { method, headers: { 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) }), text = await r.text();
+  let v = null; try { v = JSON.parse(text); } catch { /* a text or nothing */ }
+  if (!r.ok) throw Object.assign(new Error(v?.errors?.join('\n') || text || String(r.status)), { status: r.status });
+  return v;
+}
+function say(text, kind = 'good') { $('#status').className = 'grow ' + kind; $('#status').textContent = text; }
+const wrong = e => say(T(e.status === 409 ? 'texts.conflict' : 'common.error', { msg: e.message }), 'err');
+function ask(title, html, yes, check) {
+  $('#ask-title').textContent = title; $('#ask-body').innerHTML = html; $('#ask-yes').textContent = yes; $('#ask-error').textContent = '';
+  const d = $('#ask'); d.returnValue = ''; d.showModal();
+  return new Promise(done => {
+    d.querySelector('form').onsubmit = ev => { const e = ev.submitter?.value === 'yes' && check?.(); if (e) { ev.preventDefault(); $('#ask-error').textContent = e; } };
+    d.onclose = () => done(d.returnValue === 'yes');
+  });
+}
+const leave = async () => !dirty || await ask(T('texts.unsaved'), esc(T('texts.unsaved_text')), T('texts.discard'));
+
+// --- the lists ---
+async function load() {
+  const r = await api('GET', '/api/texts/lists');
+  all = r.lists; base = r.base; drawLists();
+  if (!r.loaded) $('#about').textContent = T('texts.no_database');
+}
+function drawLists() {
+  const q = $('#q').value.trim().toLowerCase(), list = all.filter(l => l.name.toLowerCase().includes(q));
+  // The lists that attributes refer to first: those are few, and there can be a list per unit.
+  const rank = l => ['list', 'all', 'template', 'object'].indexOf(l.kind);
+  list.sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name, undefined, { numeric: true }));
+  $('#lists').innerHTML = list.slice(0, SHOWN).map(l => `<button type="button" data-n="${esc(l.name)}" aria-current="${l.name === open?.name}">${esc(l.name)}<small>${esc([T('texts.kind.' + l.kind), T('texts.numbers', { n: I18n.num(l.numbers) }), Object.keys(l.langs).join(', '), l.used ? T('texts.used', { n: I18n.num(l.used) }) : ''].filter(Boolean).join(' · '))}${l.missing.length ? ` · <span class="warn">${esc(T('texts.missing_n', { n: l.missing.length }))}</span>` : ''}</small></button>`).join('')
+    + (list.length > SHOWN ? `<p class="pad muted help">${esc(T('texts.more', { n: SHOWN, all: I18n.num(list.length) }))}</p>` : '')
+    || `<p class="pad muted">${esc(T(all.length ? 'common.nothing_found' : 'texts.none'))}</p>`;
+}
+$('#q').oninput = drawLists;
+$('#lists').onclick = async ev => { const b = ev.target.closest('button'); if (b && b.dataset.n !== open?.name && await leave()) show(b.dataset.n).catch(wrong); };
+$('#new').onclick = async () => {
+  if (!await leave()) return;
+  const ok = await ask(T('texts.new'), `<label>${esc(T('texts.name'))}<input id="new-name" maxlength="100" required></label><p class="muted help">${esc(T('texts.name_help'))}</p>`, T('texts.new'),
+    () => all.some(l => l.name === $('#new-name').value.trim()) ? T('texts.exists') : '');
+  if (ok) await show($('#new-name').value.trim()).catch(wrong);
+};
+
+// --- one list ---
+function take(l, mark) {
+  const nos = Object.keys(l.texts).map(Number).sort((a, b) => a - b);
+  open = { name: l.name, mark, langs: [...new Set([base, ...TextsFile.languages([l], 'texts')])], phases: !!Object.keys(l.phases || {}).length,
+    rows: nos.map(no => ({ no, texts: { ...l.texts[no] }, phases: { ...l.phases?.[no] } })) };
+  dirty = false;
+}
+async function show(name) {
+  const r = await api('GET', '/api/texts/list?name=' + encodeURIComponent(name));
+  take(r.list, r.mark); $('#find').value = ''; say(''); draw(); drawLists();
+}
+function draw() {
+  $('#body').hidden = !open; if (!open) { $('#name').textContent = T('texts.pick'); return; }
+  const info = all.find(l => l.name === open.name);
+  $('#name').textContent = open.name;
+  $('#about').textContent = T('texts.about.' + (info?.kind || 'list'), { name: open.name });
+  const have = new Set(open.rows.map(r => r.no)), miss = (info?.missing || []).filter(n => !have.has(n));
+  $('#missing').hidden = !miss.length;
+  $('#missing').innerHTML = esc(T('texts.missing')) + ' ' + miss.map(n => `<button type="button" class="btn small sec" data-no="${n}">${n}</button>`).join('');
+  $('#phases').checked = open.phases;
+  $('#head').innerHTML = `<tr><th>${esc(T('texts.number'))}</th>${open.langs.map(l => `<th>${esc(langName(l))}</th>${open.phases ? `<th>${esc(T('texts.phase', { lang: l }))}</th>` : ''}`).join('')}<th></th></tr>`;
+  const q = $('#find').value.trim().toLowerCase();
+  const list = open.rows.filter(r => !q || r.fresh || String(r.no) === q || Object.values(r.texts).some(t => t.toLowerCase().includes(q)));
+  const cell = (r, i, kind, l) => `<td><input data-i="${i}" data-k="${kind}" data-l="${l}" maxlength="200" value="${esc(r[kind][l])}" aria-label="${esc(`${r.no} ${l}`)}"></td>`;
+  $('#rows').innerHTML = list.slice(0, SHOWN).map(r => { const i = open.rows.indexOf(r); return `<tr><td class="no"><input data-i="${i}" data-k="no" inputmode="numeric" value="${r.no ?? ''}" aria-label="${esc(T('texts.number'))}"></td>${open.langs.map(l => cell(r, i, 'texts', l) + (open.phases ? cell(r, i, 'phases', l) : '')).join('')}<td class="x"><button type="button" class="btn small sec" data-rm="${i}" title="${esc(T('texts.remove_row'))}" aria-label="${esc(T('texts.remove_row'))}">✕</button></td></tr>`; }).join('')
+    || `<tr><td colspan="9" class="muted">${esc(T(open.rows.length ? 'common.nothing_found' : 'texts.empty'))}</td></tr>`;
+  $('#more').textContent = list.length > SHOWN ? T('texts.more', { n: SHOWN, all: I18n.num(list.length) }) : '';
+}
+const langName = l => { try { return new Intl.DisplayNames([I18n.lang], { type: 'language' }).of(l) + ` (${l})`; } catch { return l; } };
+const touch = () => { dirty = true; say(T('texts.not_saved'), 'muted'); };
+function add(no) {
+  const r = { no, texts: {}, phases: {}, fresh: true };
+  open.rows.unshift(r); touch(); draw(); $(`#rows input[data-i="0"][data-k="${no === null ? 'no' : 'texts'}"]`)?.focus();
+}
+$('#find').oninput = () => { open.rows.forEach(r => { delete r.fresh; }); draw(); };
+$('#add').onclick = () => add(null);
+$('#missing').onclick = ev => { const n = ev.target.dataset.no; if (n) add(+n); };
+$('#phases').onchange = () => { open.phases = $('#phases').checked; draw(); };
+$('#rows').oninput = ev => {
+  const { i, k, l } = ev.target.dataset, v = ev.target.value, r = open.rows[+i]; if (!r) return;
+  if (k === 'no') r.no = /^-?\d+$/.test(v.trim()) ? +v : null; else r[k][l] = v;
+  touch();
+};
+$('#rows').onclick = ev => { const i = ev.target.dataset.rm; if (i !== undefined) { open.rows.splice(+i, 1); touch(); draw(); } };
+$('#add-lang').onclick = async () => {
+  const left = I18n.languages.map(l => l.code || l).filter(l => !open.langs.includes(l));
+  const ok = await ask(T('texts.add_language'), `<label>${esc(T('texts.language'))}<input id="new-lang" list="langs" maxlength="12" required value="${esc(left[0] || '')}"><datalist id="langs">${left.map(l => `<option value="${esc(l)}">`).join('')}</datalist></label>`, T('texts.add_language'),
+    () => /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/.test($('#new-lang').value.trim()) ? '' : T('texts.language_wrong'));
+  if (ok) { const l = $('#new-lang').value.trim(); if (!open.langs.includes(l)) open.langs.push(l); draw(); }
+};
+$('#save').onclick = async () => {
+  const seen = new Set(), list = { name: open.name, texts: {}, phases: {} };
+  for (const r of open.rows) {
+    const texts = Object.entries(r.texts).filter(([, t]) => t?.trim());
+    if (r.no === null && !texts.length) continue;
+    if (r.no === null || seen.has(r.no)) return say(T(r.no === null ? 'texts.needs_number' : 'texts.twice', { number: r.no, text: texts[0]?.[1] || '' }), 'err');
+    seen.add(r.no); list.texts[r.no] = Object.fromEntries(texts);
+    const phases = open.phases ? Object.entries(r.phases).filter(([l, t]) => t?.trim() && r.texts[l]?.trim()) : [];
+    if (phases.length) list.phases[r.no] = Object.fromEntries(phases);
+  }
+  $('#save').disabled = true;
+  try { await api('PUT', '/api/texts/list', { list, mark: open.mark }); dirty = false; await load(); await show(open.name); say(T('texts.saved')); }
+  catch (e) { wrong(e); } finally { $('#save').disabled = false; }
+};
+$('#remove').onclick = async () => {
+  const used = all.find(l => l.name === open.name)?.used;
+  if (!await ask(T('texts.remove'), esc(T(used ? 'texts.remove_used' : 'texts.remove_text', { name: open.name, n: used })), T('texts.remove'))) return;
+  try { await api('PUT', '/api/texts/list', { list: { name: open.name, texts: {} }, mark: open.mark }); open = null; dirty = false; $('#about').textContent = ''; await load(); draw(); } catch (e) { wrong(e); }
+};
+
+// --- files ---
+function download(name, text, type) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
+const whole = async () => (await api('GET', '/api/texts/export')).text_lists;
+$('#export-csv').onclick = async () => { try { download('text-lists.csv', TextsFile.table(await whole()), 'text/csv'); } catch (e) { wrong(e); } };
+$('#export-json').onclick = async () => { try { download('text-lists.json', JSON.stringify({ text_lists: await whole() }, null, 1), 'application/json'); } catch (e) { wrong(e); } };
+$('#import').onclick = async () => { if (await leave()) $('#file').click(); };
+// Excel writes a CSV file in the code page of Windows.
+function decode(bytes) { try { return new TextDecoder('utf-8', { fatal: true }).decode(bytes); } catch { return new TextDecoder('windows-1252').decode(bytes); } }
+$('#file').onchange = async () => {
+  const f = $('#file').files[0]; $('#file').value = ''; if (!f) return;
+  try {
+    const text = decode(await f.arrayBuffer()), json = /^\s*\{/.test(text);
+    let r;
+    if (json) { const l = JSON.parse(text).text_lists; if (!Array.isArray(l)) throw new Error(T('texts.no_lists')); r = { lists: new Map(l.map(x => [x.name, x])), errors: [] }; }
+    else {
+      r = TextsFile.parse(text, base);
+      if (r.errors.some(e => e[1] === 'no_list')) {
+        const start = open?.name || f.name.replace(/\.\w+$/, '');
+        if (!await ask(T('texts.import'), `<label>${esc(T('texts.which_list'))}<input id="to-list" maxlength="100" required value="${esc(start)}"></label>`, T('texts.next'))) return;
+        r = TextsFile.parse(text, base, $('#to-list').value.trim());
+      }
+    }
+    if (r.errors.length) return void await ask(T('texts.import_wrong'), `<ul>${r.errors.slice(0, 50).map(([line, code, what]) => `<li>${esc(T('texts.file.' + code, { line, what }))}</li>`).join('')}</ul>`, 'OK');
+    const have = new Map((await whole()).map(l => [l.name, l]));
+    const result = w => [...r.lists.values()].map(l => TextsFile.merge(have.get(l.name), l, w));
+    const summary = w => { const c = result(w).reduce((s, x) => ({ added: s.added + x.count.added, changed: s.changed + x.count.changed, removed: s.removed + x.count.removed }), { added: 0, changed: 0, removed: 0 }); return esc(T('texts.import_summary', { lists: I18n.num(r.lists.size), added: I18n.num(c.added), changed: I18n.num(c.changed), removed: I18n.num(c.removed) })); };
+    const asked = ask(T('texts.import'), `<p id="summary">${summary(false)}</p><label><input type="checkbox" id="whole"> ${esc(T('texts.import_whole'))}</label>`, T('texts.import'));
+    $('#whole').onchange = () => { $('#summary').innerHTML = summary($('#whole').checked); };
+    if (!await asked) return;
+    const lists = result($('#whole').checked).map(x => x.list);
+    await api('POST', '/api/texts/import', { text_lists: lists });
+    dirty = false; await load(); await show(lists[0].name); say(T('texts.imported', { lists: I18n.num(lists.length) }));
+  } catch (e) { await ask(T('texts.import_wrong'), esc(e.message), 'OK'); }
+};
+addEventListener('beforeunload', ev => { if (dirty) ev.preventDefault(); });
+(async () => {
+  await I18n.init();
+  $('#lang').append(I18n.picker());
+  try { $('#who').textContent = (await api('GET', '/api/info')).user; } catch { /* the next call says it */ }
+  draw();
+  try { await load(); const want = new URLSearchParams(location.search).get('list') || all.find(l => l.kind === 'list')?.name; if (want) await show(want); } catch (e) { $('#about').textContent = T('common.error', { msg: e.message }); }
+})();
+</script>
+</body>
+</html>

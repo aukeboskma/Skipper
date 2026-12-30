@@ -529,27 +529,19 @@ pub async fn curves(st: &ApiState, r: &Report) -> Pg<Curves> {
 
 /// Step texts and the saved pens. Scopes: the unit, its template, the templates that is
 /// derived from, `*`.
-async fn labels(
+fn labels(
     st: &ApiState,
     langs: &[String],
     scopes: &[String],
-) -> Result<(Vec<crate::steptext::StepText>, Option<Vec<String>>), String> {
-    let client = trend::config_client(st)
-        .await
-        .map_err(|_| "no configuration database".to_string())?;
-    let texts = crate::steptext::list(&client, langs, true)
-        .await
-        .map_err(|e| e.to_string())?;
-    let views = crate::steptext::views(&client)
-        .await
-        .map_err(|e| e.to_string())?;
+) -> Option<(Vec<crate::steptext::StepText>, Option<Vec<String>>)> {
+    let all = st.live.texts.get();
     let saved = scopes.iter().find_map(|s| {
+        let mut views = all.views.iter();
         views
-            .iter()
             .find(|v| v.phase == VIEW && v.scope == *s)
             .map(|v| v.attributes.clone())
     });
-    Ok((texts, saved))
+    all.loaded.then(|| (all.pick(langs, true), saved))
 }
 
 /// `role`: what the reader may see.
@@ -601,8 +593,7 @@ pub async fn report(
     let mut scopes = vec![run.unit.clone()];
     scopes.extend(unit.iter().flat_map(|u| u.templates.iter().cloned()));
     scopes.push("*".into());
-    let (texts, saved) = labels(st, &langs, &scopes).await.unwrap_or_else(|e| {
-        warn!(error = %e, "batch report without step texts");
+    let (texts, saved) = labels(st, &langs, &scopes).unwrap_or_else(|| {
         warnings.push("steptexts");
         Default::default()
     });

@@ -68,6 +68,12 @@ pub struct TagInfo {
     /// Setting that is backed up daily, see [`crate::parameters`].
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub parameter: bool,
+    /// The value is a number from this list, see [`crate::texts`].
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub text_list: Option<String>,
+    /// For [`crate::simplc`].
+    #[serde(skip)]
+    pub sim_start: Option<Value>,
     pub unit: Option<String>,
     pub description: String,
     /// `description` in other languages.
@@ -116,6 +122,8 @@ pub struct Live {
     pub alarm_feed: crate::alarms::feed::Feed,
     /// Colours of the process displays.
     pub theme: crate::theme::Current,
+    /// Step texts and other text lists.
+    pub texts: crate::texts::Current,
     pub scripts: RwLock<std::collections::BTreeMap<String, crate::scripts::ScriptStatus>>,
     /// What the scripts of this server remember.
     pub script_memory: Arc<crate::scripts::memory::Store>,
@@ -205,6 +213,7 @@ impl Live {
             alarm_tx,
             alarm_feed: Default::default(),
             theme: Default::default(),
+            texts: Default::default(),
             values: RwLock::new(HashMap::new()),
             tags: RwLock::new(HashMap::new()),
             drivers: RwLock::new(HashMap::new()),
@@ -419,6 +428,7 @@ pub fn router(state: St) -> Router {
         .route("/api/objects", get(objects))
         .route("/api/alarms/journal", get(journal))
         .merge(crate::alarms::routes())
+        .merge(crate::texts::routes())
         .merge(crate::theme::routes())
         .merge(crate::batchreport::routes())
         .merge(crate::brand::routes())

@@ -545,7 +545,7 @@
 
   // ------------------------------------------------------------------ importing a file
   async function importFiles(files) {
-    const all = { templates: [], instances: [], devices: [], visuals: [] }, steps = [];
+    const all = { templates: [], instances: [], devices: [], visuals: [] }, steps = [], lists = [];
     for (const f of files) {
       let j; try { j = JSON.parse(await f.text()); } catch { throw new Error(T('ide.imp.bad', { file: f.name })); }
       alarmScale(j);
@@ -553,6 +553,8 @@
       for (const k in all) if (Array.isArray(j?.[k])) for (const o of j[k]) if (o && typeof o.name === 'string' && (k !== 'visuals' || VISUALS.includes(o.kind) && o.doc)) { all[k].push(o); n++; }
       // Step and condition texts from `skipper step7 --units`.
       if (Array.isArray(j?.step_texts)) for (const s of j.step_texts) if (s?.scope && Number.isInteger(s.step_no) && typeof s.text === 'string') { steps.push(s); n++; }
+      // Whole lists, which replace the one with the same name (docs/text-lists.md).
+      if (Array.isArray(j?.text_lists)) for (const l of j.text_lists) if (l?.name && l.texts) { lists.push(l); n++; }
       if (!n) throw new Error(T('ide.imp.bad', { file: f.name }));
     }
     const rows = Object.entries(all).flatMap(([k, l]) => l.map(o => {
@@ -565,7 +567,8 @@
       return { k, o, kind, use, name, tr: el('tr', {}, el('td', {}, use), el('td', {}, icon(kind)), el('td', {}, name), el('td', {}, state)) };
     }));
     const useSteps = el('input', { type: 'checkbox', checked: true });
-    const stepRow = steps.length ? [el('tr', {}, el('td', {}, useSteps), el('td', {}), el('td', { colSpan: 2 }, T('ide.imp.steps', { count: steps.length })))] : [];
+    const textCount = steps.length + lists.reduce((n, l) => n + Object.keys(l.texts).length, 0);
+    const stepRow = textCount ? [el('tr', {}, el('td', {}, useSteps), el('td', {}), el('td', { colSpan: 2 }, T('ide.imp.steps', { count: textCount })))] : [];
     const done = await ask({
       title: T('ide.imp.title'), text: T('ide.imp.text'), ok: T('ide.import'),
       body: el('div', { className: 'scroll' }, el('table', {}, el('tbody', {}, ...stepRow, ...rows.map(r => r.tr)))),
@@ -581,9 +584,9 @@
           catch (e) { const now = exists({ kind: r.kind, name }) && await api(`/api/hmi/doc?kind=${r.kind}&name=${encodeURIComponent(name)}&version=latest`); if (!now || canon(now.doc) !== canon(r.o.doc)) throw new Error(`${name}: ${e.message}`); }
           r.use.checked = false; r.use.disabled = true;   // a second try goes on with the rest
         }
-        while (useSteps.checked && steps.length) {
-          await Promise.all(steps.slice(0, 8).map(s => api('/api/trend/steptext', { scope: s.scope, step_no: s.step_no, lang: '', text: s.text }, 'PUT')));
-          steps.splice(0, 8);
+        if (useSteps.checked && (steps.length || lists.length)) {
+          await api('/api/texts/import', { step_texts: steps, text_lists: lists });
+          steps.length = lists.length = 0;
         }
       },
     });

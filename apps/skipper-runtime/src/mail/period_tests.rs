@@ -85,6 +85,8 @@ async fn from_event_to_mail() {
         historize: true,
         publish: false,
         parameter: false,
+        text_list: None,
+        sim_start: None,
         description: "Line stands still".into(),
         description_i18n: Default::default(),
         unit: None,

@@ -1,6 +1,6 @@
 """The displays of the new demo plant: writes demo-displays.json (see README.md)."""
 
-from model import STEP_TEXTS, nl, write
+from model import TEXT_LISTS, nl, write
 
 
 def label(text, dutch, **more):
@@ -60,4 +60,4 @@ if __name__ == "__main__":
         {"kind": "faceplate", "name": "Demo tank", "doc": TANK},
         {"kind": "display", "name": "Demo intake", "doc": INTAKE},
         {"kind": "layout", "name": "Demo", "doc": LAYOUT},
-    ], "step_texts": STEP_TEXTS})  # fmt: skip
+    ], "text_lists": TEXT_LISTS})  # fmt: skip

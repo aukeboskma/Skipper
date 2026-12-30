@@ -111,6 +111,12 @@ pub struct ResolvedTag {
     pub role: Option<TagRole>,
     /// Backed up daily (see [`Attribute::parameter`]).
     pub parameter: bool,
+    /// See [`Attribute::text_list`].
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub text_list: Option<String>,
+    /// See [`Attribute::sim_start`].
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub sim_start: Option<skipper_core::Value>,
     pub access: Access,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub operate: Option<crate::operate::Operate>,
@@ -608,6 +614,17 @@ pub fn resolve_instance(r: &Resolver<'_>, inst: &Instance) -> Result<Vec<Resolve
                 msg: format!("alarm `{}`: priority must be 1 to {MAX_PRIORITY}", d.name),
             });
         }
+        let sim_start = ov
+            .and_then(|o| o.sim_start.as_ref())
+            .or(a.sim_start.as_ref());
+        let sim_start = sim_start
+            .map(|v| skipper_core::Value::parse_as(v, a.data_type))
+            .transpose()
+            .map_err(|e| ModelError::Io {
+                instance: inst.name.clone(),
+                attribute: a.name.clone(),
+                msg: format!("start value in a simulation: {e}"),
+            })?;
         let publish_deadband = check_deadband(
             ov.and_then(|o| o.publish_deadband).or(a.publish_deadband),
             "publish",
@@ -634,6 +651,8 @@ pub fn resolve_instance(r: &Resolver<'_>, inst: &Instance) -> Result<Vec<Resolve
             publish_deadband,
             role: a.role,
             parameter: a.parameter,
+            text_list: a.text_list.clone(),
+            sim_start,
             access: a.access,
             operate: a.operate.clone(),
             scan_group: ov

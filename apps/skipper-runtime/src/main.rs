@@ -95,6 +95,7 @@ mod storage;
 mod tag_lists;
 #[cfg(test)]
 mod test_support;
+mod texts;
 mod theme;
 mod tls;
 mod tour;
@@ -288,6 +289,8 @@ async fn plan_from_db(
                 historize: t.historize,
                 publish: t.publish,
                 parameter: t.parameter,
+                text_list: t.text_list.clone(),
+                sim_start: t.sim_start.clone(),
                 unit: t.unit.clone(),
                 description: t.description.clone(),
                 description_i18n: t.description_i18n.clone(),
@@ -394,6 +397,8 @@ async fn main() -> Result<()> {
                     historize: true,
                     publish: cfg.mqtt.as_ref().is_some_and(|m| m.publish_all_tags),
                     parameter: false,
+                    text_list: None,
+                    sim_start: None,
                     unit: None,
                     description: String::new(),
                     description_i18n: Default::default(),
@@ -938,6 +943,7 @@ async fn serve_api(s: Serve<'_>) -> Result<()> {
     alarms::classes::spawn_refresh(state.clone());
     alarms::shelving::spawn_refresh(state.clone());
     theme::spawn_refresh(state.clone());
+    texts::spawn_refresh(state.clone());
     let (config, node) = (state.config.clone(), state.node.clone());
     tls::serve(a, api::router(state)).await?;
     if let (Some(store), Some(name), Some(token)) = (config, server, link_token) {

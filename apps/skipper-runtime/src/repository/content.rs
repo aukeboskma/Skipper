@@ -2,11 +2,13 @@
 //!
 //! A file counts when it is one of the two kinds that Skipper itself imports and exports:
 //! `{"templates": [], "instances": [], "devices": []}` or `{"documents": [{kind, name, doc}]}`.
+//! Both can have `text_lists` as well, and a file with only those counts too.
 //! Other JSON files are left alone, and the screen says which.
 
 use super::git::{Failure, File, Git};
 use super::parallel::{compute, width};
 use crate::hmi::DocKind;
+use crate::texts::TextList;
 use futures_util::stream::{self, StreamExt, TryStreamExt};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -22,6 +24,8 @@ use std::sync::Arc;
 #[serde(rename_all = "snake_case")]
 pub enum Kind {
     Device,
+    /// A list of texts, see [`crate::texts`].
+    TextList,
     Template,
     Instance,
     Symbol,
@@ -35,6 +39,7 @@ impl Kind {
         match self {
             Kind::Device => "device",
             Kind::Template => "template",
+            Kind::TextList => "text_list",
             Kind::Instance => "instance",
             Kind::Symbol => "symbol",
             Kind::Faceplate => "faceplate",
@@ -47,10 +52,15 @@ impl Kind {
         serde_json::from_value(Value::from(s)).ok()
     }
 
-    /// `None` for an object.
+    /// In the model, and saved with [`Changes`].
+    pub fn is_object(self) -> bool {
+        matches!(self, Kind::Device | Kind::Template | Kind::Instance)
+    }
+
+    /// `None` for an object or a text list.
     pub fn doc(self) -> Option<DocKind> {
         match self {
-            Kind::Device | Kind::Template | Kind::Instance => None,
+            Kind::Device | Kind::Template | Kind::Instance | Kind::TextList => None,
             Kind::Symbol => Some(DocKind::Symbol),
             Kind::Faceplate => Some(DocKind::Faceplate),
             Kind::Display => Some(DocKind::Display),
@@ -85,15 +95,21 @@ struct Documents {
     documents: Vec<Document>,
 }
 
-/// One file, with the hashes of what is in it.
-enum Read {
+/// One file: its text lists, and the hashes of the rest.
+struct Read {
+    lists: Vec<TextList>,
+    rest: Rest,
+}
+
+enum Rest {
     Objects(Box<Changes>, Hashes),
     Documents(Vec<(Key, String)>),
     Other,
 }
 
 fn read(path: &str, bytes: &[u8]) -> Result<Read, String> {
-    Ok(match parse(path, bytes)? {
+    let (content, lists) = parse(path, bytes)?;
+    let rest = match content {
         Content::Objects(mut c) => {
             let m = Model {
                 templates: std::mem::take(&mut c.templates),
@@ -102,14 +118,15 @@ fn read(path: &str, bytes: &[u8]) -> Result<Read, String> {
             };
             let hashes = hashes_of(&m);
             (c.templates, c.instances, c.devices) = (m.templates, m.instances, m.devices);
-            Read::Objects(c, hashes)
+            Rest::Objects(c, hashes)
         }
         Content::Documents(l) => {
             let key = |d: Document| ((Kind::from(d.kind), d.name), hash(&d.doc));
-            Read::Documents(l.into_iter().map(key).collect())
+            Rest::Documents(l.into_iter().map(key).collect())
         }
-        Content::Other => Read::Other,
-    })
+        Content::Other => Rest::Other,
+    };
+    Ok(Read { lists, rest })
 }
 
 enum Content {
@@ -118,19 +135,37 @@ enum Content {
     Other,
 }
 
-fn parse(path: &str, bytes: &[u8]) -> Result<Content, String> {
+#[derive(Deserialize)]
+struct Lists {
+    #[serde(default)]
+    text_lists: Vec<TextList>,
+}
+
+fn parse(path: &str, bytes: &[u8]) -> Result<(Content, Vec<TextList>), String> {
     let bytes = bytes.strip_prefix(b"\xef\xbb\xbf").unwrap_or(bytes);
-    let v: Value = serde_json::from_slice(bytes).map_err(|e| format!("{path}: {e}"))?;
+    let mut v: Value = serde_json::from_slice(bytes).map_err(|e| format!("{path}: {e}"))?;
+    let lists = v.as_object_mut().and_then(|m| m.remove("text_lists"));
+    let lists = match lists {
+        Some(l) => {
+            let l: Lists = serde_json::from_value(serde_json::json!({ "text_lists": l }))
+                .map_err(|e| format!("{path}: {e}"))?;
+            let l = l.text_lists.into_iter().map(TextList::tidy);
+            l.collect::<Result<_, _>>()
+                .map_err(|e| format!("{path}: {e}"))?
+        }
+        None => Vec::new(),
+    };
     let list = |k: &str| v.get(k).is_some_and(Value::is_array);
-    if list("documents") {
+    let content = if list("documents") {
         let d: Documents = serde_json::from_value(v).map_err(|e| format!("{path}: {e}"))?;
-        Ok(Content::Documents(d.documents))
+        Content::Documents(d.documents)
     } else if ["templates", "instances", "devices"].into_iter().any(list) {
         let c = serde_json::from_value(v).map_err(|e| format!("{path}: {e}"))?;
-        Ok(Content::Objects(Box::new(c)))
+        Content::Objects(Box::new(c))
     } else {
-        Ok(Content::Other)
-    }
+        Content::Other
+    };
+    Ok((content, lists))
 }
 
 /// The repository at one commit. Displays can be large, so only where they are is kept.
@@ -139,6 +174,7 @@ pub struct There {
     pub model: Model,
     pub hashes: Hashes,
     pub documents: BTreeMap<Key, Arc<File>>,
+    pub text_lists: BTreeMap<String, TextList>,
     /// JSON files that hold something else.
     pub other: Vec<String>,
     /// Points of the I/O list in the files, which are not compared.
@@ -177,8 +213,16 @@ impl There {
                 }
                 out.hashes.insert(key, hash);
             };
-            match content {
-                Ok(Read::Objects(c, hashes)) => {
+            let rest = content.map(|r| {
+                let any = !r.lists.is_empty();
+                for l in r.lists {
+                    add((Kind::TextList, l.name.clone()), hash_list(&l));
+                    out.text_lists.insert(l.name.clone(), l);
+                }
+                (r.rest, any)
+            });
+            match rest {
+                Ok((Rest::Objects(c, hashes), _)) => {
                     for (key, hash) in hashes {
                         add(key, hash);
                     }
@@ -187,13 +231,14 @@ impl There {
                     out.model.instances.extend(c.instances);
                     out.model.devices.extend(c.devices);
                 }
-                Ok(Read::Documents(l)) => {
+                Ok((Rest::Documents(l), _)) => {
                     for (key, hash) in l {
                         add(key.clone(), hash);
                         out.documents.insert(key, f.clone());
                     }
                 }
-                Ok(Read::Other) => out.other.push(f.path.clone()),
+                Ok((Rest::Other, true)) => {}
+                Ok((Rest::Other, false)) => out.other.push(f.path.clone()),
                 // Leaving it out would make what is in it look removed.
                 Err(e) => errors.push(e),
             }
@@ -213,7 +258,7 @@ impl There {
         let gone = || Failure::new("content", format!("`{}` is not in the repository", key.1));
         let f = self.documents.get(key).ok_or_else(gone)?;
         match parse(&f.path, &git.read(f).await?) {
-            Ok(Content::Documents(l)) => l
+            Ok((Content::Documents(l), _)) => l
                 .into_iter()
                 .find(|d| Kind::from(d.kind) == key.0 && d.name == key.1)
                 .map(|d| d.doc)
@@ -222,6 +267,10 @@ impl There {
             Err(e) => Err(Failure::new("content", e)),
         }
     }
+}
+
+pub fn hash_list(l: &TextList) -> String {
+    hash(&serde_json::to_value(l).unwrap_or_default())
 }
 
 /// Every object without its version: each environment counts for itself.
@@ -344,13 +393,27 @@ mod tests {
     fn other_files_are_left_alone_and_broken_ones_are_not() {
         assert!(matches!(
             parse("a", b"{\"name\": \"x\"}"),
-            Ok(Content::Other)
+            Ok((Content::Other, _))
         ));
-        assert!(matches!(parse("a", b"[1]"), Ok(Content::Other)));
+        assert!(matches!(parse("a", b"[1]"), Ok((Content::Other, _))));
         assert!(parse("a.json", b"{").is_err_and(|e| e.starts_with("a.json: ")));
         assert!(parse("a", br#"{"instances": [{"name": 1}]}"#).is_err());
         let bom = b"\xef\xbb\xbf{\"documents\": []}";
-        assert!(matches!(parse("a", bom), Ok(Content::Documents(_))));
+        assert!(matches!(parse("a", bom), Ok((Content::Documents(_), _))));
+    }
+
+    #[test]
+    fn text_lists_can_be_in_any_file() {
+        let lists = br#""text_lists": [{"name": "Reasons", "texts": {"2": {"EN": " Empty "}}}]"#;
+        let file = |more: &str| [b"{", more.as_bytes(), lists, b"}"].concat();
+        let of = |more: &str| parse("a", &file(more)).unwrap_or_else(|e| panic!("{e}"));
+        let (rest, l) = of("");
+        assert!(matches!(rest, Content::Other));
+        assert_eq!(l[0].texts[&2]["en"], "Empty");
+        assert!(matches!(of(r#""templates": [],"#).0, Content::Objects(_)));
+        assert!(matches!(of(r#""documents": [],"#).0, Content::Documents(_)));
+        let wrong = br#"{"text_lists": [{"name": "Reasons", "texts": {"x": {"en": "a"}}}]}"#;
+        assert!(parse("a", wrong).is_err());
     }
 
     fn device(password: &str) -> Device {

@@ -93,7 +93,7 @@
       for (const [b, n] of programs) { setText(b, program(n, ctx)); b.classList.toggle('on', n === chosen); b.setAttribute('aria-pressed', String(n === chosen)); b.disabled = !ok || !can(ctx, tagOf(o, 'Program'), n); }
       for (const [cb, attr, may] of machines) { cb.checked = yes(v(attr)); cb.disabled = !may() || !can(ctx, tagOf(o, attr), !cb.checked); }
       setText(status, s === IDLE && requested(o, ctx) ? T(mine() ? 'hmi.cip.selected' : 'hmi.cip.queued', { place: v('QueuePlace') || '–' }) : state(v('State')));
-      const step = ctx.stepText?.(o, v('StepNo')) || '';
+      const step = H.listed(tagOf(o, 'StepNo'), v('StepNo'), ctx) || ctx.stepText?.(o, v('StepNo')) || '';
       // The station cleans; draining after that is the circuit itself.
       setText(now, mine() ? activity(Number(v('Activity'))) : active() ? [step, v('RemTime') > 0 && time(v('RemTime'))].filter(Boolean).join(' · ')
         : [RUNNING, HELD].includes(Number(v('StationState'))) ? T('hmi.cip.station_busy') : T('hmi.cip.not_active'));

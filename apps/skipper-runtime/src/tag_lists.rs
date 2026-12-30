@@ -132,6 +132,8 @@ mod tests {
             historize: false,
             publish: false,
             parameter: false,
+            text_list: None,
+            sim_start: None,
             unit: None,
             description: description.into(),
             description_i18n: Default::default(),

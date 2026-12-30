@@ -61,6 +61,14 @@ pub struct Attribute {
     /// backs it up every day and records when it differs from the previous backup.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub parameter: bool,
+    /// The value is a number from this text list, and the screens show the text: a step, or
+    /// the reason why something may not start.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub text_list: Option<String>,
+    /// Value in a simulated PLC when that starts, such as a setting or the number of a text.
+    /// The real PLC never gets it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sim_start: Option<String>,
     /// PLC address pattern, e.g. `DB{db}.DBD{base+4}`. Placeholders are
     /// instance parameters; `{name+N}` adds N. The data type is appended
     /// automatically. `@TAG` links to the central I/O list instead (see [`crate::io`]).
@@ -96,6 +104,8 @@ impl Attribute {
             publish_deadband: None,
             role: None,
             parameter: false,
+            text_list: None,
+            sim_start: None,
             io: None,
             calc: None,
             internal: None,
@@ -365,6 +375,9 @@ pub struct AttributeOverride {
     /// Per-instance historian deadband; `0` turns the template's deadband off.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub log_deadband: Option<f64>,
+    /// Another start value in a simulated PLC, see [`Attribute::sim_start`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sim_start: Option<String>,
     /// Per-instance MQTT publishing (`None` = as on the template).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub publish: Option<bool>,

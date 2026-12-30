@@ -175,6 +175,8 @@ async fn reads_the_history() {
         historize,
         publish: false,
         parameter: false,
+        text_list: None,
+        sim_start: None,
         unit: None,
         description: String::new(),
         description_i18n: Default::default(),

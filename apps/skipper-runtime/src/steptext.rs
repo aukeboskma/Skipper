@@ -14,38 +14,63 @@
 //! the user clicks a phase the trend tool opens with these pens; without a view it
 //! takes the unit's facts from the model.
 //!
+//! Nothing reads the tables while a screen is being used: [`crate::texts`] keeps them in memory
+//! and serves them as text lists. A `scope` that is neither a unit nor a template is such a list.
+//!
 //! The tables have their own entry (`steptext`) in `skipper_schema`, independent of
 //! the configuration store's migrations.
 
 use serde::{Deserialize, Serialize};
-use tokio_postgres::Client;
+use tokio_postgres::{Client, GenericClient};
 use tracing::info;
 
-const MIGRATIONS: &[(i32, &str)] = &[(
-    1,
-    r#"
-    CREATE TABLE step_text (
-        scope      text NOT NULL,
-        step_no    integer NOT NULL,
-        lang       text NOT NULL DEFAULT 'nl',
-        text       text NOT NULL,
-        phase      text,
-        changed_by text,
-        changed_at timestamptz NOT NULL DEFAULT now(),
-        PRIMARY KEY (scope, step_no, lang)
-    );
-    COMMENT ON TABLE step_text IS 'Text and phase per PLC step number; scope = unit, template or *';
-    CREATE TABLE phase_view (
-        scope      text NOT NULL,
-        phase      text NOT NULL,
-        attributes text[] NOT NULL,
-        changed_by text,
-        changed_at timestamptz NOT NULL DEFAULT now(),
-        PRIMARY KEY (scope, phase)
-    );
-    COMMENT ON TABLE phase_view IS 'Attributes (relative to the unit) the trend tool shows for a phase';
-    "#,
-)];
+const MIGRATIONS: &[(i32, &str)] = &[
+    (
+        1,
+        r#"
+        CREATE TABLE step_text (
+            scope      text NOT NULL,
+            step_no    integer NOT NULL,
+            lang       text NOT NULL DEFAULT 'nl',
+            text       text NOT NULL,
+            phase      text,
+            changed_by text,
+            changed_at timestamptz NOT NULL DEFAULT now(),
+            PRIMARY KEY (scope, step_no, lang)
+        );
+        COMMENT ON TABLE step_text IS 'Text and phase per PLC step number; scope = unit, template or *';
+        CREATE TABLE phase_view (
+            scope      text NOT NULL,
+            phase      text NOT NULL,
+            attributes text[] NOT NULL,
+            changed_by text,
+            changed_at timestamptz NOT NULL DEFAULT now(),
+            PRIMARY KEY (scope, phase)
+        );
+        COMMENT ON TABLE phase_view IS 'Attributes (relative to the unit) the trend tool shows for a phase';
+        "#,
+    ),
+    (
+        2,
+        r#"
+        CREATE TABLE step_text_change (
+            only_row boolean PRIMARY KEY DEFAULT true CHECK (only_row),
+            number   bigint NOT NULL
+        );
+        COMMENT ON TABLE step_text_change IS 'Goes up with every change of the texts, so that a server knows when to read them again';
+        INSERT INTO step_text_change (number) VALUES (1);
+        CREATE FUNCTION step_text_changed() RETURNS trigger LANGUAGE plpgsql AS $$
+        BEGIN
+            UPDATE step_text_change SET number = number + 1;
+            RETURN NULL;
+        END $$;
+        CREATE TRIGGER changed AFTER INSERT OR UPDATE OR DELETE OR TRUNCATE ON step_text
+            FOR EACH STATEMENT EXECUTE FUNCTION step_text_changed();
+        CREATE TRIGGER changed AFTER INSERT OR UPDATE OR DELETE OR TRUNCATE ON phase_view
+            FOR EACH STATEMENT EXECUTE FUNCTION step_text_changed();
+        "#,
+    ),
+];
 
 pub async fn migrate(client: &mut Client) -> Result<(), tokio_postgres::Error> {
     let tx = client.transaction().await?;
@@ -110,26 +135,46 @@ pub struct PhaseView {
 /// (`langs` = the user's language, its parent language, the base language). With
 /// `any_language`, a step that has a text only in other languages still gets one,
 /// so an untranslated catalogue shows something rather than nothing. The last entry
-/// of `langs` is the base language, which fixes `phase_key`.
-pub async fn list(
-    client: &Client,
-    langs: &[String],
-    any_language: bool,
+/// of `langs` is the base language, which fixes `phase_key`. `all` has the texts of one
+/// step next to each other, as [`read`] gives them.
+pub fn pick(all: &[StepText], langs: &[String], any_language: bool) -> Vec<StepText> {
+    let base = langs.last().map_or("en", String::as_str);
+    let place = |t: &StepText| langs.iter().position(|l| *l == t.lang);
+    all.chunk_by(|a, b| a.step_no == b.step_no && a.scope == b.scope)
+        .filter_map(|step| {
+            let best = step
+                .iter()
+                .filter(|t| any_language || place(t).is_some())
+                .min_by_key(|t| (place(t).unwrap_or(usize::MAX), &t.lang))?;
+            let of_base = step
+                .iter()
+                .find(|t| t.lang == base && t.phase.is_some())
+                .or_else(|| step.iter().find(|t| t.phase.is_some()));
+            Some(StepText {
+                phase_key: of_base.and_then(|t| t.phase.clone()),
+                ..best.clone()
+            })
+        })
+        .collect()
+}
+
+/// The number that goes up with every change.
+pub async fn change(client: &impl GenericClient) -> Result<i64, tokio_postgres::Error> {
+    let row = client.query_one("SELECT number FROM step_text_change", &[]);
+    Ok(row.await?.get(0))
+}
+
+/// All texts, by scope, step and language; of one scope with `scope`.
+pub async fn read(
+    client: &impl GenericClient,
+    scope: Option<&str>,
 ) -> Result<Vec<StepText>, tokio_postgres::Error> {
-    let base = langs.last().cloned().unwrap_or_else(|| "en".into());
     let rows = client
         .query(
-            "SELECT DISTINCT ON (s.scope, s.step_no) s.scope, s.step_no, s.lang, s.text, s.phase,
-                    coalesce(
-                      (SELECT b.phase FROM step_text b
-                        WHERE b.scope = s.scope AND b.step_no = s.step_no AND b.lang = $2 AND b.phase IS NOT NULL),
-                      (SELECT o.phase FROM step_text o
-                        WHERE o.scope = s.scope AND o.step_no = s.step_no AND o.phase IS NOT NULL
-                        ORDER BY o.lang LIMIT 1)) AS phase_key
-               FROM step_text s
-              WHERE $3 OR s.lang = ANY($1)
-              ORDER BY s.scope, s.step_no, array_position($1, s.lang) NULLS LAST, (s.lang = $2) DESC, s.lang",
-            &[&langs, &base, &any_language],
+            r#"SELECT scope, step_no, lang, text, phase FROM step_text
+                WHERE $1::text IS NULL OR scope = $1
+                ORDER BY scope COLLATE "C", step_no, lang COLLATE "C""#,
+            &[&scope],
         )
         .await?;
     Ok(rows
@@ -140,26 +185,77 @@ pub async fn list(
             lang: r.get(2),
             text: r.get(3),
             phase: r.get(4),
-            phase_key: r.get(5),
+            phase_key: None,
         })
         .collect())
 }
 
-/// Insert the texts that do not exist yet.
-pub async fn add_missing(
-    client: &Client,
+/// What to do with a text that exists already.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Existing {
+    Keep,
+    Overwrite,
+}
+
+/// Insert many texts at once. Returns how many were added or changed.
+pub async fn put_all(
+    client: &impl GenericClient,
+    texts: &[StepText],
+    existing: Existing,
+    user: &str,
+) -> Result<u64, tokio_postgres::Error> {
+    let column = |f: fn(&StepText) -> &str| texts.iter().map(f).collect::<Vec<&str>>();
+    let numbers: Vec<i32> = texts.iter().map(|t| t.step_no).collect();
+    let phases: Vec<Option<&str>> = texts.iter().map(|t| t.phase.as_deref()).collect();
+    let conflict = match existing {
+        Existing::Keep => "DO NOTHING",
+        Existing::Overwrite => {
+            "DO UPDATE SET text = EXCLUDED.text, phase = EXCLUDED.phase,
+                           changed_by = EXCLUDED.changed_by, changed_at = now()
+              WHERE (s.text, s.phase) IS DISTINCT FROM (EXCLUDED.text, EXCLUDED.phase)"
+        }
+    };
+    let sql = format!(
+        "INSERT INTO step_text AS s (scope, step_no, lang, text, phase, changed_by)
+         SELECT scope, step_no, lang, text, phase, $6
+           FROM unnest($1::text[], $2::int[], $3::text[], $4::text[], $5::text[])
+             AS t(scope, step_no, lang, text, phase)
+         ON CONFLICT (scope, step_no, lang) {conflict}"
+    );
+    client
+        .execute(
+            &sql,
+            &[
+                &column(|t| &t.scope),
+                &numbers,
+                &column(|t| &t.lang),
+                &column(|t| &t.text),
+                &phases,
+                &user,
+            ],
+        )
+        .await
+}
+
+/// Make the texts of `scope` exactly `texts`; none removes the list. Texts that stay the
+/// same keep who wrote them.
+pub async fn replace(
+    client: &impl GenericClient,
+    scope: &str,
     texts: &[StepText],
     user: &str,
 ) -> Result<(), tokio_postgres::Error> {
-    for t in texts {
-        client
-            .execute(
-                "INSERT INTO step_text (scope, step_no, lang, text, phase, changed_by)
-                 VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT (scope, step_no, lang) DO NOTHING",
-                &[&t.scope, &t.step_no, &t.lang, &t.text, &t.phase, &user],
-            )
-            .await?;
-    }
+    let numbers: Vec<i32> = texts.iter().map(|t| t.step_no).collect();
+    let langs: Vec<&str> = texts.iter().map(|t| t.lang.as_str()).collect();
+    client
+        .execute(
+            "DELETE FROM step_text s WHERE scope = $1 AND NOT EXISTS (
+                 SELECT 1 FROM unnest($2::int[], $3::text[]) AS k(step_no, lang)
+                  WHERE k.step_no = s.step_no AND k.lang = s.lang)",
+            &[&scope, &numbers, &langs],
+        )
+        .await?;
+    put_all(client, texts, Existing::Overwrite, user).await?;
     Ok(())
 }
 
@@ -206,7 +302,7 @@ pub async fn put(
     Ok(old)
 }
 
-pub async fn views(client: &Client) -> Result<Vec<PhaseView>, tokio_postgres::Error> {
+pub async fn views(client: &impl GenericClient) -> Result<Vec<PhaseView>, tokio_postgres::Error> {
     let rows = client
         .query(
             "SELECT scope, phase, attributes FROM phase_view ORDER BY scope, phase",
@@ -247,4 +343,43 @@ pub async fn put_view(
             .await?;
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn t(no: i32, lang: &str, text: &str, phase: Option<&str>) -> StepText {
+        StepText {
+            scope: "Fermenter".into(),
+            step_no: no,
+            lang: lang.into(),
+            text: text.into(),
+            phase: phase.map(String::from),
+            phase_key: None,
+        }
+    }
+
+    #[test]
+    fn the_nearest_language() {
+        let all = [
+            t(1, "de", "Heizen", Some("Heizung")),
+            t(1, "en", "Heat", Some("Heating")),
+            t(1, "nl", "Opwarmen", Some("Verwarmen")),
+            t(2, "de", "Leeren", Some("Leerung")),
+        ];
+        let show = |langs: &[&str], any: bool| -> Vec<(i32, String, String)> {
+            let langs: Vec<String> = langs.iter().map(ToString::to_string).collect();
+            pick(&all, &langs, any)
+                .into_iter()
+                .map(|t| (t.step_no, t.text, t.phase_key.unwrap_or_default()))
+                .collect()
+        };
+        let row = |n: i32, a: &str, b: &str| (n, a.to_string(), b.to_string());
+        assert_eq!(
+            show(&["nl-BE", "nl", "en"], true),
+            [row(1, "Opwarmen", "Heating"), row(2, "Leeren", "Leerung")]
+        );
+        assert_eq!(show(&["fr", "en"], false), [row(1, "Heat", "Heating")]);
+    }
 }

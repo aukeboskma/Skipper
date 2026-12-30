@@ -76,7 +76,8 @@
      "description": "What last changed the state",
      "description_i18n": {
       "nl": "Wat de toestand het laatst veranderde"
-     }
+     },
+     "text_list": "Demo_Conditions"
     },
     {
      "name": "RemAmount",
@@ -138,81 +139,169 @@
      "name": "IL1",
      "data_type": "BOOL",
      "io": "DB{db}.DBX{base+20}.0",
-     "description": "Tank is not clean",
+     "description": "Interlock 1",
      "description_i18n": {
-      "nl": "Tank is niet schoon"
+      "nl": "Vergrendeling 1"
      },
      "scan_group": "fast"
+    },
+    {
+     "name": "IL1_Text",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+32}",
+     "description": "Text of interlock 1",
+     "description_i18n": {
+      "nl": "Tekst van vergrendeling 1"
+     },
+     "text_list": "Demo_Conditions",
+     "sim_start": "101"
     },
     {
      "name": "IL2",
      "data_type": "BOOL",
      "io": "DB{db}.DBX{base+20}.1",
-     "description": "Cleaning is running",
+     "description": "Interlock 2",
      "description_i18n": {
-      "nl": "Reiniging loopt"
+      "nl": "Vergrendeling 2"
      },
      "scan_group": "fast"
+    },
+    {
+     "name": "IL2_Text",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+34}",
+     "description": "Text of interlock 2",
+     "description_i18n": {
+      "nl": "Tekst van vergrendeling 2"
+     },
+     "text_list": "Demo_Conditions",
+     "sim_start": "203"
     },
     {
      "name": "IL3",
      "data_type": "BOOL",
      "io": "DB{db}.DBX{base+20}.2",
-     "description": "Emptying is running",
+     "description": "Interlock 3",
      "description_i18n": {
-      "nl": "Legen loopt"
+      "nl": "Vergrendeling 3"
      },
      "scan_group": "fast"
+    },
+    {
+     "name": "IL3_Text",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+36}",
+     "description": "Text of interlock 3",
+     "description_i18n": {
+      "nl": "Tekst van vergrendeling 3"
+     },
+     "text_list": "Demo_Conditions",
+     "sim_start": "202"
     },
     {
      "name": "IL4",
      "data_type": "BOOL",
      "io": "DB{db}.DBX{base+20}.3",
-     "description": "Tank is full",
+     "description": "Interlock 4",
      "description_i18n": {
-      "nl": "Tank is vol"
+      "nl": "Vergrendeling 4"
      },
      "scan_group": "fast"
+    },
+    {
+     "name": "IL4_Text",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+38}",
+     "description": "Text of interlock 4",
+     "description_i18n": {
+      "nl": "Tekst van vergrendeling 4"
+     },
+     "text_list": "Demo_Conditions",
+     "sim_start": "102"
     },
     {
      "name": "RF1",
      "data_type": "BOOL",
      "io": "DB{db}.DBX{base+24}.0",
-     "description": "Inlet valve fault",
+     "description": "Running fault 1",
      "description_i18n": {
-      "nl": "Storing inlaatklep"
+      "nl": "Running fault 1"
      },
      "scan_group": "fast"
+    },
+    {
+     "name": "RF1_Text",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+64}",
+     "description": "Text of running fault 1",
+     "description_i18n": {
+      "nl": "Tekst van running fault 1"
+     },
+     "text_list": "Demo_Conditions",
+     "sim_start": "301"
     },
     {
      "name": "RF2",
      "data_type": "BOOL",
      "io": "DB{db}.DBX{base+24}.1",
-     "description": "Highest level reached",
+     "description": "Running fault 2",
      "description_i18n": {
-      "nl": "Hoogste niveau bereikt"
+      "nl": "Running fault 2"
      },
      "scan_group": "fast"
+    },
+    {
+     "name": "RF2_Text",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+66}",
+     "description": "Text of running fault 2",
+     "description_i18n": {
+      "nl": "Tekst van running fault 2"
+     },
+     "text_list": "Demo_Conditions",
+     "sim_start": "104"
     },
     {
      "name": "RF3",
      "data_type": "BOOL",
      "io": "DB{db}.DBX{base+24}.2",
-     "description": "Manway open",
+     "description": "Running fault 3",
      "description_i18n": {
-      "nl": "Mangat open"
+      "nl": "Running fault 3"
      },
      "scan_group": "fast"
+    },
+    {
+     "name": "RF3_Text",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+68}",
+     "description": "Text of running fault 3",
+     "description_i18n": {
+      "nl": "Tekst van running fault 3"
+     },
+     "text_list": "Demo_Conditions",
+     "sim_start": "105"
     },
     {
      "name": "RF4",
      "data_type": "BOOL",
      "io": "DB{db}.DBX{base+24}.3",
-     "description": "Source not available",
+     "description": "Running fault 4",
      "description_i18n": {
-      "nl": "Bron niet beschikbaar"
+      "nl": "Running fault 4"
      },
      "scan_group": "fast"
+    },
+    {
+     "name": "RF4_Text",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+70}",
+     "description": "Text of running fault 4",
+     "description_i18n": {
+      "nl": "Tekst van running fault 4"
+     },
+     "text_list": "Demo_Conditions",
+     "sim_start": "401"
     }
    ]
   },
@@ -229,71 +318,148 @@
      "name": "IL1",
      "data_type": "BOOL",
      "io": "DB{db}.DBX{base+20}.0",
-     "description": "Cleaning is running",
+     "description": "Interlock 1",
      "description_i18n": {
-      "nl": "Reiniging loopt"
+      "nl": "Vergrendeling 1"
      },
      "scan_group": "fast"
+    },
+    {
+     "name": "IL1_Text",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+32}",
+     "description": "Text of interlock 1",
+     "description_i18n": {
+      "nl": "Tekst van vergrendeling 1"
+     },
+     "text_list": "Demo_Conditions",
+     "sim_start": "203"
     },
     {
      "name": "IL2",
      "data_type": "BOOL",
      "io": "DB{db}.DBX{base+20}.1",
-     "description": "Filling is running",
+     "description": "Interlock 2",
      "description_i18n": {
-      "nl": "Vullen loopt"
+      "nl": "Vergrendeling 2"
      },
      "scan_group": "fast"
+    },
+    {
+     "name": "IL2_Text",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+34}",
+     "description": "Text of interlock 2",
+     "description_i18n": {
+      "nl": "Tekst van vergrendeling 2"
+     },
+     "text_list": "Demo_Conditions",
+     "sim_start": "201"
     },
     {
      "name": "IL3",
      "data_type": "BOOL",
      "io": "DB{db}.DBX{base+20}.2",
-     "description": "Tank is empty",
+     "description": "Interlock 3",
      "description_i18n": {
-      "nl": "Tank is leeg"
+      "nl": "Vergrendeling 3"
      },
      "scan_group": "fast"
+    },
+    {
+     "name": "IL3_Text",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+36}",
+     "description": "Text of interlock 3",
+     "description_i18n": {
+      "nl": "Tekst van vergrendeling 3"
+     },
+     "text_list": "Demo_Conditions",
+     "sim_start": "103"
     },
     {
      "name": "IL4",
      "data_type": "BOOL",
      "io": "DB{db}.DBX{base+20}.3",
-     "description": "Product not released",
+     "description": "Interlock 4",
      "description_i18n": {
-      "nl": "Product niet vrijgegeven"
+      "nl": "Vergrendeling 4"
      },
      "scan_group": "fast"
+    },
+    {
+     "name": "IL4_Text",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+38}",
+     "description": "Text of interlock 4",
+     "description_i18n": {
+      "nl": "Tekst van vergrendeling 4"
+     },
+     "text_list": "Demo_Conditions",
+     "sim_start": "106"
     },
     {
      "name": "RF1",
      "data_type": "BOOL",
      "io": "DB{db}.DBX{base+24}.0",
-     "description": "Outlet valve fault",
+     "description": "Running fault 1",
      "description_i18n": {
-      "nl": "Storing uitlaatklep"
+      "nl": "Running fault 1"
      },
      "scan_group": "fast"
+    },
+    {
+     "name": "RF1_Text",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+64}",
+     "description": "Text of running fault 1",
+     "description_i18n": {
+      "nl": "Tekst van running fault 1"
+     },
+     "text_list": "Demo_Conditions",
+     "sim_start": "302"
     },
     {
      "name": "RF2",
      "data_type": "BOOL",
      "io": "DB{db}.DBX{base+24}.1",
-     "description": "Outlet pump fault",
+     "description": "Running fault 2",
      "description_i18n": {
-      "nl": "Storing uitlaatpomp"
+      "nl": "Running fault 2"
      },
      "scan_group": "fast"
+    },
+    {
+     "name": "RF2_Text",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+66}",
+     "description": "Text of running fault 2",
+     "description_i18n": {
+      "nl": "Tekst van running fault 2"
+     },
+     "text_list": "Demo_Conditions",
+     "sim_start": "303"
     },
     {
      "name": "RF3",
      "data_type": "BOOL",
      "io": "DB{db}.DBX{base+24}.2",
-     "description": "Destination not available",
+     "description": "Running fault 3",
      "description_i18n": {
-      "nl": "Bestemming niet beschikbaar"
+      "nl": "Running fault 3"
      },
      "scan_group": "fast"
+    },
+    {
+     "name": "RF3_Text",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+68}",
+     "description": "Text of running fault 3",
+     "description_i18n": {
+      "nl": "Tekst van running fault 3"
+     },
+     "text_list": "Demo_Conditions",
+     "sim_start": "402"
     }
    ]
   },
@@ -434,12 +600,13 @@
      "description": "Step of filling",
      "description_i18n": {
       "nl": "Stap vullen"
-     }
+     },
+     "text_list": "Demo_Phase_Fill"
     },
     {
      "name": "Empt_State",
      "data_type": "INT",
-     "io": "DB{db}.DBW{base+332}",
+     "io": "DB{db}.DBW{base+396}",
      "description": "State of emptying",
      "description_i18n": {
       "nl": "Toestand legen"
@@ -448,7 +615,7 @@
     {
      "name": "Empt_C",
      "data_type": "D_INT",
-     "io": "DB{db}.DBD{base+336}",
+     "io": "DB{db}.DBD{base+400}",
      "description": "Command to emptying",
      "description_i18n": {
       "nl": "Commando naar legen"
@@ -463,11 +630,12 @@
     {
      "name": "Empt_StepNo",
      "data_type": "INT",
-     "io": "DB{db}.DBW{base+334}",
+     "io": "DB{db}.DBW{base+398}",
      "description": "Step of emptying",
      "description_i18n": {
       "nl": "Stap legen"
-     }
+     },
+     "text_list": "Demo_Phase_Empty"
     },
     {
      "name": "Fill_MaxLevel",
@@ -557,6 +725,26 @@
    "parameters": {
     "db": "101",
     "base": "0"
+   },
+   "overrides": {
+    "Level": {
+     "sim_start": "35"
+    },
+    "Temp": {
+     "sim_start": "5.2"
+    },
+    "Fill_MaxLevel": {
+     "sim_start": "90"
+    },
+    "Fill_DrainTime": {
+     "sim_start": "12"
+    },
+    "Empt_EmptyDelay": {
+     "sim_start": "20"
+    },
+    "Empt_FlushAmount": {
+     "sim_start": "150"
+    }
    }
   },
   {
@@ -584,7 +772,7 @@
    },
    "parameters": {
     "db": "101",
-    "base": "332"
+    "base": "396"
    }
   }
  ],

@@ -125,20 +125,23 @@
     return [...out];
   }
   H.below = below;
-  // Conditions in use: attributes IL<n> / RF<n> with a text.
+  // Conditions in use: attributes IL<n> / RF<n>. The text comes from the number that the PLC
+  // gives with it (IL<n>_Text, 0 = not in use), or else it is the description of the attribute.
   function conditions(object, kind, ctx) {
     const out = [];
     for (let n = 1; ; n++) {
       const t = ctx.tags?.get?.(`${object}.${kind}${n}`);
       if (!t) return out;
-      const text = L(t, 'description'); if (text) out.push({ tag: t.name, text });
+      const no = ctx.tags.get(`${object}.${kind}${n}_Text`), given = no && ctx.value(no.name), v = given?.good ? given.v : null;
+      if (v === 0) continue;
+      const text = v !== null && v !== undefined ? ctx.listText?.(no.text_list || 'TextID', v) || T('hmi.unit.no_text', { number: v }) : L(t, 'description');
+      if (text) out.push({ tag: t.name, text });
     }
   }
-  // What last changed the state of a phase. The catalogue falls back to general step texts; those are not reasons.
-  const reasonText = (v, ctx) => { const n = Number(v); return n ? textOf('TextID', n, ctx) || String(n) : ''; };
+  // What last changed the state of a phase.
+  const reasonText = (o, ctx) => { const tag = tagOf(o, 'Reason'), n = Number(ctx.value(tag)?.v); return n ? textOf(ctx.tags?.get?.(tag)?.text_list || 'TextID', n, ctx) || String(n) : ''; };
   function textOf(scope, n, ctx) {
-    const t = ctx.stepText?.(scope, n);
-    return t && t !== ctx.stepText('', n) ? t : '';
+    return ctx.listText?.(scope, n) || '';
   }
 
   H.unit = { phasesOf, requested, textOf, can, yes, setText, setIcon };
@@ -243,7 +246,7 @@
         row.state = s; row.play = play(s);
         r.classList.toggle('run', s === RUNNING); r.classList.toggle('fault', yes(v('RF')) || s === 8192);
         setText(ic, s === RUNNING ? '▶' : s === HELD ? '❚❚' : s === 2048 ? '✓' : s === 8192 || s === 16384 ? '■' : yes(v('IL')) ? '⛔' : '');
-        const st = step === undefined || step === null ? '' : ctx.stepText?.(x.object, step) || (Number(step) ? String(step) : '');
+        const st = step === undefined || step === null ? '' : H.listed(tagOf(x.object, 'StepNo'), step, ctx) || ctx.stepText?.(x.object, step) || (Number(step) ? String(step) : '');
         const wait = x.cip && s === 512 && requested(x.object, ctx) ? T(yes(v('Selected')) ? 'hmi.cip.selected' : 'hmi.cip.queued', { place: v('QueuePlace') || '–' }) : '';
         setText(sub, [wait || stateName(v('State')), s === RUNNING || s === HELD ? st : ''].filter(Boolean).join(' · '));
         // After a stop the first button resets the phase.
@@ -272,7 +275,7 @@
       const tag = tagOf(o, sel.cmd), values = phase ? H.TP_COMMANDS.map(m => m.value) : [TOGGLE, STOP];
       setText(whyLine, ctx.why && !values.some(n => can(ctx, tag, n)) ? ctx.why(tag, values[0]) || '' : ''); whyLine.hidden = !whyLine.textContent;
       if (phase) for (const [b, m] of cmdBtns) b.disabled = !allowed(sel, m, Number(v('State')));
-      const why = reasonText(v('Reason'), ctx), time = v('RemTime'), amount = v('RemAmount');
+      const why = reasonText(o, ctx), time = v('RemTime'), amount = v('RemAmount');
       setText(facts, [
         phase && time > 0 && T('hmi.unit.time_left', { value: H.fmtValue(time, { decimals: 0 }) }),
         phase && amount > 0 && T('hmi.unit.amount_left', { value: H.fmtValue(amount, { decimals: 0 }) }),

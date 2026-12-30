@@ -60,7 +60,7 @@ def texts(where, o):
 
 def fresh():
     """The JSON files are what the scripts make."""
-    names = ["demo-plant.json", "start-values.json", "demo-displays.json"]
+    names = ["demo-plant.json", "demo-displays.json"]
     with tempfile.TemporaryDirectory() as tmp:
         for f in HERE.glob("*.py"):
             (Path(tmp) / f.name).write_bytes(f.read_bytes())
@@ -73,7 +73,7 @@ def fresh():
 
 fresh()
 plant, shown = load("demo-plant.json"), load("demo-displays.json")
-start = load("start-values.json")["start_values"]
+lists = {l["name"]: l["texts"] for l in shown.get("text_lists", [])}
 templates = {t["name"]: t for t in plant["templates"]}
 objects = {i["name"]: i for i in plant["instances"]}
 devices = {d["name"] for d in plant["devices"]}
@@ -102,6 +102,21 @@ for kind, items in (("templates", templates), ("instances", objects)):
 if len(documents) != len(shown["documents"]):
     err("documents", "a name is used twice")
 
+# ---------------------------------------------------------------- texts
+if len(lists) != len(shown.get("text_lists", [])):
+    err("text_lists", "a name is used twice")
+for name, by_number in lists.items():
+    for no, by_lang in by_number.items():
+        if not re.fullmatch(r"[1-9]\d{0,4}", no) or int(no) > 32767:
+            err(f"list {name}", f"`{no}` is not a number from 1 to 32767")
+        if not all(by_lang.get(l, "").strip() for l in ("en", "nl")):
+            err(f"list {name}", f"{no} needs a text in en and nl")
+        if any(len(t) > 200 for t in by_lang.values()):
+            err(f"list {name}", f"{no} has more than 200 characters")
+pointed = {a["text_list"] for t in templates.values() for a in t.get("attributes", []) if a.get("text_list")}
+for name in sorted(set(lists) - pointed - set(templates)):
+    err(f"list {name}", "is used by no attribute and is not the name of a template")
+
 # ---------------------------------------------------------------- templates
 for name, t in templates.items():
     texts(name, t)
@@ -110,6 +125,8 @@ for name, t in templates.items():
         where = f"{name}.{a['name']}"
         if a.get("access") and not a.get("operate", {}).get("function"):
             err(where, "can be written, but has no operate.function")
+        if a.get("text_list") and a["text_list"] not in lists:
+            err(where, f"list `{a['text_list']}` does not exist")
         status = a.get("operate", {}).get("status")
         if status and status not in have:
             err(where, f"status `{status}` does not exist")
@@ -117,8 +134,12 @@ for name, t in templates.items():
         numbers = sorted(int(m[1]) for m in (re.fullmatch(kind + r"(\d+)", a) for a in have) if m)
         if numbers != list(range(1, len(numbers) + 1)):
             err(name, f"{kind}1, {kind}2... must be without gaps; the faceplate stops at the first gap")
-        if any(not have[f"{kind}{n}"].get("description") for n in numbers):
-            err(name, f"every {kind} needs a description")
+        for n in numbers:
+            text = have.get(f"{kind}{n}_Text")
+            if not text or text.get("text_list") not in lists:
+                err(name, f"{kind}{n} needs {kind}{n}_Text with a text_list that exists")
+            elif text.get("sim_start") != "0" and text.get("sim_start") not in lists[text["text_list"]]:
+                err(name, f"{kind}{n}_Text: `{text.get('sim_start')}` is not in list {text['text_list']}")
 
 # ---------------------------------------------------------------- objects and addresses
 used, tags = {}, set()
@@ -130,6 +151,8 @@ for name, i in objects.items():
         err(name, f"parent `{i['parent']}` does not exist")
     if i.get("device") and i["device"] not in devices:
         err(name, f"device `{i['device']}` does not exist")
+    for extra in set(i.get("overrides") or {}) - set(attributes(i["template"])):
+        err(name, f"overrides `{extra}`, which does not exist")
     for a in attributes(i["template"]).values():
         a = a | {k: v for k, v in (i.get("overrides") or {}).get(a["name"], {}).items() if v is not None}
         tag = f"{name}.{a['name']}"
@@ -157,10 +180,6 @@ for name, i in objects.items():
             if other[0] != io:  # the same address twice is fine: the state of a phase is also on its tank
                 err(tag, f"{io} overlaps {other[1]} ({other[0]})")
                 break
-
-for tag in start:
-    if tag not in tags:
-        err("start-values.json", f"`{tag}` does not exist")
 
 # ---------------------------------------------------------------- displays
 symbols = {n for k, n in documents if k == "symbol"}
@@ -208,21 +227,19 @@ for name, t in templates.items():
         if a.get("parameter") and a["name"] not in on_faceplate:
             err(f"{name}.{a['name']}", "is a parameter, but is on no faceplate")
 
-for name in {i["template"] for i in objects.values()}:
-    for a in attributes(name).values():
-        if a.get("parameter"):
-            for o in (n for n, i in objects.items() if i["template"] == name and f"{n}.{a['name']}" not in start):
-                err(f"{o}.{a['name']}", "is a parameter without a value in start-values.json")
+for name, i in objects.items():
+    for a in attributes(i["template"]).values():
+        start = (i.get("overrides") or {}).get(a["name"], {}).get("sim_start") or a.get("sim_start")
+        if a.get("parameter") and not start:
+            err(f"{name}.{a['name']}", "is a parameter without a sim_start")
 
 if "--bundle" in sys.argv and not errors:
     out = Path(sys.argv[sys.argv.index("--bundle") + 1])
     if out.resolve().parent == HERE:
         sys.exit("write the bundle outside this folder: everything in it is read as part of the plant")
-    # /ide stores the step texts in the base language only.
-    steps = [s for s in shown.get("step_texts", []) if s["lang"] == "en"]
     layouts = [n for k, n in documents if k == "layout"]
     visuals = sorted((d for d in shown["documents"] if d["kind"] != "layout"), key=lambda d: ["symbol", "faceplate", "display"].index(d["kind"]))
-    out.write_text(json.dumps({"skipper": "export", "format": 1, **plant, "visuals": visuals, "step_texts": steps}, ensure_ascii=False), encoding="utf-8")
+    out.write_text(json.dumps({"skipper": "export", "format": 1, **plant, "visuals": visuals, "text_lists": shown.get("text_lists", [])}, ensure_ascii=False), encoding="utf-8")
     print(f"{out}: without the layout ({', '.join(layouts)}), which the import button does not take")
 
 print("\n".join(errors) or "no errors")

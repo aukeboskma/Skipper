@@ -94,6 +94,9 @@ texts are counted in the output of `skipper step7`; the faceplate then shows the
 
 Export the function blocks as well as the DBs, otherwise there are no texts.
 
+That is a copy of the texts at the moment of the import. A template can also read the number itself (`IL1_Text`) and
+look it up in a [text list](text-lists.md); a change in the PLC program then shows at once.
+
 ## Step texts
 
 The comments of the step bits (`Prod_Step125 : BOOL; //Production`) become step texts of the

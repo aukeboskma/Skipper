@@ -6,7 +6,8 @@
 //! { "documents": [ { "kind": "display", "name": "Overview", "doc": { } } ] }
 //! ```
 //!
-//! Next to `documents` the file can have `step_texts`, as in an import file of `skipper step7`.
+//! Next to `documents` the file can have `step_texts`, as in an import file of `skipper step7`,
+//! and `text_lists` ([`crate::texts`]). A text that exists stays as it is.
 //!
 //! A document whose name exists stays as it is, also when it has other content. A new one is
 //! released at once. The standard layout and the start screen change what every operator sees, so
@@ -30,6 +31,8 @@ struct File {
     documents: Vec<Doc>,
     #[serde(default)]
     step_texts: Vec<StepText>,
+    #[serde(default)]
+    text_lists: Vec<crate::texts::TextList>,
 }
 
 #[derive(Deserialize)]
@@ -52,7 +55,7 @@ pub async fn run(cfg: &Config, file: &Path) -> Result<()> {
     let total = docs.len();
     let new = load(&mut c, docs).await?;
     steptext::migrate(&mut c).await?;
-    steptext::add_missing(&c, &texts, USER).await?;
+    steptext::put_all(&c, &texts, steptext::Existing::Keep, USER).await?;
     if let (Some(a), false) = (&cfg.audit, new.is_empty()) {
         let log = AuditLog::connect(&expand_env(&a.conn)?).await?;
         for (kind, name) in &new {
@@ -72,8 +75,13 @@ pub async fn run(cfg: &Config, file: &Path) -> Result<()> {
 fn parse(text: &str) -> Result<(Vec<Doc>, Vec<StepText>)> {
     let File {
         documents: docs,
-        step_texts,
+        mut step_texts,
+        text_lists,
     } = serde_json::from_str(text)?;
+    for l in text_lists {
+        let l = l.tidy().map_err(anyhow::Error::msg)?;
+        step_texts.extend(l.rows());
+    }
     for d in &docs {
         let errs = match check_name(&d.name) {
             Ok(()) => validate(d.kind, &d.doc).err().unwrap_or_default(),
@@ -181,6 +189,10 @@ mod tests {
         let (docs, texts) = parse(displays).unwrap();
         let names: BTreeSet<&str> = docs.iter().map(|d| d.name.as_str()).collect();
         for t in &texts {
+            let mut attributes = templates.iter().flat_map(|t| &t.attributes);
+            if attributes.any(|a| a.text_list.as_ref() == Some(&t.scope)) {
+                continue;
+            }
             let template = templates.iter().find(|x| x.name == t.scope).unwrap();
             // A unit with batches, or a phase with an object of its own.
             let steps = template.batch.is_some() || template.parent.is_some();
@@ -255,7 +267,9 @@ mod tests {
             ..texts[0].clone()
         };
         steptext::put(&c, &own, "x").await.unwrap();
-        steptext::add_missing(&c, &texts, USER).await.unwrap();
+        steptext::put_all(&c, &texts, steptext::Existing::Keep, USER)
+            .await
+            .unwrap();
         let sql = "SELECT count(*), count(*) FILTER (WHERE text = 'Own') FROM step_text";
         let row = c.query_one(sql, &[]).await.unwrap();
         let count = |i: usize| row.get::<_, i64>(i);

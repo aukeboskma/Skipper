@@ -1,4 +1,4 @@
-"""The objects of the new demo plant: writes demo-plant.json and start-values.json (see README.md).
+"""The objects of the new demo plant: writes demo-plant.json (see README.md).
 
 This is a starting point with one tank. Everything in it was tried in Skipper: extend it, keep the way it works.
 """
@@ -23,7 +23,7 @@ def attr(name, data_type, at, text, dutch, **more):
 
 
 def parameter(name, at, unit, text, dutch):
-    """A setting that a supervisor may change. Its limits are in the faceplate."""
+    """A setting that a supervisor may change. Its limits are in the faceplate, its start value is with the object."""
     return attr(name, "REAL", at, text, dutch, unit=unit, parameter=True, access="read_write",
                 operate={"function": "parameter.write", "confirm": "confirm"})  # fmt: skip
 
@@ -33,9 +33,40 @@ def alarm(name, priority, message, dutch, condition=None):
             "message": message, "message_i18n": nl(dutch)}  # fmt: skip
 
 
+# ---------------------------------------------------------------- texts
+# The PLC only sends numbers; the texts are in lists (docs/text-lists.md). One list has every reason why something may
+# not start or stops, so that the same reason has the same number and the same text everywhere. 0 = not in use.
+CONDITIONS = "Demo_Conditions"
+REASONS = {
+    101: ("Tank is not clean", "Tank is niet schoon"),
+    102: ("Tank is full", "Tank is vol"),
+    103: ("Tank is empty", "Tank is leeg"),
+    104: ("Highest level reached", "Hoogste niveau bereikt"),
+    105: ("Manway open", "Mangat open"),
+    106: ("Product not released", "Product niet vrijgegeven"),
+    201: ("Filling is running", "Vullen loopt"),
+    202: ("Emptying is running", "Legen loopt"),
+    203: ("Cleaning is running", "Reiniging loopt"),
+    301: ("Inlet valve fault", "Storing inlaatklep"),
+    302: ("Outlet valve fault", "Storing uitlaatklep"),
+    303: ("Outlet pump fault", "Storing uitlaatpomp"),
+    401: ("Source not available", "Bron niet beschikbaar"),
+    402: ("Destination not available", "Bestemming niet beschikbaar"),
+}
+# The steps of a phase are in a list with the name of its template.
+STEPS = {
+    "Demo_Phase_Fill": {10: ("Open the route", "Route openen"), 20: ("First product to drain", "Eerste product naar riool"),
+                        30: ("Fill", "Vullen"), 40: ("Flush the line", "Leiding naspoelen")},
+    "Demo_Phase_Empty": {10: ("Open the route", "Route openen"), 20: ("Empty", "Legen"), 30: ("Flush the line", "Leiding naspoelen")},
+}  # fmt: skip
+TEXT_LISTS = [
+    {"name": name, "texts": {str(no): {"en": en, "nl": dutch} for no, (en, dutch) in sorted(texts.items())}}
+    for name, texts in {CONDITIONS: REASONS, **STEPS}.items()
+]
+
 # ---------------------------------------------------------------- phases
-# A phase has an object of its own, `<tank>_<phase>`, below the tank. The struct is 32 bytes.
-PHASE_SIZE = 32
+# A phase has an object of its own, `<tank>_<phase>`, below the tank. The struct is 96 bytes.
+PHASE_SIZE = 96
 PHASE = {
     "name": "Demo_Phase", "level": "equipment_module", "parameters": ["db", "base"],
     "description": "Base: phase of a unit", "description_i18n": nl("Basis: fase van een unit"), "attributes": [
@@ -44,7 +75,7 @@ PHASE = {
         attr("C", "D_INT", 4, "Command", "Commando", access="read_write",
              operate={"function": "phase.command", "confirm": "none", "status": "State"}),
         attr("RemTime", "INT", 8, "Time left in the step", "Resterende tijd in de stap", unit="s"),
-        attr("Reason", "INT", 10, "What last changed the state", "Wat de toestand het laatst veranderde"),
+        attr("Reason", "INT", 10, "What last changed the state", "Wat de toestand het laatst veranderde", text_list=CONDITIONS),
         attr("RemAmount", "REAL", 12, "Amount left", "Resterende hoeveelheid", unit="l"),
         attr("IL", "BOOL", (16, 0), "Interlocked: cannot start", "Vergrendeld: kan niet starten", scan_group="fast"),
         attr("RF", "BOOL", (16, 1), "Running fault: goes to held", "Running fault: gaat naar held", scan_group="fast", historize=True,
@@ -54,46 +85,38 @@ PHASE = {
 
 
 def phase_template(name, text, dutch, interlocks, running_faults):
-    """A phase with its conditions: `IL1`, `IL2`... from byte 20, `RF1`, `RF2`... from byte 24. True = blocks."""
-    conditions = [
-        attr(f"{kind}{n + 1}", "BOOL", (byte + n // 8, n % 8), en, dutch_text, scan_group="fast")
-        for kind, byte, texts in (("IL", 20, interlocks), ("RF", 24, running_faults))
-        for n, (en, dutch_text) in enumerate(texts)
-    ]
+    """A phase with its conditions, given as numbers from REASONS.
+
+    A condition is a bit, true = blocks (`IL1`... from byte 20, `RF1`... from byte 24), and the number of its text
+    (`IL1_Text`... from byte 32, `RF1_Text`... from byte 64). `sim_start` is what the simulated PLC sends as number.
+    """
+    conditions = []
+    for kind, bit_at, text_at, numbers, en, nl_text in (
+        ("IL", 20, 32, interlocks, "Interlock", "Vergrendeling"),
+        ("RF", 24, 64, running_faults, "Running fault", "Running fault"),
+    ):
+        assert len(numbers) <= 16, f"{name}: there is room for 16"
+        for n, number in enumerate(numbers):
+            conditions += [
+                attr(f"{kind}{n + 1}", "BOOL", (bit_at + n // 8, n % 8), f"{en} {n + 1}", f"{nl_text} {n + 1}", scan_group="fast"),
+                attr(f"{kind}{n + 1}_Text", "INT", text_at + 2 * n, f"Text of {en.lower()} {n + 1}", f"Tekst van {nl_text.lower()} {n + 1}",
+                     text_list=CONDITIONS, sim_start=str(number)),
+            ]  # fmt: skip
     return {"name": name, "level": "equipment_module", "parent": "Demo_Phase", "description": text,
             "description_i18n": nl(dutch), "attributes": conditions}  # fmt: skip
 
 
-FILL = phase_template("Demo_Phase_Fill", "Fill", "Vullen", [
-    ("Tank is not clean", "Tank is niet schoon"),
-    ("Cleaning is running", "Reiniging loopt"),
-    ("Emptying is running", "Legen loopt"),
-    ("Tank is full", "Tank is vol"),
-], [
-    ("Inlet valve fault", "Storing inlaatklep"),
-    ("Highest level reached", "Hoogste niveau bereikt"),
-    ("Manway open", "Mangat open"),
-    ("Source not available", "Bron niet beschikbaar"),
-])  # fmt: skip
-EMPTY = phase_template("Demo_Phase_Empty", "Empty", "Legen", [
-    ("Cleaning is running", "Reiniging loopt"),
-    ("Filling is running", "Vullen loopt"),
-    ("Tank is empty", "Tank is leeg"),
-    ("Product not released", "Product niet vrijgegeven"),
-], [
-    ("Outlet valve fault", "Storing uitlaatklep"),
-    ("Outlet pump fault", "Storing uitlaatpomp"),
-    ("Destination not available", "Bestemming niet beschikbaar"),
-])  # fmt: skip
+FILL = phase_template("Demo_Phase_Fill", "Fill", "Vullen", [101, 203, 202, 102], [301, 104, 105, 401])
+EMPTY = phase_template("Demo_Phase_Empty", "Empty", "Legen", [203, 201, 103, 106], [302, 303, 402])
 
 # ---------------------------------------------------------------- tank
 # One data block per tank: status 0-99, settings 100-299, phases from 300.
-PHASES_AT = {"Fill": 300, "Empt": 332}
+PHASES_AT = {"Fill": 300, "Empt": 300 + PHASE_SIZE}
 
 
-def alias(phase, attribute, data_type, offset, text, dutch):
+def alias(phase, attribute, data_type, offset, text, dutch, **more):
     """The state of a phase, readable on the tank itself: the same address as in the object of the phase."""
-    return attr(f"{phase}_{attribute}", data_type, PHASES_AT[phase] + offset, text, dutch)
+    return attr(f"{phase}_{attribute}", data_type, PHASES_AT[phase] + offset, text, dutch, **more)
 
 
 TANK = {
@@ -110,11 +133,11 @@ TANK = {
         alias("Fill", "State", "INT", 0, "State of filling", "Toestand vullen"),
         alias("Fill", "C", "D_INT", 4, "Command to filling", "Commando naar vullen")
         | {"access": "read_write", "operate": {"function": "phase.command", "confirm": "none", "status": "Fill_State"}},
-        alias("Fill", "StepNo", "INT", 2, "Step of filling", "Stap vullen"),
+        alias("Fill", "StepNo", "INT", 2, "Step of filling", "Stap vullen", text_list="Demo_Phase_Fill"),
         alias("Empt", "State", "INT", 0, "State of emptying", "Toestand legen"),
         alias("Empt", "C", "D_INT", 4, "Command to emptying", "Commando naar legen")
         | {"access": "read_write", "operate": {"function": "phase.command", "confirm": "none", "status": "Empt_State"}},
-        alias("Empt", "StepNo", "INT", 2, "Step of emptying", "Stap legen"),
+        alias("Empt", "StepNo", "INT", 2, "Step of emptying", "Stap legen", text_list="Demo_Phase_Empty"),
         parameter("Fill_MaxLevel", 100, "%", "Stop filling at", "Stop met vullen bij"),
         parameter("Fill_DrainTime", 104, "s", "First product to drain", "Eerste product naar riool"),
         parameter("Empt_EmptyDelay", 108, "s", "Empty after low level for", "Leeg na laag niveau gedurende"),
@@ -127,35 +150,21 @@ AREA = {"name": "Demo_Area", "level": "area", "parameters": [], "attributes": []
         "description": "Part of the demo plant", "description_i18n": nl("Deel van de demofabriek")}  # fmt: skip
 DEVICES = [{"name": "PLC1", "kind": "s7", "address": "127.0.0.1:10103", "rack": 0, "slot": 2, "scan_groups": {"default": 1000, "fast": 500}}]
 INSTANCES = [{"name": "Intake", "template": "Demo_Area", "description": "Raw milk intake", "description_i18n": nl("Ontvangst rauwe melk")}]
-START = {}
 
 
 def tank(name, area, plc, db, text, dutch, start):
-    def add(object_name, template, parent, base, en, dutch_text):
+    """`start`: what the simulated PLC starts with. Every setting needs a value."""
+    def add(object_name, template, parent, base, en, dutch_text, **more):
         INSTANCES.append({"name": object_name, "template": template, "parent": parent, "device": plc, "description": en,
-                          "description_i18n": nl(dutch_text), "parameters": {"db": str(db), "base": str(base)}})  # fmt: skip
+                          "description_i18n": nl(dutch_text), "parameters": {"db": str(db), "base": str(base)}, **more})  # fmt: skip
 
-    add(name, "Demo_Tank", area, 0, text, dutch)
+    add(name, "Demo_Tank", area, 0, text, dutch, overrides={k: {"sim_start": str(v)} for k, v in start.items()})
     for template, key in ((FILL, "Fill"), (EMPTY, "Empt")):
         add(f"{name}_{key}", template["name"], name, PHASES_AT[key], template["description"], template["description_i18n"]["nl"])
-    START.update({f"{name}.{k}": v for k, v in start.items()})
 
 
 tank("TA100100", "Intake", "PLC1", 101, "Raw milk tank 1", "Rauwemelktank 1",
      {"Level": 35, "Temp": 5.2, "Fill_MaxLevel": 90, "Fill_DrainTime": 12, "Empt_EmptyDelay": 20, "Empt_FlushAmount": 150})  # fmt: skip
-
-
-# Texts of the steps, in English and Dutch. Scope = the template of the phase, or of the tank for its own copy.
-STEPS = {
-    "Demo_Phase_Fill": [(10, "Open the route", "Route openen"), (20, "First product to drain", "Eerste product naar riool"), (30, "Fill", "Vullen"), (40, "Flush the line", "Leiding naspoelen")],
-    "Demo_Phase_Empty": [(10, "Open the route", "Route openen"), (20, "Empty", "Legen"), (30, "Flush the line", "Leiding naspoelen")],
-}  # fmt: skip
-STEP_TEXTS = [
-    {"scope": scope, "step_no": no, "lang": lang, "text": text}
-    for scope, steps in STEPS.items()
-    for no, en, dutch in steps
-    for lang, text in (("en", en), ("nl", dutch))
-]
 
 
 def write(name, value):
@@ -164,4 +173,3 @@ def write(name, value):
 
 if __name__ == "__main__":
     write("demo-plant.json", {"templates": [AREA, PHASE, FILL, EMPTY, TANK], "instances": INSTANCES, "devices": DEVICES})
-    write("start-values.json", {"start_values": START})

@@ -202,7 +202,7 @@ async fn from_a_repository_to_a_simulation() {
     assert!(v["failure"].is_null(), "{v}");
     assert_eq!(
         v["pulled"],
-        json!({"saved": 5, "displays": 2, "removed": 0, "deployed": true})
+        json!({"saved": 5, "displays": 2, "texts": 0, "removed": 0, "deployed": true})
     );
     let (_, items) = differing(&st).await;
     assert_eq!(items, wants(&[("TA100200", "new")]));
@@ -303,7 +303,7 @@ async fn from_a_repository_to_a_simulation() {
     let v = pull_all(&st, &r, &all, true).await;
     assert_eq!(
         v["pulled"],
-        json!({"saved": 2, "displays": 1, "removed": 1, "deployed": true}),
+        json!({"saved": 2, "displays": 1, "texts": 0, "removed": 1, "deployed": true}),
         "{v}"
     );
     assert_eq!(differing(&st).await.1, HashMap::new());
@@ -328,6 +328,67 @@ async fn from_a_repository_to_a_simulation() {
     ask(&st, "POST", "/api/repository/compare", json!(null)).await;
     let v = finished(&st).await;
     assert_eq!(v["failure"]["code"], "content", "{v}");
+    let _ = std::fs::remove_dir_all(&p.root);
+}
+
+/// The texts come along with the template that uses them, and are compared like the rest.
+#[tokio::test]
+async fn text_lists_are_pulled_too() {
+    let Some(p) = place("repository_texts").await else {
+        return;
+    };
+    let (dir, st) = (p.root.join("work"), environment(&p, "simulation").await);
+    let mut plant = template(&[]);
+    plant["templates"][1]["attributes"][0]["text_list"] = json!("Reasons");
+    let lists = |text: &str| {
+        json!({ "text_lists": [
+            { "name": "Reasons", "texts": { "7": { "en": text, "nl": "Leeg" } } },
+            { "name": "Tank", "texts": { "1": { "en": "Fill" } } },
+            { "name": "Other", "texts": { "1": { "en": "x" } } }
+        ] })
+    };
+    commit(
+        &dir,
+        "First",
+        &[("export/t.json", plant), ("export/l.json", lists("Empty"))],
+    );
+    let (r, items) = compared(&st).await;
+    assert_eq!(items["Reasons"], "new", "{items:?}");
+    assert_eq!(r["other_files"], json!([]));
+    let v = pull_all(&st, &r, &[("template", "Tank")], false).await;
+    assert_eq!(
+        v["pulled"],
+        json!({"saved": 1, "displays": 0, "texts": 2, "removed": 0, "deployed": false}),
+        "{v}"
+    );
+    let langs = ["nl".to_string(), "en".to_string()];
+    let show = || {
+        let got = st.live.texts.get().pick(&langs, true).into_iter();
+        got.map(|t| format!("{} {}: {}", t.scope, t.step_no, t.text))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(show(), ["Reasons 7: Leeg", "Tank 1: Fill"]);
+    commit(
+        &dir,
+        "Second",
+        &[(
+            "export/l.json",
+            json!({ "text_lists": [lists("Tank is empty")["text_lists"][0]] }),
+        )],
+    );
+    let (r, items) = compared(&st).await;
+    assert_eq!(items["Reasons"], "changed_there");
+    // The other one is gone from git.
+    assert_eq!(items["Tank"], "removed");
+    let v = pull_all(
+        &st,
+        &r,
+        &[("text_list", "Reasons"), ("text_list", "Tank")],
+        false,
+    )
+    .await;
+    assert!(v["failure"].is_null(), "{v}");
+    assert_eq!(show(), ["Reasons 7: Leeg"]);
     let _ = std::fs::remove_dir_all(&p.root);
 }
 

@@ -47,6 +47,7 @@ eerlijk bij: Claude kijkt het dan extra na.
 | `docs/symbolen.md`, `apps/skipper-runtime/web/hmi-symbols.js` | Ingebouwde symbolen |
 | `docs/theme-colours.md`, `docs/ui-style.md` | Kleuren met een vaste betekenis, stijl van de schermen |
 | `docs/units-and-phases.md`, `docs/plc-units.md` | Fases, transfers, toestanden, commando's |
+| `docs/text-lists.md` | Teksten van interlocks, running faults en stappen: de PLC stuurt een nummer |
 | `docs/operating.md`, `docs/alarms.md`, `docs/menu.md`, `docs/screen-variables.md` | Bediening en rechten, alarmen, menu, schermvariabelen |
 | `apps/skipper-runtime/src/simplc/behaviour.rs` | Waarop de ingebouwde simulatie reageert |
 | `docs/images/demo-pasteuriser.png`, `docs/images/unit-faceplate.png` | Hoe het er nu uitziet |
@@ -104,7 +105,7 @@ commando's `ManMode`, `SimMode`, `AlarmSupressMode` (één p), `AlarmReset`, `Ma
 `ManLow`, `ManRev`. Transfer: zie `docs/plc-units.md`. Nieuwe namen zijn Engels.
 
 Commando's en instellingen krijgen `access: "read_write"` met een `operate.function` uit `docs/operating.md`. Elke instelling staat op
-een faceplate, met grenzen, en heeft een waarde in `start-values.json`.
+een faceplate, met grenzen, en heeft per object een beginwaarde (`sim_start`, zie `tank()` in `model.py`).
 
 ## 5. Tanks
 
@@ -117,7 +118,13 @@ Reinigingsstatus (vuil, reiniging loopt, schoon, verlopen) met resterende schoon
 waarschuwing en grens. Kwaliteit: niet bemonsterd, wacht op uitslag, vrijgegeven, afgekeurd.
 
 Interlock (IL) = voorwaarde om te **starten**. Running fault (RF) = tijdens het lopen; de fase gaat dan naar **held** en gaat pas verder
-na *Restart*. Een bit is waar als hij blokkeert. Nummer ze vanaf 1 zonder gat, elk met een tekst die een operator meteen begrijpt.
+na *Restart*. Een bit is waar als hij blokkeert. Nummer ze vanaf 1 zonder gat.
+
+**Teksten komen uit lijsten.** De PLC stuurt per voorwaarde een bit (`IL1`) en een nummer (`IL1_Text`); Skipper zoekt de tekst op in een
+lijst. Alle redenen staan samen in `REASONS` in `model.py`, elk met een vast nummer: dezelfde reden heeft overal hetzelfde nummer en
+dezelfde tekst. Kies een logische nummering per soort (tank, fases, apparaten, routes, CIP) en schrijf teksten die een operator meteen
+begrijpt. De stappen staan per fase in `STEPS`. Gebruik zo'n lijst ook voor andere nummers, zoals de foutcode van een
+frequentieregelaar, een CIP-programma of de status van een monster.
 
 | Fase | Stappen, ongeveer | Interlocks | Running faults | Instellingen |
 |---|---|---|---|---|
@@ -169,10 +176,11 @@ beelden echt tekenen (Skipper met een browser), bekijk ze dan zelf en doe de pla
 - **Toestanden en commando's** van fases liggen vast: 512 Idle, 1152 Running, 2048 Complete, 4224 Held, 8192 Aborted,
   16384 Stopped. Commando's: Start 65536, Reset 131072, Hold 262144, Restart 524288, Abort 1048576, Finalize 2097152, Stop 4194304.
 - **Het element `unitboard`** toont de fases onder een object. Het stopt bij het eerste ontbrekende nummer in `IL1`, `IL2`, ….
-- **Staptekst** (`step_texts`) hangt aan de template van de fase.
+- **Tekstlijsten** (`text_lists`): een attribuut verwijst met `text_list` naar de lijst. De stappen van een fase staan in de lijst met de naam
+  van de template van die fase. `sim_start` is het nummer dat de gesimuleerde PLC stuurt; 0 betekent dat de plek niet in gebruik is.
 - **PLC-adressen** blijven `127.0.0.1:10103` (`PLC1`) en `127.0.0.1:10104` (`PLC2`). Nooit een ander adres.
 - **`id`'s** zijn uniek per document en blijven hetzelfde bij een volgende ronde.
-- De drie JSON-bestanden zijn de enige JSON in deze map: Skipper leest alles in de map in.
+- De twee JSON-bestanden zijn de enige JSON in deze map: Skipper leest alles in de map in.
 - Batches: neem `batch` over zoals in de huidige demo, zodat `/batches` blijft werken.
 
 ## 8. Rondes
@@ -180,10 +188,10 @@ beelden echt tekenen (Skipper met een browser), bekijk ze dan zelf en doe de pla
 1. **Ontwerp en één voorbeeld.** `ONTWERP.md`, de basis van de apparaten, klep, motor, meting en melding met faceplate, één complete
    rauwemelktank met alle zeven fases, en het P&ID van de ontvangst. Aan dit blad beoordelen we de stijl.
 2. **Alle objecten.** De overige apparaten, alle tanks, pasteur, separator, CIP-station en hulpstoffen, met faceplates, stapteksten,
-   alarmen en startwaarden.
+   alarmen en beginwaarden.
 3. **Alle beelden.** Overzicht, overige P&ID's, trends en menu, in de goedgekeurde stijl.
 4. **Gedrag.** De gesimuleerde PLC laat het hele verhaal lopen: fases sturen kleppen en pompen, interlocks en running faults volgen uit
-   het proces, `start-values.json` wordt ingelezen. Nieuw bestand in `apps/skipper-runtime/examples/demo_plc/`, met hooguit een paar
+   het proces, de beginwaarden (`sim_start`) komen uit `demo-plant.json`. Nieuw bestand in `apps/skipper-runtime/examples/demo_plc/`, met hooguit een paar
    regels in `units_demo_plc.rs`. De huidige demo moet blijven werken.
 
 Zet in elke pull request: wat erin zit, wat je zelf bedacht hebt, wat je niet kon controleren, en wat je wilt laten beslissen.

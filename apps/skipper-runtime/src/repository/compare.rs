@@ -109,7 +109,8 @@ pub fn paths(items: &mut [Item], there: &Model, here: &Model) {
 }
 
 /// `wanted`, and what those need from the repository that this environment does not have: the
-/// objects above them, their templates and PLC, and the symbols on a display (`symbols`).
+/// objects above them, their templates and PLC, the texts of those, and the symbols on a
+/// display (`symbols`).
 pub fn with_needs(
     wanted: &BTreeSet<Key>,
     there: &There,
@@ -128,6 +129,11 @@ pub fn with_needs(
         .iter()
         .map(|t| (t.name.as_str(), t.parent.as_deref()))
         .collect();
+    let mut lists: HashMap<&str, Vec<&str>> = HashMap::new();
+    for t in &there.model.templates {
+        let of = t.attributes.iter().filter_map(|a| a.text_list.as_deref());
+        lists.insert(&t.name, of.collect());
+    }
     let mut out = BTreeSet::new();
     let mut todo: Vec<Key> = wanted.iter().cloned().collect();
     while let Some(key) = todo.pop() {
@@ -143,7 +149,14 @@ pub fn with_needs(
         };
         let name = key.1.as_str();
         match key.0 {
-            Kind::Template => need(Kind::Template, parents.get(name).copied().flatten()),
+            Kind::Template => {
+                need(Kind::Template, parents.get(name).copied().flatten());
+                // Its step texts, and the lists that its attributes refer to.
+                need(Kind::TextList, Some(name));
+                for l in lists.get(name).into_iter().flatten() {
+                    need(Kind::TextList, Some(l));
+                }
+            }
             Kind::Instance => {
                 if let Some(i) = instances.get(name) {
                     need(Kind::Instance, i.parent.as_deref());

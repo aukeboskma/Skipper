@@ -134,6 +134,8 @@ async fn a_department_sees_and_operates_its_own_part() {
             historize: false,
             publish: false,
             parameter: false,
+            text_list: None,
+            sim_start: None,
             unit: None,
             description: String::new(),
             description_i18n: Default::default(),

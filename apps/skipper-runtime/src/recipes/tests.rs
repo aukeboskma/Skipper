@@ -246,6 +246,8 @@ fn plc_values(st: &St, values: &[(&str, &str, Value)]) {
         historize: false,
         publish: false,
         parameter: true,
+        text_list: None,
+        sim_start: None,
         unit: Some("°C".into()),
         description: "From the PLC".into(),
         description_i18n: Default::default(),

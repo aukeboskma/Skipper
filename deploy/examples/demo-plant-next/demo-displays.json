@@ -262,90 +262,105 @@
    }
   }
  ],
- "step_texts": [
+ "text_lists": [
   {
-   "scope": "Demo_Phase_Fill",
-   "step_no": 10,
-   "lang": "en",
-   "text": "Open the route"
+   "name": "Demo_Conditions",
+   "texts": {
+    "101": {
+     "en": "Tank is not clean",
+     "nl": "Tank is niet schoon"
+    },
+    "102": {
+     "en": "Tank is full",
+     "nl": "Tank is vol"
+    },
+    "103": {
+     "en": "Tank is empty",
+     "nl": "Tank is leeg"
+    },
+    "104": {
+     "en": "Highest level reached",
+     "nl": "Hoogste niveau bereikt"
+    },
+    "105": {
+     "en": "Manway open",
+     "nl": "Mangat open"
+    },
+    "106": {
+     "en": "Product not released",
+     "nl": "Product niet vrijgegeven"
+    },
+    "201": {
+     "en": "Filling is running",
+     "nl": "Vullen loopt"
+    },
+    "202": {
+     "en": "Emptying is running",
+     "nl": "Legen loopt"
+    },
+    "203": {
+     "en": "Cleaning is running",
+     "nl": "Reiniging loopt"
+    },
+    "301": {
+     "en": "Inlet valve fault",
+     "nl": "Storing inlaatklep"
+    },
+    "302": {
+     "en": "Outlet valve fault",
+     "nl": "Storing uitlaatklep"
+    },
+    "303": {
+     "en": "Outlet pump fault",
+     "nl": "Storing uitlaatpomp"
+    },
+    "401": {
+     "en": "Source not available",
+     "nl": "Bron niet beschikbaar"
+    },
+    "402": {
+     "en": "Destination not available",
+     "nl": "Bestemming niet beschikbaar"
+    }
+   }
   },
   {
-   "scope": "Demo_Phase_Fill",
-   "step_no": 10,
-   "lang": "nl",
-   "text": "Route openen"
+   "name": "Demo_Phase_Fill",
+   "texts": {
+    "10": {
+     "en": "Open the route",
+     "nl": "Route openen"
+    },
+    "20": {
+     "en": "First product to drain",
+     "nl": "Eerste product naar riool"
+    },
+    "30": {
+     "en": "Fill",
+     "nl": "Vullen"
+    },
+    "40": {
+     "en": "Flush the line",
+     "nl": "Leiding naspoelen"
+    }
+   }
   },
   {
-   "scope": "Demo_Phase_Fill",
-   "step_no": 20,
-   "lang": "en",
-   "text": "First product to drain"
-  },
-  {
-   "scope": "Demo_Phase_Fill",
-   "step_no": 20,
-   "lang": "nl",
-   "text": "Eerste product naar riool"
-  },
-  {
-   "scope": "Demo_Phase_Fill",
-   "step_no": 30,
-   "lang": "en",
-   "text": "Fill"
-  },
-  {
-   "scope": "Demo_Phase_Fill",
-   "step_no": 30,
-   "lang": "nl",
-   "text": "Vullen"
-  },
-  {
-   "scope": "Demo_Phase_Fill",
-   "step_no": 40,
-   "lang": "en",
-   "text": "Flush the line"
-  },
-  {
-   "scope": "Demo_Phase_Fill",
-   "step_no": 40,
-   "lang": "nl",
-   "text": "Leiding naspoelen"
-  },
-  {
-   "scope": "Demo_Phase_Empty",
-   "step_no": 10,
-   "lang": "en",
-   "text": "Open the route"
-  },
-  {
-   "scope": "Demo_Phase_Empty",
-   "step_no": 10,
-   "lang": "nl",
-   "text": "Route openen"
-  },
-  {
-   "scope": "Demo_Phase_Empty",
-   "step_no": 20,
-   "lang": "en",
-   "text": "Empty"
-  },
-  {
-   "scope": "Demo_Phase_Empty",
-   "step_no": 20,
-   "lang": "nl",
-   "text": "Legen"
-  },
-  {
-   "scope": "Demo_Phase_Empty",
-   "step_no": 30,
-   "lang": "en",
-   "text": "Flush the line"
-  },
-  {
-   "scope": "Demo_Phase_Empty",
-   "step_no": 30,
-   "lang": "nl",
-   "text": "Leiding naspoelen"
+   "name": "Demo_Phase_Empty",
+   "texts": {
+    "10": {
+     "en": "Open the route",
+     "nl": "Route openen"
+    },
+    "20": {
+     "en": "Empty",
+     "nl": "Legen"
+    },
+    "30": {
+     "en": "Flush the line",
+     "nl": "Leiding naspoelen"
+    }
+   }
   }
  ]
 }
