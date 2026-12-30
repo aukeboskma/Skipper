@@ -13,6 +13,7 @@
 //! object from what changed (see `skipper_model::versioning`). A template
 //! change bumps every instance whose tags change because of it.
 
+mod cache;
 pub mod checkout;
 pub mod io;
 pub mod nodes;
@@ -23,17 +24,19 @@ pub mod since;
 
 pub mod priorities;
 
+use cache::Source;
 use checkout::Need;
 use chrono::{DateTime, Utc};
 use semver::Version;
 use serde::{Deserialize, Serialize};
 use serde_json::Value as Json;
 use skipper_core::version::{bump, ChangeKind};
-use skipper_model::deploy::{plan, DeployPlan, Model};
+use skipper_model::check::unchanged_templates;
+use skipper_model::deploy::{compare, DeployPlan, Model};
 use skipper_model::resolve::{resolve_instance, ModelError, Resolver};
 use skipper_model::versioning::{instance_change, template_change};
 use skipper_model::{Device, Instance, Template};
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::HashMap;
 use std::sync::Arc;
 use thiserror::Error;
 use tokio::sync::Mutex;
@@ -221,6 +224,7 @@ pub struct LeaseOutcome {
 
 pub struct ConfigStore {
     client: Arc<Mutex<Client>>,
+    cache: cache::Cache,
 }
 
 fn json<T: Serialize>(v: &T) -> Json {
@@ -236,42 +240,20 @@ impl ConfigStore {
         let (client, connection) = skipper_pg::connect(conn).await?;
         let client = reconnect::keep_connected(conn, client, connection);
         migrate(&mut *client.lock().await).await?;
-        Ok(ConfigStore { client })
+        Ok(ConfigStore {
+            client,
+            cache: cache::Cache::default(),
+        })
     }
 
     /// The configured model (current version of every object).
     pub async fn configured(&self) -> Result<Model, ConfigError> {
-        let c = self.client.lock().await;
-        let rows = c
-            .query(
-                "SELECT v.kind, v.definition::text FROM object_current c
-                   JOIN object_version v USING (kind, name, version)
-                  ORDER BY v.kind, v.name",
-                &[],
-            )
-            .await?;
-        model_from_rows(
-            rows.iter()
-                .map(|r| (r.get::<_, &str>(0), r.get::<_, &str>(1))),
-        )
+        Ok(self.load(Source::Configured).await?.model)
     }
 
     /// The model as last deployed to `node` (empty if never deployed).
     pub async fn deployed(&self, node: &str) -> Result<Model, ConfigError> {
-        let c = self.client.lock().await;
-        let rows = c
-            .query(
-                "SELECT v.kind, v.definition::text FROM deployment_object d
-                   JOIN object_version v USING (kind, name, version)
-                  WHERE d.deployment_id = (SELECT max(id) FROM deployment WHERE node = $1)
-                  ORDER BY v.kind, v.name",
-                &[&node],
-            )
-            .await?;
-        model_from_rows(
-            rows.iter()
-                .map(|r| (r.get::<_, &str>(0), r.get::<_, &str>(1))),
-        )
+        Ok(self.load_deployed(node).await?.model)
     }
 
     /// Validate and save a batch of changes. Versions are computed here; versions
@@ -329,7 +311,9 @@ impl ConfigStore {
         dry_run: bool,
         need: Need,
     ) -> Result<(Vec<Saved>, Vec<io::IoSaved>), ConfigError> {
-        let old = self.configured().await?;
+        let loaded = self.load(Source::Configured).await?;
+        let device_versions = cache::device_versions(&loaded.versions)?;
+        let old = loaded.model;
         let mut new = old.clone();
         upsert(&mut new.templates, &changes.templates, |t| &t.name);
         upsert(&mut new.instances, &changes.instances, |i| &i.name);
@@ -384,41 +368,35 @@ impl ConfigStore {
             }
         }
 
-        let r_new = Resolver::new(&new.templates, &new.instances)
-            .map_err(|e| ConfigError::Invalid(vec![e]))?;
-        r_new.validate().map_err(ConfigError::Invalid)?;
+        self.cache.check(&new).map_err(ConfigError::Invalid)?;
         for d in &new.devices {
             if !skipper_model::resolve::valid_name(&d.name) {
                 return Err(ConfigError::Invalid(vec![ModelError::Name(d.name.clone())]));
             }
         }
-        let tags = r_new
-            .all_tags()
+        let r_new = Resolver::new(&new.templates, &new.instances)
             .map_err(|e| ConfigError::Invalid(vec![e]))?;
-        let errors = skipper_model::runtime::check_devices(&new.devices, &tags);
-        if !errors.is_empty() {
-            return Err(ConfigError::Invalid(errors));
-        }
         let r_old = Resolver::new(&old.templates, &old.instances)
             .map_err(|e| ConfigError::Invalid(vec![e]))?;
 
-        let touched = touched_templates(&old_templates, &new.templates);
-        let mut new_instances = new.instances.clone();
-        for i in new_instances.iter_mut() {
+        let same = unchanged_templates(&old.templates, &new.templates);
+        let mut versions = Vec::new();
+        for (n, i) in new.instances.iter().enumerate() {
             match old_instances.get(i.name.as_str()).copied() {
                 None => {
-                    i.version = Version::new(1, 0, 0);
+                    let version = Version::new(1, 0, 0);
+                    versions.push((n, version.clone()));
                     saved.push(Saved {
                         kind: Kind::Instance,
                         name: i.name.clone(),
                         from: None,
-                        to: i.version.clone(),
+                        to: version,
                         deleted: false,
                         details: vec!["created".into()],
                     });
                 }
                 // Its tags follow from itself and its templates: most of a plant is untouched.
-                Some(o) if o == i && !touched.contains(i.template.as_str()) => {}
+                Some(o) if o == i && same.contains(i.template.as_str()) => {}
                 Some(o) => {
                     let old_tags =
                         resolve_instance(&r_old, o).map_err(|e| ConfigError::Invalid(vec![e]))?;
@@ -426,22 +404,25 @@ impl ConfigStore {
                         resolve_instance(&r_new, i).map_err(|e| ConfigError::Invalid(vec![e]))?;
                     match instance_change(o, &old_tags, i, &new_tags) {
                         Some(ch) => {
-                            i.version = ch.next_version(&o.version);
+                            let version = ch.next_version(&o.version);
+                            versions.push((n, version.clone()));
                             saved.push(Saved {
                                 kind: Kind::Instance,
                                 name: i.name.clone(),
                                 from: Some(o.version.clone()),
-                                to: i.version.clone(),
+                                to: version,
                                 deleted: false,
                                 details: ch.details,
                             });
                         }
-                        None => i.version = o.version.clone(),
+                        None => versions.push((n, o.version.clone())),
                     }
                 }
             }
         }
-        new.instances = new_instances;
+        for (n, version) in versions {
+            new.instances[n].version = version;
+        }
         // Allowed (the list may follow later), but never silently.
         for s in saved.iter_mut().filter(|s| s.kind == Kind::Instance) {
             for (attribute, tag) in linked.missing.get(&s.name).into_iter().flatten() {
@@ -451,19 +432,6 @@ impl ConfigStore {
         }
 
         // Devices carry no version in their definition; any change is a patch.
-        let mut device_versions: BTreeMap<String, Version> = BTreeMap::new();
-        {
-            let c = self.client.lock().await;
-            for r in c
-                .query(
-                    "SELECT name, version FROM object_current WHERE kind = 'device'",
-                    &[],
-                )
-                .await?
-            {
-                device_versions.insert(r.get(0), parse_version(r.get::<_, &str>(1))?);
-            }
-        }
         for d in &new.devices {
             match old.devices.iter().find(|o| o.name == d.name) {
                 None => saved.push(Saved {
@@ -530,6 +498,7 @@ impl ConfigStore {
 
         recreate::continue_versions(&*self.client.lock().await, &mut saved, &mut new).await?;
         if dry_run {
+            self.cache.is_right(new);
             return Ok((saved, linked.saved));
         }
         // Write.
@@ -538,68 +507,10 @@ impl ConfigStore {
         tx.execute("SELECT pg_advisory_xact_lock(7_202_614)", &[])
             .await?;
         checkout::guard(&tx, &saved, &old, &new, user, need).await?;
-        // Prepared once: a bulk import writes thousands of rows.
-        let st_version = tx
-            .prepare(
-                "INSERT INTO object_version (kind, name, version, definition, deleted, created_by, comment, details)
-                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
-            )
-            .await?;
-        let st_delete = tx
-            .prepare("DELETE FROM object_current WHERE kind = $1 AND name = $2")
-            .await?;
-        let st_current = tx
-            .prepare(
-                "INSERT INTO object_current (kind, name, version) VALUES ($1, $2, $3)
-                 ON CONFLICT (kind, name) DO UPDATE SET version = EXCLUDED.version",
-            )
-            .await?;
-        let new_templates: HashMap<&str, &Template> =
-            new.templates.iter().map(|t| (t.name.as_str(), t)).collect();
-        let new_instances: HashMap<&str, &Instance> =
-            new.instances.iter().map(|i| (i.name.as_str(), i)).collect();
-        for s in &saved {
-            let def: Json = match (s.kind, s.deleted) {
-                (_, true) => Json::Null,
-                (Kind::Template, _) => new_templates
-                    .get(s.name.as_str())
-                    .map(|t| json(*t))
-                    .unwrap_or(Json::Null),
-                (Kind::Instance, _) => new_instances
-                    .get(s.name.as_str())
-                    .map(|t| json(*t))
-                    .unwrap_or(Json::Null),
-                (Kind::Device, _) => new
-                    .devices
-                    .iter()
-                    .find(|t| t.name == s.name)
-                    .map(json)
-                    .unwrap_or(Json::Null),
-            };
-            let ver = s.to.to_string();
-            tx.execute(
-                &st_version,
-                &[
-                    &s.kind.as_str(),
-                    &s.name,
-                    &ver,
-                    &def,
-                    &s.deleted,
-                    &user,
-                    &comment,
-                    &json(&s.details),
-                ],
-            )
-            .await?;
-            if s.deleted {
-                tx.execute(&st_delete, &[&s.kind.as_str(), &s.name]).await?;
-            } else {
-                tx.execute(&st_current, &[&s.kind.as_str(), &s.name, &ver])
-                    .await?;
-            }
-        }
+        cache::write(&tx, &saved, &new, user, comment).await?;
         io::write(&tx, &linked.saved, user).await?;
         tx.commit().await?;
+        self.cache.is_right(new);
         info!(
             user,
             objects = saved.len(),
@@ -621,8 +532,13 @@ impl ConfigStore {
     ) -> Result<DeployPlan, ConfigError> {
         let deployed = self.deployed(node).await?;
         let configured = self.configured().await?;
-        let p = plan(&deployed, &configured).map_err(ConfigError::Invalid)?;
+        self.cache
+            .check(&configured)
+            .map_err(ConfigError::Invalid)?;
+        let wrong = |e| ConfigError::Invalid(vec![e]);
+        let p = compare(&deployed, &configured).map_err(wrong)?;
         if dry_run {
+            self.cache.is_right(configured);
             return Ok(p);
         }
         let nodes = self.nodes().await?;
@@ -636,12 +552,13 @@ impl ConfigStore {
         if placement.is_some() {
             for n in nodes.iter().filter(|n| n.name != node) {
                 let deployed = self.deployed(&n.name).await?;
-                let p = plan(&deployed, &configured).map_err(ConfigError::Invalid)?;
+                let p = compare(&deployed, &configured).map_err(wrong)?;
                 changed |= !same(&deployed, &configured, &p)
                     || placement != self.deployed_placement(&n.name).await?;
                 targets.push((n.name.clone(), p));
             }
         }
+        self.cache.is_right(configured);
         if !changed {
             return Ok(p);
         }
@@ -883,27 +800,6 @@ fn upsert<T: Clone>(list: &mut Vec<T>, items: &[T], key: impl Fn(&T) -> &String)
             }
         }
     }
-}
-
-/// Templates that changed themselves or have a changed one above them.
-fn touched_templates<'a>(old: &HashMap<&str, &Template>, new: &'a [Template]) -> HashSet<&'a str> {
-    let by_name: HashMap<&str, &Template> = new.iter().map(|t| (t.name.as_str(), t)).collect();
-    let own: HashSet<&str> = new
-        .iter()
-        .filter(|t| old.get(t.name.as_str()).copied() != Some(*t))
-        .map(|t| t.name.as_str())
-        .collect();
-    new.iter()
-        .map(|t| t.name.as_str())
-        .filter(|name| {
-            // No chain is longer than the number of templates; `effective` refuses a cycle.
-            std::iter::successors(by_name.get(name), |t| {
-                t.parent.as_deref().and_then(|p| by_name.get(p))
-            })
-            .take(new.len())
-            .any(|t| own.contains(t.name.as_str()))
-        })
-        .collect()
 }
 
 fn model_from_rows<'a>(

@@ -1,10 +1,11 @@
 //! Deploying or undeploying selected objects, see [`skipper_model::partial`].
 
-use crate::{json, model_from_rows, plan, ConfigError, ConfigStore, DeployPlan, Kind, Model};
+use crate::cache::Source;
+use crate::{compare, json, ConfigError, ConfigStore, DeployPlan, Kind};
 use serde::Serialize;
 use serde_json::Value as Json;
 use skipper_model::partial::{compose, Error, Refused, Selection, Taken};
-use std::collections::{BTreeMap, HashMap};
+use std::collections::BTreeMap;
 use tracing::info;
 
 /// What a partial deploy does, or did.
@@ -18,25 +19,6 @@ pub struct Partial {
     pub removed: Taken,
     /// Every node that gets the deployment.
     pub nodes: Vec<String>,
-}
-
-type Versions = HashMap<(String, String), String>;
-
-const CONFIGURED: &str =
-    "SELECT v.kind, v.name, v.version, v.definition::text FROM object_current c
-     JOIN object_version v USING (kind, name, version) ORDER BY v.kind, v.name";
-const DEPLOYED: &str =
-    "SELECT v.kind, v.name, v.version, v.definition::text FROM deployment_object d
-     JOIN object_version v USING (kind, name, version)
-    WHERE d.deployment_id = $1 ORDER BY v.kind, v.name";
-
-fn split(rows: Vec<tokio_postgres::Row>) -> Result<(Model, Versions), ConfigError> {
-    let versions = rows
-        .iter()
-        .map(|r| ((r.get(0), r.get(1)), r.get(2)))
-        .collect();
-    let model = model_from_rows(rows.iter().map(|r| (r.get(0), r.get(3))))?;
-    Ok((model, versions))
 }
 
 impl ConfigStore {
@@ -68,25 +50,21 @@ impl ConfigStore {
             nodes.extend(all.iter().map(|n| n.name.clone()).filter(|n| n != node));
         }
         let base = self.latest_deployment(from).await?;
-        let (configured, new) = split({
-            let c = self.client.lock().await;
-            c.query(CONFIGURED, &[]).await?
-        })?;
-        let (running, old) = match base {
-            Some(id) => split({
-                let c = self.client.lock().await;
-                c.query(DEPLOYED, &[&id]).await?
-            })?,
-            None => Default::default(),
-        };
+        let configured = self.load(Source::Configured).await?;
+        let running = self.load(Source::Deployment(base)).await?;
+        let (new, old) = (configured.versions, running.versions);
+        let (configured, running) = (configured.model, running.model);
         let composed = match compose(&running, &configured, selection) {
             Ok(c) => c,
             Err(Error::Refused(r)) => return Ok(Err(r)),
             Err(Error::Invalid(e)) => return Err(ConfigError::Invalid(e)),
         };
+        let m = composed.model;
+        self.cache.check(&m).map_err(ConfigError::Invalid)?;
+        let wrong = |e| ConfigError::Invalid(vec![e]);
         let p = Partial {
             base,
-            plan: plan(&running, &composed.model).map_err(ConfigError::Invalid)?,
+            plan: compare(&running, &m).map_err(wrong)?,
             taken: composed.taken,
             removed: composed.removed,
             nodes,
@@ -119,7 +97,6 @@ impl ConfigStore {
         }
 
         let mut rows: BTreeMap<(&str, &str), &str> = BTreeMap::new();
-        let m = &composed.model;
         let names = (m.templates.iter().map(|t| (Kind::Template, &t.name)))
             .chain(m.instances.iter().map(|i| (Kind::Instance, &i.name)))
             .chain(m.devices.iter().map(|d| (Kind::Device, &d.name)));
@@ -131,7 +108,7 @@ impl ConfigStore {
             };
             let from = if taken { &new } else { &old };
             let version = from
-                .get(&(kind.as_str().to_string(), name.clone()))
+                .get(&(kind, name.clone()))
                 .ok_or_else(|| ConfigError::Corrupt(format!("no version of `{name}`")))?;
             rows.insert((kind.as_str(), name), version);
         }
@@ -143,7 +120,7 @@ impl ConfigStore {
         for n in &p.nodes {
             let plan = match n == from {
                 true => p.plan.clone(),
-                false => plan(&self.deployed(n).await?, m).map_err(ConfigError::Invalid)?,
+                false => compare(&self.deployed(n).await?, &m).map_err(wrong)?,
             };
             targets.push((n, plan));
         }

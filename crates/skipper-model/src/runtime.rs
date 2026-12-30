@@ -161,29 +161,39 @@ pub fn check_devices<'a>(
     devices: &[Device],
     tags: impl IntoIterator<Item = &'a ResolvedTag>,
 ) -> Vec<ModelError> {
-    let kinds: HashMap<&str, AddressKind> = devices
+    let kinds = device_kinds(devices);
+    tags.into_iter()
+        .filter_map(|t| check_device(devices, &kinds, t))
+        .collect()
+}
+
+pub(crate) fn device_kinds(devices: &[Device]) -> HashMap<&str, AddressKind> {
+    devices
         .iter()
         .map(|d| (d.name.as_str(), d.kind.address_kind()))
-        .collect();
-    let mut out = Vec::new();
-    for t in tags {
-        let (Some(a), Some(d)) = (&t.address, &t.device) else {
-            continue;
-        };
-        match kinds.get(d.as_str()) {
-            Some(k) if *k != a.kind() => out.push(ModelError::Io {
-                instance: t.instance.clone(),
-                attribute: t.attribute.clone(),
-                msg: format!(
-                    "`{}` is an address for {}, but `{d}` is a device for {k}",
-                    a.text(),
-                    a.kind()
-                ),
-            }),
-            _ => out.extend(crate::fetch::unknown_request(devices, t)),
-        }
+        .collect()
+}
+
+pub(crate) fn check_device(
+    devices: &[Device],
+    kinds: &HashMap<&str, AddressKind>,
+    t: &ResolvedTag,
+) -> Option<ModelError> {
+    let (Some(a), Some(d)) = (&t.address, &t.device) else {
+        return None;
+    };
+    match kinds.get(d.as_str()) {
+        Some(k) if *k != a.kind() => Some(ModelError::Io {
+            instance: t.instance.clone(),
+            attribute: t.attribute.clone(),
+            msg: format!(
+                "`{}` is an address for {}, but `{d}` is a device for {k}",
+                a.text(),
+                a.kind()
+            ),
+        }),
+        _ => crate::fetch::unknown_request(devices, t),
     }
-    out
 }
 
 /// Driver configs for every enabled device, plus all resolved tags.

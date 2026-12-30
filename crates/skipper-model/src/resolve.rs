@@ -6,6 +6,7 @@ use serde::Serialize;
 use skipper_core::alarm::MAX_PRIORITY;
 use skipper_core::DataType;
 use std::collections::{BTreeMap, HashMap, HashSet};
+use std::sync::OnceLock;
 use thiserror::Error;
 
 #[derive(Debug, Clone, PartialEq, Eq, Error)]
@@ -175,6 +176,16 @@ pub fn expand(pattern: &str, params: &BTreeMap<String, String>) -> Result<String
 pub struct Resolver<'a> {
     templates: HashMap<&'a str, &'a Template>,
     instances: HashMap<&'a str, &'a Instance>,
+    /// Filled per template when it is first needed: thousands of objects share one.
+    effective: HashMap<&'a str, OnceLock<Result<Effective, ModelError>>>,
+}
+
+/// A template with everything it inherits.
+pub(crate) struct Effective {
+    pub attributes: Vec<Attribute>,
+    names: HashSet<String>,
+    parameters: Vec<String>,
+    pub scripts: Vec<Script>,
 }
 
 impl<'a> Resolver<'a> {
@@ -198,6 +209,7 @@ impl<'a> Resolver<'a> {
             }
         }
         Ok(Self {
+            effective: t.keys().map(|n| (*n, OnceLock::new())).collect(),
             templates: t,
             instances: i,
         })
@@ -213,62 +225,69 @@ impl<'a> Resolver<'a> {
     /// Attributes including inherited ones (a derived template replaces an attribute with the same name),
     /// and required parameters of the whole chain.
     pub fn effective(&self, template: &str) -> Result<(Vec<Attribute>, Vec<String>), ModelError> {
-        let mut chain = Vec::new();
-        let mut seen = HashSet::new();
-        let mut cur = Some(template.to_string());
-        while let Some(name) = cur {
-            if !seen.insert(name.clone()) {
-                return Err(ModelError::TemplateCycle(template.to_string()));
-            }
-            let t = self.template(&name)?;
-            chain.push(t);
-            cur = t.parent.clone();
-        }
-        let mut attrs: Vec<Attribute> = Vec::new();
-        let mut at: HashMap<&str, usize> = HashMap::new();
-        let mut params: Vec<String> = Vec::new();
-        for t in chain.iter().rev() {
-            for a in &t.attributes {
-                match at.get(a.name.as_str()) {
-                    Some(i) => attrs[*i] = a.clone(),
-                    None => {
-                        at.insert(&a.name, attrs.len());
-                        attrs.push(a.clone());
-                    }
-                }
-            }
-            for p in &t.parameters {
-                if !params.contains(p) {
-                    params.push(p.clone());
-                }
-            }
-        }
-        Ok((attrs, params))
+        let e = self.inherited(template)?;
+        Ok((e.attributes.clone(), e.parameters.clone()))
     }
 
     /// Scripts including inherited ones (a derived template replaces a script with the same name).
     pub fn effective_scripts(&self, template: &str) -> Result<Vec<Script>, ModelError> {
+        Ok(self.inherited(template)?.scripts.clone())
+    }
+
+    /// The template with everything it inherits, worked out once.
+    pub(crate) fn inherited(&self, template: &str) -> Result<&Effective, ModelError> {
+        self.effective
+            .get(template)
+            .ok_or_else(|| ModelError::UnknownTemplate(template.to_string()))?
+            .get_or_init(|| self.inherit(template))
+            .as_ref()
+            .map_err(Clone::clone)
+    }
+
+    fn inherit(&self, template: &str) -> Result<Effective, ModelError> {
         let mut chain = Vec::new();
         let mut seen = HashSet::new();
-        let mut cur = Some(template.to_string());
+        let mut cur = Some(template);
         while let Some(name) = cur {
-            if !seen.insert(name.clone()) {
+            if !seen.insert(name) {
                 return Err(ModelError::TemplateCycle(template.to_string()));
             }
-            let t = self.template(&name)?;
+            let t = self.template(name)?;
             chain.push(t);
-            cur = t.parent.clone();
+            cur = t.parent.as_deref();
         }
-        let mut out: Vec<Script> = Vec::new();
+        let mut attributes: Vec<Attribute> = Vec::new();
+        let mut at: HashMap<&str, usize> = HashMap::new();
+        let mut parameters: Vec<String> = Vec::new();
+        let mut scripts: Vec<Script> = Vec::new();
         for t in chain.iter().rev() {
+            for a in &t.attributes {
+                match at.get(a.name.as_str()) {
+                    Some(i) => attributes[*i] = a.clone(),
+                    None => {
+                        at.insert(&a.name, attributes.len());
+                        attributes.push(a.clone());
+                    }
+                }
+            }
+            for p in &t.parameters {
+                if !parameters.contains(p) {
+                    parameters.push(p.clone());
+                }
+            }
             for s in &t.scripts {
-                match out.iter_mut().find(|x| x.name == s.name) {
+                match scripts.iter_mut().find(|x| x.name == s.name) {
                     Some(x) => *x = s.clone(),
-                    None => out.push(s.clone()),
+                    None => scripts.push(s.clone()),
                 }
             }
         }
-        Ok(out)
+        Ok(Effective {
+            names: attributes.iter().map(|a| a.name.clone()).collect(),
+            attributes,
+            parameters,
+            scripts,
+        })
     }
 
     /// For example `1.0.2 Tank 1.3.0 Vessel 1.0.0`; the chain is without cycles here.
@@ -285,10 +304,15 @@ impl<'a> Resolver<'a> {
 
     /// Scripts of one instance.
     pub fn scripts(&self, inst: &Instance) -> Result<Vec<ResolvedScript>, ModelError> {
-        let (attrs, _) = self.effective(&inst.template)?;
+        let inherited = self.inherited(&inst.template)?;
+        let attrs = &inherited.attributes;
+        if inherited.scripts.is_empty() {
+            return Ok(Vec::new());
+        }
         let version = self.versions(inst)?;
-        self.effective_scripts(&inst.template)?
-            .into_iter()
+        inherited
+            .scripts
+            .iter()
             .filter(|s| s.trigger != Trigger::Shared)
             .map(|s| {
                 let err = |msg: String| ModelError::Script {
@@ -313,14 +337,14 @@ impl<'a> Resolver<'a> {
                         (None, None)
                     }
                     Trigger::Change { attribute } => {
-                        let tag = crate::script::trigger_tag(self, inst, &attrs, attribute);
+                        let tag = crate::script::trigger_tag(self, inst, attrs, attribute);
                         (None, Some(tag.map_err(err)?))
                     }
                 };
                 Ok(ResolvedScript {
                     id: format!("{}.{}", inst.name, s.name),
                     instance: inst.name.clone(),
-                    code: s.code,
+                    code: s.code.clone(),
                     interval_ms,
                     on_change,
                     on_start: s.trigger == Trigger::Start,
@@ -357,7 +381,7 @@ impl<'a> Resolver<'a> {
         let Some((tname, b)) = binding else {
             return Ok(None);
         };
-        let (attrs, _) = self.effective(&inst.template)?;
+        let attrs = &self.inherited(&inst.template)?.attributes;
         b.fields()
             .into_iter()
             .map(
@@ -396,58 +420,18 @@ impl<'a> Resolver<'a> {
 
     /// Check every instance: template, parameters, hierarchy and I/O.
     pub fn validate(&self) -> Result<(), Vec<ModelError>> {
-        let mut errors = Vec::new();
-        let mut names: Vec<&&str> = self.instances.keys().collect();
-        names.sort();
-        for name in names {
-            let inst = self.instances[*name];
-            if let Err(e) = self.check_hierarchy(inst) {
-                errors.push(e);
-            }
-            match resolve_instance(self, inst) {
-                Err(e) => errors.push(e),
-                Ok(_) => {
-                    if let Err(e) = self.scripts(inst) {
-                        errors.push(e);
-                    }
-                    if let Err(e) = self.batch_tags(inst) {
-                        errors.push(e);
-                    }
-                }
-            }
-        }
-        errors.extend(crate::script::check(self.templates.values().copied()));
-        for t in self.templates.values() {
-            for a in t.attributes.iter().filter(|a| a.calc.is_some()) {
-                let (_, params) = self.effective(&t.name).map_err(|e| vec![e])?;
-                if let Some(Err(msg)) = a.calc.as_ref().map(|c| c.check_template(a, &params)) {
-                    errors.push(ModelError::Calc {
-                        template: t.name.clone(),
-                        attribute: a.name.clone(),
-                        msg,
-                    });
-                }
-            }
-        }
-        let calculates = self
-            .templates
-            .values()
-            .any(|t| t.attributes.iter().any(|a| a.calc.is_some()))
-            || self
-                .instances
-                .values()
-                .any(|i| i.overrides.values().any(|o| o.calc.is_some()));
-        if errors.is_empty() && calculates {
-            errors = crate::calc::check(&self.all_tags().map_err(|e| vec![e])?);
-        }
-        if errors.is_empty() {
-            Ok(())
-        } else {
-            Err(errors)
-        }
+        crate::check::run(self, &[], None)
     }
 
-    fn check_hierarchy(&self, inst: &Instance) -> Result<(), ModelError> {
+    pub(crate) fn templates(&self) -> impl Iterator<Item = &'a Template> + '_ {
+        self.templates.values().copied()
+    }
+
+    pub(crate) fn instances(&self) -> impl Iterator<Item = &'a Instance> + '_ {
+        self.instances.values().copied()
+    }
+
+    pub(crate) fn check_hierarchy(&self, inst: &Instance) -> Result<(), ModelError> {
         let level = self.template(&inst.template)?.level;
         if let Some(p) = &inst.parent {
             let parent =
@@ -528,8 +512,9 @@ fn linked_address(l: &crate::io::IoLink, data_type: DataType) -> Result<TagAddre
 
 /// Tags of one instance.
 pub fn resolve_instance(r: &Resolver<'_>, inst: &Instance) -> Result<Vec<ResolvedTag>, ModelError> {
-    let (attrs, params) = r.effective(&inst.template)?;
-    for p in &params {
+    let template = r.inherited(&inst.template)?;
+    let (attrs, names) = (&template.attributes, &template.names);
+    for p in &template.parameters {
         if !inst.parameters.contains_key(p) {
             return Err(ModelError::MissingParameter {
                 instance: inst.name.clone(),
@@ -538,7 +523,7 @@ pub fn resolve_instance(r: &Resolver<'_>, inst: &Instance) -> Result<Vec<Resolve
         }
     }
     for k in inst.overrides.keys() {
-        if !attrs.iter().any(|a| &a.name == k) {
+        if !names.contains(k) {
             return Err(ModelError::UnknownOverride {
                 instance: inst.name.clone(),
                 attribute: k.clone(),
@@ -546,10 +531,9 @@ pub fn resolve_instance(r: &Resolver<'_>, inst: &Instance) -> Result<Vec<Resolve
         }
     }
     let mut out = Vec::with_capacity(attrs.len());
-    let names: HashSet<String> = attrs.iter().map(|a| a.name.clone()).collect();
     for a in attrs {
         let ov = inst.overrides.get(&a.name);
-        let internal = crate::internal::Internal::of(&a, ov);
+        let internal = crate::internal::Internal::of(a, ov);
         // An object can make internal what has an address or a formula in the template.
         let replaced = ov.is_some_and(|o| o.internal.is_some());
         let io = ov
@@ -595,13 +579,13 @@ pub fn resolve_instance(r: &Resolver<'_>, inst: &Instance) -> Result<Vec<Resolve
             .or(a.calc.as_ref().filter(|_| !replaced))
         {
             Some(c) => Some(
-                c.resolve(&a, address.is_some(), inst, |n| names.contains(n))
+                c.resolve(a, address.is_some(), inst, |n| names.contains(n))
                     .map_err(io_err)?,
             ),
             None => None,
         };
         if let Some(i) = &internal {
-            i.check(&a, address.is_some() || calc.is_some())
+            i.check(a, address.is_some() || calc.is_some())
                 .map_err(io_err)?;
         }
         let check_deadband = |d: Option<f64>, what: &str| match d {
