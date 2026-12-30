@@ -6,7 +6,7 @@
 //! | Route                       | What                                                   |
 //! |-----------------------------|--------------------------------------------------------|
 //! | `GET /eng`                  | Engineering screen                                     |
-//! | `GET /api/eng/model`        | Configured model plus the versions deployed to a node  |
+//! | `GET /api/eng/model`        | Configured model plus the versions deployed to a node; with `since` only what changed |
 //! | `POST /api/eng/preview`     | Validate changes; returns the versions a save would give |
 //! | `POST /api/eng/save`        | Validate and save changes (new object versions)        |
 //! | `GET /api/eng/tags`         | Resolved tags (PLC addresses) of one configured instance |
@@ -43,6 +43,7 @@ pub fn routes() -> Router<St> {
     Router::new()
         .route("/eng", get(page))
         .route("/api/eng/model", get(model))
+        .route("/eng/model.js", get(model_js))
         .route("/api/eng/preview", post(preview))
         .route("/api/eng/save", post(save))
         .route("/api/eng/tags", get(tags))
@@ -119,33 +120,43 @@ struct NodeQ {
     node: Option<String>,
 }
 
-async fn model(State(st): State<St>, headers: HeaderMap, Query(q): Query<NodeQ>) -> Response {
+async fn model_js() -> Response {
+    let kind = [(
+        axum::http::header::CONTENT_TYPE,
+        "text/javascript; charset=utf-8",
+    )];
+    (kind, include_str!("../web/eng-model.js")).into_response()
+}
+
+#[derive(Deserialize)]
+struct ModelQ {
+    node: Option<String>,
+    /// `mark` and `deployment` of an earlier answer: then only what changed since.
+    since: Option<f64>,
+    #[serde(default)]
+    deployment: i64,
+}
+
+async fn model(State(st): State<St>, headers: HeaderMap, Query(q): Query<ModelQ>) -> Response {
     let (_, store) = match engineer(&st, &headers) {
         Ok(x) => x,
         Err(r) => return r,
     };
     let node = q.node.unwrap_or_else(|| st.deploy_node.clone());
-    let configured = match store.configured().await {
-        Ok(m) => m,
-        Err(e) => return fail(e),
-    };
-    let deployed = match store.deployed(&node).await {
-        Ok(m) => m,
-        Err(e) => return fail(e),
-    };
-    let versions =
-        |names: Vec<(String, String)>| -> BTreeMap<String, String> { names.into_iter().collect() };
-    // Devices carry their version only in the database history; the screen compares content.
-    Json(json!({
-        "node": node,
-        "model": configured,
-        "deployed": {
-            "templates": versions(deployed.templates.iter().map(|t| (t.name.clone(), t.version.to_string())).collect()),
-            "instances": versions(deployed.instances.iter().map(|i| (i.name.clone(), i.version.to_string())).collect()),
-            "devices": deployed.devices,
-        },
-    }))
-    .into_response()
+    let have = q.since.map(|mark| (mark, q.deployment));
+    match store.model_since(&node, have).await {
+        // Devices carry their version only in the database history; the screen compares content.
+        Ok(model) => Json(ModelAnswer { node, model }).into_response(),
+        Err(e) => fail(e),
+    }
+}
+
+/// Written straight to text: a plant is tens of megabytes.
+#[derive(serde::Serialize)]
+struct ModelAnswer {
+    node: String,
+    #[serde(flatten)]
+    model: skipper_config::since::Since,
 }
 
 #[derive(Deserialize)]

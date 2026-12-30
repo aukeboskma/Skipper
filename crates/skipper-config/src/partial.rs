@@ -22,9 +22,11 @@ pub struct Partial {
 
 type Versions = HashMap<(String, String), String>;
 
-const CONFIGURED: &str = "SELECT v.kind, v.name, v.version, v.definition FROM object_current c
+const CONFIGURED: &str =
+    "SELECT v.kind, v.name, v.version, v.definition::text FROM object_current c
      JOIN object_version v USING (kind, name, version) ORDER BY v.kind, v.name";
-const DEPLOYED: &str = "SELECT v.kind, v.name, v.version, v.definition FROM deployment_object d
+const DEPLOYED: &str =
+    "SELECT v.kind, v.name, v.version, v.definition::text FROM deployment_object d
      JOIN object_version v USING (kind, name, version)
     WHERE d.deployment_id = $1 ORDER BY v.kind, v.name";
 
@@ -33,7 +35,7 @@ fn split(rows: Vec<tokio_postgres::Row>) -> Result<(Model, Versions), ConfigErro
         .iter()
         .map(|r| ((r.get(0), r.get(1)), r.get(2)))
         .collect();
-    let model = model_from_rows(rows.iter().map(|r| (r.get(0), r.get::<_, Json>(3))))?;
+    let model = model_from_rows(rows.iter().map(|r| (r.get(0), r.get(3))))?;
     Ok((model, versions))
 }
 

@@ -225,12 +225,16 @@ impl<'a> Resolver<'a> {
             cur = t.parent.clone();
         }
         let mut attrs: Vec<Attribute> = Vec::new();
+        let mut at: HashMap<&str, usize> = HashMap::new();
         let mut params: Vec<String> = Vec::new();
         for t in chain.iter().rev() {
             for a in &t.attributes {
-                match attrs.iter_mut().find(|x| x.name == a.name) {
-                    Some(x) => *x = a.clone(),
-                    None => attrs.push(a.clone()),
+                match at.get(a.name.as_str()) {
+                    Some(i) => attrs[*i] = a.clone(),
+                    None => {
+                        at.insert(&a.name, attrs.len());
+                        attrs.push(a.clone());
+                    }
                 }
             }
             for p in &t.parameters {

@@ -474,6 +474,7 @@ pub fn router(state: St) -> Router {
             state.clone(),
             crate::session::layer,
         ))
+        .layer(crate::compress::layer())
         .with_state(state)
 }
 
