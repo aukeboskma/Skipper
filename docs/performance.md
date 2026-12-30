@@ -40,11 +40,23 @@ A browser draws one window on one core; no web page can change that. Panes withi
 share that core. So the way to use more cores on a client is a window per monitor, and the way to
 keep one window fast is to draw less:
 
-- Only what really changed is drawn again.
+- Only what really changed is drawn again. Inside a large symbol, such as a display taken over
+  from AVEVA with all its embedded graphics, that goes per shape: a valve that opens redraws the
+  few shapes of that valve and not the thousand others.
 - Drawing is spread over frames, so a click is handled in between. When more changes than fit,
   the screen skips intermediate values and shows the latest one.
 - Hidden layers, and windows that are not visible, are not drawn until you look at them.
 - All blinking runs on one clock.
+- The alarm list stays sorted: a changed alarm is put in its place, the rest is not sorted again.
+
+### Why values and formulas have no core of their own
+
+A web page can move work to other cores (web workers), but not drawing. Measured under full load
+on displays of 1,400 to 8,400 shapes: unpacking the values takes about 0.1 % of one core and all
+conditions and formulas together about 1 %. Another core could take over no more than that, and
+copying the values to it takes time as well. The browser already turns the drawing into pixels on
+other threads. On the server, drivers, history, scripts and web connections are already spread, see
+the table above.
 
 ## Opening the process displays
 
@@ -77,6 +89,18 @@ workstation should do better):
 | 500, use of its core | 43% | 15% |
 | 2,000 | 3 frames/s, blocked up to 0.4 s | 43 frames/s, blocked up to 0.08 s |
 | 5,000 | 1 frame/s, blocked up to 2 s | 7 frames/s, blocked up to 0.24 s |
+
+Displays taken over from AVEVA, in a simulation of a whole plant (157,626 tags, every value
+changing, thousands of active alarms), with the load on the same 4 cores. *Longest* is the longest time that a
+click had to wait:
+
+| Display | Before: core, frames/s, longest | Now: core, frames/s, longest |
+|---|---|---|
+| 1,815 shapes, 838 follow values | 46%, 47, 123 ms | 24%, 59, below 50 ms |
+| 1,357 shapes, 297 follow values | 40%, 51, 87 ms | 30%, 57, 66 ms |
+| Six displays in one, 8,392 shapes, 2,558 follow values | 86%, 21, 357 ms | 33%, 54, 53 ms |
+
+Without the heavy load all of these take 3% of a core.
 
 A real display of about 100 elements takes 7% of one core. 5,000 changing elements on one screen
 still is not smooth: split such a display.

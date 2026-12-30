@@ -577,14 +577,15 @@ window.SkipperHMI = (() => {
     // Tag letters and number for instrument bubbles (PT110311 -> PT / 110311); centred
     // text stays upright when the symbol is turned or mirrored.
     const tagParts = String(e.object || (ctx.editor ? 'XX000000' : '')).match(/^([A-Za-z]*)-?(.*)$/);
+    let into = inner;
     const part = sh => {
       if (sh.showIn?.length && !sh.showIn.includes(state?.name)) return null; // e.g. the flow path of an open valve
-      if (!ctx.editor && (sh.visibleWhen || sh.anim || sh.expr)) return symbolShape(sh, e, inner, ctx, map, part0);
+      if (!ctx.editor && (sh.visibleWhen || sh.anim || sh.expr)) return symbolShape(sh, e, into, ctx, map, part0);
       return part0(sh);
     };
     const part0 = sh => {
-      if (sh.type !== 'text') return shape(sh, inner, { fill: fillC, inv });
-      const t = shape(Object.assign({}, sh, { text: fill(sh.text, { object: e.object || '', letters: tagParts?.[1] || '', number: tagParts?.[2] || '' }) }), inner, { fill: fillC, inv });
+      if (sh.type !== 'text') return shape(sh, into, { fill: fillC, inv });
+      const t = shape(Object.assign({}, sh, { text: fill(sh.text, { object: e.object || '', letters: tagParts?.[1] || '', number: tagParts?.[2] || '' }) }), into, { fill: fillC, inv });
       if (sh.anchor === 'middle' && (e.rot || e.flip)) {
         // Tag letters and number turn back together, around the centre of the bubble.
         const tagged = /\{(letters|number)\}/.test(sh.text);
@@ -616,6 +617,11 @@ window.SkipperHMI = (() => {
       for (const sh of sym.shapes) shape(Object.assign({}, sh, { fill: sh.fill === 'state' ? fillC : sh.fill }), inner, { fill: fillC, inv });
       const ih = sym.h - 2 * lv.inset;
       el('rect', { x: lv.inset, y: lv.inset + ih * (1 - frac), width: sym.w - 2 * lv.inset, height: ih * frac, fill: lv.fill, opacity: 0.85 }, inner);
+    } else if (ctx.parts && hasParts(sym)) {
+      // One node per shape, so that a value redraws only the shapes that use it (renderDisplay).
+      for (const sh of shapes) part(sh) || el('g', {}, inner);
+      inner.setAttribute('data-parts', shapes.length);
+      ctx.parts.set(e.id, i => { into = el('g'); return part(shapes[i]) || el('g'); });
     } else {
       for (const sh of shapes) part(sh);
     }
@@ -929,8 +935,25 @@ window.SkipperHMI = (() => {
     return g;
   }
 
-  // Tags an element depends on (to redraw only what changed).
-  function depsOf(e, lib) {
+  // Symbols of which the shapes are drawn one by one: those with shapes that follow values
+  // themselves, such as an imported AVEVA display with all its embedded graphics.
+  const hasParts = sym => !!sym && !sym.level && !sym.valve && (sym.shapes || []).some(sh => sh.visibleWhen || sh.anim || sh.expr);
+  function shapeDeps(sh, e, d) {
+    const map = e.attrMap || {};
+    const cd = c => { if (c.expr !== undefined) exprDeps(c.expr, e.object, map, d); else d.add(c.tag || tagOf(e.object, c.attr, map)); };
+    for (const c of sh.visibleWhen || []) cd(c);
+    if (sh.expr) exprDeps(sh.expr, e.object, map, d);
+    for (const a of sh.anim || []) {
+      if (a.tag || a.attr) d.add(a.tag || tagOf(e.object, a.attr, map));
+      if (a.expr) exprDeps(a.expr, e.object, map, d);
+      for (const c of (a.when || []).concat(...(a.rules || []).map(r => r.when || []))) cd(c);
+    }
+    return d;
+  }
+
+  // Tags an element depends on (to redraw only what changed). With `parts` (an array) the
+  // tags of the shapes of a symbol with parts go in there, one set per shape.
+  function depsOf(e, lib, parts) {
     const d = new Set();
     if (e.tag) d.add(e.tag);
     if (e.flowTag) d.add(e.flowTag);
@@ -951,15 +974,8 @@ window.SkipperHMI = (() => {
       if (e.manualAttr) d.add(tagOf(e.object, e.manualAttr, map));
       if (sym?.badge?.attr) d.add(tagOf(e.object, sym.badge.attr, map));
       // per-shape conditions, formulas and animations (symbolShape), e.g. of an imported AVEVA display
-      for (const sh of sym?.shapes || []) {
-        for (const c of sh.visibleWhen || []) cd(c, map);
-        if (sh.expr) exprDeps(sh.expr, e.object, map, d);
-        for (const a of sh.anim || []) {
-          if (a.tag || a.attr) d.add(a.tag || tagOf(e.object, a.attr, map));
-          if (a.expr) exprDeps(a.expr, e.object, map, d);
-          for (const c of (a.when || []).concat(...(a.rules || []).map(r => r.when || []))) cd(c, map);
-        }
-      }
+      const split = parts && hasParts(sym);
+      for (const sh of sym?.shapes || []) if (split) parts.push(shapeDeps(sh, e, new Set())); else shapeDeps(sh, e, d);
     }
     if (e.type === 'card' && e.object) {
       for (const r of e.rows || []) if (r.attr) d.add(tagOf(e.object, r.attr));
@@ -988,7 +1004,9 @@ window.SkipperHMI = (() => {
     const labelNodes = new Map();
     // With hmi-draw.js: draw changes between the frames, and nothing on a layer that is off.
     const draw = window.SkipperHMI.draw, stale = new Set();
-    const later = draw?.queue(id => place(byId.get(id)), () => svg.isConnected && layerG.get(doc.layers[0]?.id)?.parentNode === svg);
+    // Shapes of a symbol that are redrawn on their own: element id -> how, tag -> which.
+    const parts = draw ? new Map() : null, partDeps = new Map();
+    const later = draw?.queue(x => x.part === undefined ? place(byId.get(x)) : placePart(x), () => svg.isConnected && layerG.get(doc.layers[0]?.id)?.parentNode === svg);
     const change = ids => { if (later) later.add(ids); else for (const id of ids) place(byId.get(id)); };
     const off = id => layerG.get(id)?.getAttribute('display') === 'none';
     function put(map, g, id, n) {
@@ -1000,21 +1018,28 @@ window.SkipperHMI = (() => {
       if (!e || nodes.has(e.id) && (window.SkipperAlarmVisuals?.keeps(e, ctx) || window.SkipperSystemVisuals?.keeps(e, ctx) || window.SkipperPeriod?.keeps(e, ctx) || window.SkipperWeb?.keeps(e, ctx) || window.SkipperMenu?.keeps(e, ctx))) return;
       const g = layerG.get(e.layer); if (!g) return;
       if (draw && nodes.has(e.id) && off(e.layer) && (!e.label?.layer || off(e.label.layer))) { stale.add(e.id); return; }
+      ctx.parts = parts; // the context can be shared, e.g. by two synoptics in a faceplate
       put(nodes, g, e.id, drawElement(e, ctx));
       const lg = !ctx.inlineLabels && e.label?.layer && layerG.get(e.label.layer);
       if (lg) put(labelNodes, lg, e.id, drawLabelNode(e, ctx));
     }
+    function placePart(x) {
+      if (off(x.e.layer)) { stale.add(x.e.id); return; }
+      const g = nodes.get(x.e.id)?.querySelector('[data-parts]'), old = g?.childNodes[x.part];
+      if (old && parts.has(x.e.id)) draw.patch(old, parts.get(x.e.id)(x.part)); else place(x.e);
+    }
     ctx.groups = doc.groups || {};
     for (const e of doc.elements) {
       place(e);
-      const ds = depsOf(e, ctx.lib);
+      const own = parts ? [] : null, ds = depsOf(e, ctx.lib, own);
+      own?.forEach((tags, part) => { if (!tags.size) return; const x = { e, part }; for (const t of tags) { if (!partDeps.has(t)) partDeps.set(t, []); partDeps.get(t).push(x); } });
       const grp = e.group && ctx.groups[e.group];
       for (const c of grp?.visibleWhen || []) { if (c.expr !== undefined) exprDeps(c.expr, grp.object, null, ds); else ds.add(c.tag || tagOf(grp.object, c.attr)); }
       for (const t of ds) { if (!deps.has(t)) deps.set(t, new Set()); deps.get(t).add(e.id); }
     }
     return {
       nodes, layers: layerG,
-      redraw(tags) { const ids = new Set(); for (const t of tags) for (const id of deps.get(t) || []) ids.add(id); change(ids); },
+      redraw(tags) { const ids = new Set(); for (const t of tags) { for (const id of deps.get(t) || []) ids.add(id); for (const x of partDeps.get(t) || []) ids.add(x); } change(ids); },
       redrawObjects(objs) { change(doc.elements.filter(e => e.object && objs.has(e.object) || (e.tag && objs.has(e.tag.slice(0, e.tag.lastIndexOf('.'))))).map(e => e.id)); },
       redrawAll() { change(byId.keys()); },
       redrawIds(ids) { for (const id of ids) place(byId.get(id)); },

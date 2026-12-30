@@ -117,9 +117,9 @@
       if (m.shelving !== undefined && !m.can) notify(new Set());
       if (m.can || m.classes || m.shelving !== undefined) return;
       const objects = new Set();
-      if (m.full) { for (const a of items.values()) objects.add(a.object); items.clear(); connected = ready = true; }
-      for (const a of m.set || []) { objects.add(a.object); items.set(key(a), a); }
-      for (const [tag, alarm] of m.del || []) { const k = key({ tag, alarm }), a = items.get(k); if (a) { objects.add(a.object); items.delete(k); } }
+      if (m.full) { for (const a of items.values()) objects.add(a.object); items.clear(); active.reset(); latest.reset(); connected = ready = true; }
+      for (const a of m.set || []) { const k = key(a); objects.add(a.object); swap(items.get(k), a); items.set(k, a); }
+      for (const [tag, alarm] of m.del || []) { const k = key({ tag, alarm }), a = items.get(k); if (a) { objects.add(a.object); swap(a); items.delete(k); } }
       notify(objects);
     };
     ws.onclose = () => {
@@ -131,9 +131,31 @@
 
   const byUrgency = (a, b) => unacked(b) - unacked(a) || a.priority - b.priority || (a.raised_at < b.raised_at ? 1 : a.raised_at > b.raised_at ? -1 : 0) || (key(a) < key(b) ? -1 : 1);
   const cached = make => { let v = -1, r; return () => { if (v !== version) { v = version; r = make(); } return r; }; };
-  const active = cached(() => [...items.values()].filter(a => !a.shelved && a.phase !== 'normal').sort(byUrgency));
   // Newest first, but what still needs an acknowledgement before the rest.
-  const latest = cached(() => [...active()].sort((a, b) => unacked(b) - unacked(a) || (a.raised_at < b.raised_at ? 1 : a.raised_at > b.raised_at ? -1 : 0)));
+  const byTime = (a, b) => unacked(b) - unacked(a) || (a.raised_at < b.raised_at ? 1 : a.raised_at > b.raised_at ? -1 : 0) || byUrgency(a, b);
+  // A sorted list of the active alarms that stays sorted. In an alarm storm a few alarms of
+  // thousands change at a time, many times per second: put those in their place instead of
+  // sorting everything again.
+  function ordered(compare) {
+    let list = null, gone = new Set(), fresh = new Set();
+    const get = () => {
+      const on = [...fresh].filter(a => !a.shelved && a.phase !== 'normal');
+      if (!list || on.length > list.length / 4) list = [...items.values()].filter(a => !a.shelved && a.phase !== 'normal').sort(compare);
+      else if (gone.size || on.length) {
+        const old = gone.size ? list.filter(a => !gone.has(a)) : list; list = []; on.sort(compare);
+        let i = 0;
+        for (const a of old) { while (i < on.length && compare(on[i], a) < 0) list.push(on[i++]); list.push(a); }
+        while (i < on.length) list.push(on[i++]);
+      }
+      gone = new Set(); fresh = new Set();
+      return list;
+    };
+    get.swap = (was, is) => { if (was && !fresh.delete(was)) gone.add(was); if (is) fresh.add(is); };
+    get.reset = () => { list = null; gone.clear(); fresh.clear(); };
+    return get;
+  }
+  const active = ordered(byUrgency), latest = ordered(byTime);
+  function swap(was, is) { active.swap(was, is); latest.swap(was, is); }
   const shelved = cached(() => [...items.values()].filter(a => a.shelved).sort((a, b) => a.shelved.until < b.shelved.until ? -1 : 1));
 
   // ---------------------------------------------------------------- actions
