@@ -334,7 +334,7 @@ impl ConfigStore {
             let (kinds, names) = names(objects);
             let rows = c
                 .query(
-                    "SELECT kind, definition FROM object_checkout
+                    "SELECT kind, definition::text FROM object_checkout
                        JOIN object_version USING (kind, name, version)
                        JOIN unnest($1::text[], $2::text[]) AS o (kind, name) USING (kind, name)",
                     &[&kinds, &names],
@@ -342,7 +342,7 @@ impl ConfigStore {
                 .await?;
             let m = crate::model_from_rows(
                 rows.iter()
-                    .map(|r| (r.get::<_, String>(0), r.get::<_, Json>(1))),
+                    .map(|r| (r.get::<_, &str>(0), r.get::<_, &str>(1))),
             )?;
             back.templates = m.templates;
             back.instances = m.instances;

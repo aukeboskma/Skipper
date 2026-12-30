@@ -46,8 +46,8 @@
   const icon = k => { const t = document.createElement('template'); t.innerHTML = `<svg class="ic" viewBox="0 0 16 16" aria-hidden="true">${ICON[k] || ICON.group}</svg>`; return t.content.firstChild; };
 
   // ------------------------------------------------------------------ data
-  async function load() {
-    const [m, h, f] = await Promise.all([api('/api/eng/model'), api('/api/hmi/list'), api('/api/ide/folders'), checkout.load()]);
+  async function load(all) {
+    const [m, h, f] = await Promise.all([SkipperModel.load(api, { all }), api('/api/hmi/list'), api('/api/ide/folders'), checkout.load()]);
     D.node = m.node; D.model = m.model; D.deployed = m.deployed; D.docs = h.docs.filter(d => VISUALS.includes(d.kind)); D.folders = f;
     for (const k of ENG) by[k] = new Map(D.model[k].map(o => [o.name, o]));
     index(); draw(); describe();
@@ -436,7 +436,7 @@
     deploy: () => putLive('deploy'),
     undeploy: () => putLive('undeploy'),
     deploy_all() { openTab({ id: 'deploy', kind: 'deploy', name: '', title: T('ide.deploy_all'), url: '/eng?embed=1&kind=deploy' }); },
-    async refresh() { await load(); send(null, 'reload'); },
+    async refresh() { await load(true); send(null, 'reload'); },
     new(ev) { const b = ev.currentTarget.getBoundingClientRect(); menu(b.left, b.bottom + 2, newItems()); },
   };
   const checkout = IdeCheckout({

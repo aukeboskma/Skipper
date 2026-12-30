@@ -186,6 +186,7 @@
 
 <script src="/i18n.js"></script>
 <script src="/session.js"></script>
+<script src="/eng/model.js"></script>
 <script src="/alarm-scale.js"></script>
 <script src="/devices.js"></script>
 <script src="/io-picker.js"></script>
@@ -936,7 +937,7 @@ $('#search').oninput = renderList;
 window.addEventListener('beforeunload', e => { if (pendingCount()) { e.preventDefault(); e.returnValue = ''; } });
 
 async function load() {
-  const m = await api('/api/eng/model' + (S.node ? `?node=${encodeURIComponent(S.node)}` : ''));
+  const m = await SkipperModel.load(api, { node: S.node });
   S.node = m.node; S.model = m.model; S.deployed = m.deployed;
   $('#meta').textContent = T('eng.meta', { node: m.node, templates: m.model.templates.length, instances: m.model.instances.length, devices: m.model.devices.length });
   if (S.sel) { const o = find(S.tab, S.sel); S.draft = o ? clone(o) : null; if (!o) S.sel = null; }
