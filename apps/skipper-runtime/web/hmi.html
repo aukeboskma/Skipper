@@ -116,7 +116,7 @@
   </aside>
   <div class="canvas" id="canvas">
     <svg id="svg"></svg>
-    <div class="empty" id="empty" data-i18n="hmi.none_released">No process displays released yet.</div>
+    <div class="empty" id="empty" data-i18n="common.loading">Loading…</div>
     <div class="zoom"><button id="z-out" data-i18n-title="hmi.zoom_out">−</button><button id="z-fit" data-i18n-title="hmi.fit" data-i18n="hmi.fit">Fit</button><button id="z-in" data-i18n-title="hmi.zoom_in">+</button></div>
   </div>
 </div>
@@ -155,6 +155,7 @@
 <script src="/hmi/valve.js"></script>
 <script src="/hmi/menu.js"></script>
 <script src="/hmi/layout.js"></script>
+<script src="/hmi/open.js"></script>
 <script>
 'use strict';
 const H = window.SkipperHMI;
@@ -222,9 +223,10 @@ function renderList() {
 }
 async function open(name, version) {
   try {
-    const r = await api(`/api/hmi/doc?kind=display&name=${encodeURIComponent(name)}${version ? '&version=' + encodeURIComponent(version) : ''}`);
-    doc = r.doc; docName = name;
-    lib.objects = await H.valve.load().catch(() => lib.objects || {});
+    const [r, valves] = await Promise.all([api(`/api/hmi/doc?kind=display&name=${encodeURIComponent(name)}${version ? '&version=' + encodeURIComponent(version) : ''}`), H.valve.load().catch(() => lib.objects || {})]);
+    await SkipperOpen.symbols(r.doc);
+    doc = r.doc; docName = name; lib.objects = valves;
+    if (!version) SkipperOpen.remember(info.user, name);
     history.replaceState(null, '', '/hmi?d=' + encodeURIComponent(name) + (version ? '&version=' + encodeURIComponent(version) : ''));
     $('#nav-edit').href = '/hmi/edit?d=' + encodeURIComponent(name);
     $('#banner').hidden = !version;
@@ -302,6 +304,7 @@ function runAction(e, ev) {
 function closeMenu() { document.querySelectorAll('.menu').forEach(m => m.remove()); }
 document.addEventListener('click', closeMenu);
 function showMenu(e, x, y) {
+  if (SkipperOpen.after(() => showMenu(e, x, y))) return;
   closeMenu();
   const [, fp] = H.faceplateFor(e.object, lib, objects, e.faceplate);
   const m = document.createElement('div'); m.className = 'menu'; m.style.left = x + 'px'; m.style.top = y + 'px';
@@ -325,6 +328,7 @@ function showMenu(e, x, y) {
 
 // ---- faceplates ----
 function openFaceplate(obj, explicit, ev) {
+  if (SkipperOpen.after(() => openFaceplate(obj, explicit, ev))) return;
   if (openFps.has(obj)) { const f = openFps.get(obj); f.node.style.zIndex = 11 + openFps.size; return; }
   const [fpName, fp0] = H.faceplateFor(obj, lib, objects, explicit);
   const fp = fp0 || generic(obj);
@@ -376,6 +380,7 @@ function generic(obj) {
 
 // ---- writes: /operate.js asks for the confirmation, the runtime checks and audits ----
 async function write(tag, value, o) {
+  if (SkipperOpen.after(() => write(tag, value, o))) return;
   const via = [o.fp ? 'faceplate ' + o.fp : 'process display', docName ? 'display ' + docName : '', o.text].filter(Boolean).join(' · ');
   const t = tags.get(tag);
   try {
@@ -416,24 +421,30 @@ function connect() {
 SkipperAlarms.onChange(ev => setAlarms(SkipperAlarms.active(), ev.objects));
 window.onAlarmObject = obj => openFaceplate(obj);
 
+// Tags and objects of the whole plant: units, descriptions and what may be operated.
+async function loadRest() {
+  const [tl, ol] = await Promise.all([api('/api/tags'), api('/api/objects').catch(() => []), loadStepTexts()]);
+  tl.forEach(t => tags.set(t.name, t)); ol.forEach(o => objects.set(o.name, o));
+  draw(); SkipperLayout.redraw();
+}
 async function start() {
   try {
-    info = await api('/api/info'); showNode();
+    const index = api('/api/hmi/index');
+    [info, lib] = await Promise.all([api('/api/info'), SkipperOpen.library(!!preview), SkipperOperate.init(), index]); showNode();
     $('#who').textContent = info.user; $('#nav-edit').hidden = !info.can_engineer || !!window.SKIPPER_ENGINEERING;
-    const [tl, ol, lst, lb] = await Promise.all([api('/api/tags'), api('/api/objects').catch(() => []), api('/api/hmi/list'), api('/api/hmi/library' + (preview ? '?drafts=1' : ''))]);
-    tl.forEach(t => tags.set(t.name, t)); ol.forEach(o => objects.set(o.name, o));
-    docs = lst.docs.filter(d => d.kind !== 'display' || !d.templates?.length); lib = lb;
-    await Promise.all([loadStepTexts(), SkipperOperate.init()]);
-    docs = await SkipperLayout.load(docs);
-    renderList();
-    const shown = docs.filter(d => d.kind === 'display' && d.released);
-    const want = q.get('d') || (shown.find(d => d.home) || shown[0])?.name;
+    docs = await SkipperLayout.load((await index).docs.filter(d => d.kind !== 'display' || !d.templates?.length));
+    renderList(); SkipperNav.load();
+    const want = SkipperOpen.first(docs, { asked: q.get('d'), user: info.user, saved: SkipperOpen.saved(), start: SkipperLayout.start() });
     if (want) await open(want, preview || undefined);
+    if (!docName) { const n = $('#empty'); n.dataset.i18n = want ? 'hmi.pick_display' : 'hmi.none_released'; n.textContent = T(n.dataset.i18n); }
     connect();
+    SkipperOpen.rest(loadRest).then(() => SkipperLayout.preload());
   } catch (e) { $('#meta').textContent = T('common.error', { msg: e.message }); $('#empty').textContent = e.message; }
 }
 addEventListener('resize', () => { if (vb) $('#svg').setAttribute('viewBox', vb.join(' ')); });
-I18n.init().then(() => { $('#lang').appendChild(I18n.picker()); start(); });
+// The scripts below wrap functions of this one, so wait for those.
+const parsed = new Promise(done => document.addEventListener('DOMContentLoaded', done));
+Promise.all([I18n.init(), parsed]).then(() => { $('#lang').appendChild(I18n.picker()); start(); });
 </script>
 <script src="/hmi/template.js"></script>
 <script src="/hmi/nav.js"></script>

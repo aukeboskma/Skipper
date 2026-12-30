@@ -33,6 +33,7 @@
     b.addEventListener('click', async () => {
       try { await fetch('/api/logout', { method: 'POST', credentials: 'same-origin' }); } catch { /* go anyway */ }
       others.postMessage('logout');
+      try { sessionStorage.removeItem('skipper.hmi.last'); } catch { /* private window */ }   // of /hmi/open.js
       location.href = '/login';
     });
     who.after(b);

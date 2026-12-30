@@ -93,7 +93,7 @@ struct Use {
 async fn find_uses(c: &Client, d: &Doc) -> Result<Vec<Use>, Error> {
     // The fields that name a visual of each kind.
     let path = match d.kind {
-        DocKind::Display => "$.** ? (@.target == $name || @.display == $name)",
+        DocKind::Display => "$.** ? (@.target == $name || @.display == $name || @.start == $name)",
         DocKind::Symbol => "$.**.symbol ? (@ == $name)",
         DocKind::Faceplate => "$.**.faceplate ? (@ == $name)",
         // Nothing names a layout.

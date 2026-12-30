@@ -35,25 +35,11 @@
   `));
 
   // ---------------------------------------------------------------- display index
-  // Area, order and the objects on each display (for the alarm marks), from the documents.
+  // Area, order and the objects on each display (for the alarm marks), from /api/hmi/index.
   const meta = new Map(); // name -> { title, area, order, home, objects:Set }
-  function objectsOf(d) {
-    const s = new Set();
-    for (const e of d.elements || []) {
-      if (e.object) s.add(e.object);
-      if (e.tag && e.tag.includes('.')) s.add(e.tag.slice(0, e.tag.lastIndexOf('.')));
-    }
-    for (const g of Object.values(d.groups || {})) if (g.object) s.add(g.object);
-    return s;
-  }
-  async function loadIndex() {
-    const list = docs.filter(d => d.kind === 'display' && d.released);
-    await Promise.all(list.map(async d => {
-      try {
-        const r = await api('/api/hmi/doc?kind=display&name=' + encodeURIComponent(d.name));
-        meta.set(d.name, { title: H.L(r.doc, 'title') || d.name, area: String(r.doc.area || '').trim(), order: +r.doc.order || 0, home: !!r.doc.home, objects: objectsOf(r.doc) });
-      } catch { /* not readable: no tab */ }
-    }));
+  // Called by start() of the viewer once `docs` is there.
+  function load() {
+    for (const d of docs) if (d.kind === 'display' && d.released) meta.set(d.name, { title: H.L(d, 'title') || d.name, area: d.area, order: +d.order || 0, home: d.home, objects: new Set(d.objects) });
     renderBar();
   }
   const byOrder = (a, b) => a[1].order - b[1].order || a[1].title.localeCompare(b[1].title, I18n.lang, { numeric: true });
@@ -63,6 +49,7 @@
     return m;
   }
   function homeName() {
+    const s = SkipperLayout.start(); if (meta.has(s)) return s;
     const h = [...meta].find(([, d]) => d.home); if (h) return h[0];
     const a = areas(); if (a.size) return [...a.values()][0][0];
     return [...meta].sort(byOrder)[0]?.[0];
@@ -75,7 +62,7 @@
     }
     return { prio, unacked };
   }
-  window.SkipperNav = { meta, alarmOf };
+  window.SkipperNav = { meta, alarmOf, load };
   const marked = []; // [button, displays]
   function mark(btn, names) {
     marked.push([btn, names]); remark(btn, names);
@@ -132,10 +119,11 @@
 
   // ---------------------------------------------------------------- popups
   async function openPopup(a, ev) {
+    if (SkipperOpen.after(() => openPopup(a, ev))) return;
     const name = a.target, key = 'popup:' + name + '/' + (a.object || '');
     if (openFps.has(key)) { openFps.get(key).node.style.zIndex = 11 + openFps.size; return; }
     let pdoc;
-    try { pdoc = (await api('/api/hmi/doc?kind=display&name=' + encodeURIComponent(name))).doc; pdoc = H.forObject(pdoc, a.object); } catch (e) { toast(T('hmi.load_failed', { msg: e.message })); return; }
+    try { pdoc = (await api('/api/hmi/doc?kind=display&name=' + encodeURIComponent(name))).doc; pdoc = H.forObject(pdoc, a.object); await SkipperOpen.symbols(pdoc); } catch (e) { toast(T('hmi.load_failed', { msg: e.message })); return; }
     const c = $('#canvas'), cr = c.getBoundingClientRect();
     // Real size, smaller if it does not fit in the canvas.
     const s = Math.min(1, (cr.width - 40) / pdoc.width, (cr.height - 80) / pdoc.height);
@@ -182,7 +170,5 @@
     return origRun.call(this, e, ev);
   };
 
-  // The viewer loads its list in start(); build the index once it is there.
-  const t0 = setInterval(() => { if (docs.length) { clearInterval(t0); loadIndex(); } }, 300);
   renderBar();
 })();

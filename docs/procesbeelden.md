@@ -230,8 +230,8 @@ gaat zoals altijd via `/api/write` en komt in de audit trail.
 - `back`, `forward` en `home` gaan naar het vorige, volgende of startscherm.
 - In de viewer staat boven het beeld een balk met ◀ ▶ ⌂ en tabbladen per gebied. Een beeld
   met `area` (bv. `"Ontvangst"`) komt onder dat tabblad; de beelden van het gekozen gebied
-  staan op de tweede rij, op `order` en dan op titel. `home: true` maakt een beeld het
-  startscherm (anders het eerste van het eerste gebied). Een tabblad krijgt een stip in de
+  staan op de tweede rij, op `order` en dan op titel. Het startscherm kies je bij
+  *Schermindeling*; `home: true` in een ouder beeld geldt nog zolang daar niets is gekozen. Een tabblad krijgt een stip in de
   kleur van het hoogste actieve alarm van de objecten op die beelden; hij knippert zolang
   er een onbevestigd is. In de editor staan deze velden onder *Navigatie* bij de
   eigenschappen van het beeld.

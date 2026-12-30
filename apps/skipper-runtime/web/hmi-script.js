@@ -220,7 +220,7 @@
     // Not awaited: on the first display the live values only start after open() returns.
     if (doc?.onOpen && docName === name && !version) {
       const d = doc, want = SkipperScript.names(d.onOpen);
-      until(() => [...want].every(n => values.has(n)) || (values.size && want.size === 0), 10000)
+      SkipperOpen.complete.then(() => until(() => [...want].every(n => values.has(n)) || (values.size && want.size === 0), 10000))
         .then(() => { if (doc === d) runScript(d.onOpen, null, T('hmi.script_open', { name }), d.scriptConfirm !== false); });
     }
     return r;

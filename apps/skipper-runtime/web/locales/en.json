@@ -1497,6 +1497,7 @@
     },
     "no_displays": "No displays.",
     "none": "none",
+    "pick_display": "Pick a display.",
     "none_released": "No process displays released yet.",
     "object_trend": "Trend of this object",
     "open_faceplate": "Open faceplate",
@@ -1829,7 +1830,6 @@
       "title": "Navigation",
       "area": "Area (tab)",
       "order": "Order in area",
-      "home": "Home display",
       "help": "Displays with the same area share a tab in the viewer; their titles are the tabs below it. The tab shows a dot in the colour of the highest active alarm."
     },
     "new": "New…",
@@ -2761,6 +2761,10 @@
     "default": "Standard for all operator screens",
     "sidebar": "Show the list of displays and layers on the left",
     "alarm_line": "Fixed alarm line at the top",
+    "middle_short": "Middle",
+    "start": "Start display",
+    "start_auto": "No choice (now {name})",
+    "start_help": "The display that opens first, between the header and the footer, and the display of the button ⌂. After that every browser tab remembers what was open last.",
     "alarm_line_help": "Place the element Alarm line yourself, for example in the header. Without it operators see no alarm line on this screen.",
     "size_help": "Room below the bars of Skipper: on a 1920 × 1080 monitor about 1920 × 1000. Everything grows along on other monitors.",
     "delete": "Delete",
@@ -4773,6 +4777,7 @@
       "layout": {
         "list": { "title": "Layouts", "text": "A layout puts a fixed menu around the process displays." },
         "plan": { "title": "Preview", "text": "How the screen is divided, and how much room is left for the process display." },
+        "start": { "title": "Start display", "text": "The display operators see first. After that Skipper comes back to the display that was open last." },
         "areas": { "title": "Header, footer and sides", "text": "Switch an area on and choose what it shows." },
         "release": { "title": "Save and release", "text": "Operator screens show the layout after they are reloaded." }
       },

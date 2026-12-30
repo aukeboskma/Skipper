@@ -3,7 +3,7 @@
 //! [`crate::hmi`]), so it has versions, a release and an audit trail like a display:
 //!
 //! ```json
-//! { "title": "Control room", "default": true, "width": 1920, "height": 1000,
+//! { "title": "Control room", "default": true, "width": 1920, "height": 1000, "start": "Tanks",
 //!   "areas": [
 //!     { "id": "top", "size": 80, "display": "Menu" },
 //!     { "id": "bottom", "size": 60, "by_area": [{ "area": "Tanks", "display": "Tank menu" }] } ] }
@@ -78,6 +78,10 @@ pub fn check(doc: &Value, errs: &mut Vec<String>) {
     let (width, height) = (size("width", errs), size("height", errs));
     if doc.get("alarm_line").is_some_and(|v| !v.is_boolean()) {
         errs.push("'alarm_line' moet true of false zijn".into());
+    }
+    // The display that opens first. One that is gone later does no harm: then another opens.
+    if doc.get("start").is_some_and(|v| !v.is_string()) {
+        errs.push("'start' moet de naam van een beeld zijn".into());
     }
     let Some(areas) = doc.get("areas").and_then(Value::as_array) else {
         errs.push("'areas' moet een lijst zijn".into());
@@ -169,6 +173,15 @@ mod tests {
             l["alarm_line"] = value;
             assert_eq!(validate(DocKind::Layout, &l).is_ok(), ok, "{l}");
         }
+    }
+
+    #[test]
+    fn the_start_display_is_a_name() {
+        let mut l = layout(json!([]));
+        l["start"] = json!("Tanks");
+        assert!(validate(DocKind::Layout, &l).is_ok());
+        l["start"] = json!(true);
+        assert!(validate(DocKind::Layout, &l).is_err());
     }
 
     #[test]
