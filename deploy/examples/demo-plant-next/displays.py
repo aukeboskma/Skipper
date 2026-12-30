@@ -10,7 +10,8 @@ LAYERS = [("back", "Sheet", "Blad"), ("pipes", "Pipes", "Leidingen"), ("live", "
           ("eq", "Equipment", "Apparaten"), ("val", "Values", "Waarden"), ("tags", "Tags", "Tags"),
           ("marks", "Modes", "Bedrijf")]
 RAW, CIP, WATER = "@product", "@cip", "@water"
-AXES = (904, 1280, 1656)
+AXES = (920, 1296, 1672)
+CIP_RETURN_OFFSET = 84
 INLET, OUTLET = "PU100010.Fwd_FB", "PU100050.Fwd_FB"
 ELEMENTS = []
 
@@ -79,7 +80,10 @@ def valve(obj, x, y, vertical=False, left=False):
 def pump(obj, x, y):
     sym(obj, "Centrifugaalpomp", x - 6, y - 26, 48, 50, obj)
     tag(obj, x + 18, y + 44)
-    modes(obj, x - 10, y - (50 if obj == "PU100010" else 84))
+    if obj == "PU100010":
+        modes(obj, x - 10, y - 50)
+    else:
+        modes(obj, x - 76, y + 29)
 
 
 def value(uid, x, y, w, field, decimals=1, size=15, **more):
@@ -138,6 +142,39 @@ def card(name, x, full):
             {"when": [{"expr": "AnyPhaseRunning"}], "color": "@active"}], "else": "@field"}])
 
 
+def jacket(stem, x):
+    """Local supply and return connectors to sheet 45. The jacket is 57/116 of the width from the axis."""
+    obj = f"PV{stem}09"
+    edge = x - 57 * 136 / 116
+    port(obj + "_supply", x - 148, 584, 48, "45", "45", True)
+    port(obj + "_return", x - 148, 432, 48, "45", "45", reverse=True)
+    pipe(obj + "_in", [(x - 100, 584), (x - 88, 584), (x - 88, 496), (edge, 496)],
+         WATER, obj + ".IsOpen", sw=3)
+    pipe(obj + "_out", [(edge, 432), (x - 100, 432)],
+         WATER, obj + ".IsOpen", sw=3)
+    sym(obj, "Klep pneumatisch", x - 117, 518, 40, 44, obj, rot=270)
+    tag(obj, x - 112, 488)
+    modes(obj, x - 140, 454)
+
+
+def instruments(n, stem, name, x):
+    for i, (prefix, y) in enumerate((("LSHH", 380), ("LSH", 410), ("LSL", 578)), 6):
+        obj = f"{prefix}{stem}0{i}"
+        sym(obj, "Niveauvork", x + 44, y - 9, 34, 18, obj, flip=True)
+        tag(obj, x + 86, y + 5, "start")
+        modes(obj, x + 164, y - 9)
+    for obj, y, uid, field in ((f"LT{stem}10", 456, f"e{2*n}", "Level"),
+                               (f"TT{stem}11", 530, name + "_Temp", "Temp")):
+        line(obj + "_tap", (x + 58, y), (x + 78, y))
+        sym(obj, "Demo field", x + 78, y - 32, 64, 64, obj)
+        modes(obj, x + 160, y - 30)
+        # Keep the moving tank level and its readout together, even with generic simulator waves on PV.
+        value(uid, x + 148, y - 4, 76, name + "." + field, 1, 15, bold=field == "Level",
+              action={"type": "faceplate", "object": obj})
+    value(name + "_Volume", x + 120, 598, 104, name + ".Volume", 0,
+          action={"type": "faceplate", "object": name})
+
+
 def tank(n, x):
     stem = f"100{n}"
     name = "TA" + stem + "00"
@@ -145,30 +182,25 @@ def tank(n, x):
     card(name, x, n == 1)
     # Product and spray ball enter on opposite sides of the drive.
     pipe(inlet + "_line", [(x - 44, 240), (x - 44, 368)], RAW, INLET, inlet + ".IsOpen")
-    pipe(feed + "_line", [(x + 44, 192), (x + 44, 368)], CIP, feed + ".IsOpen", sw=3)
+    pipe(feed + "_line", [(x + 44, 192), (x + 44, 316), (x + 24, 316), (x + 24, 362)], CIP, feed + ".IsOpen", sw=3)
     valve(inlet, x - 44, 288, True, True)
     valve(feed, x + 44, 288, True)
-    sym(f"e{2*n-1}", "Tank bolle bodem", x - 72, 360, 144, 252, name, attrMap={"Niveau": "Level"})
-    sym(feed + "_ball", "Sproeibol", x + 24, 365, 40, 44)
+    sym(f"e{2*n-1}", "Tank met mantel", x - 68, 360, 136, 252, name, attrMap={"Niveau": "Level"})
+    sym(feed + "_ball", "Sproeibol", x + 4, 362, 40, 44)
     sym(mixer, "Propellerroerwerk", x - 24, 328, 48, 168, mixer)
     tag(mixer, x - 64, 346, "end")
-    modes(mixer, x + 64, 324)
+    modes(mixer, x - 122, 311)
     sym(name + "_hatch", "Mangat", x - 52, 396, 34, 34, name, attrMap={"Signaal": "ManwayOpen"})
-    for i, (prefix, y) in enumerate((("LSHH", 384), ("LSH", 424), ("LSL", 568)), 6):
-        obj = f"{prefix}{stem}0{i}"
-        sym(obj, "Niveauvork", x + 54, y - 9, 34, 18, obj, flip=True)
-        tag(obj, x + 100, y + 5, "start")
-        modes(obj, x + 100, y + 13 if prefix == "LSL" else y - 27)
-    for i, (key, dec) in enumerate((("Level", 1), ("Temp", 1), ("Volume", 0))):
-        value(f"e{2*n}" if not i else name + "_" + key, x + 100, 448 + i * 36, 132, name + "." + key,
-              dec, 18 if not i else 15, bold=not i, action={"type": "faceplate", "object": name})
+    jacket(stem, x)
+    instruments(n, stem, name, x)
     # Separate outlet and CIP return valves below a common tank socket.
     pipe(outlet + "_line", [(x, 592.4), (x, 712)], RAW, OUTLET, outlet + ".IsOpen")
-    pipe(drain + "_line", [(x, 592.4), (x, 616), (x + 104, 616), (x + 104, 768)], CIP, drain + ".IsOpen", sw=3)
+    drain_x = x + CIP_RETURN_OFFSET
+    pipe(drain + "_line", [(x, 592.4), (x, 616), (drain_x, 616), (drain_x, 768)], CIP, drain + ".IsOpen", sw=3)
     line(name + "_sample", (x, 616), (x - 112, 616), sw=3, stroke="@level")
     sym(name + "_tap", "Monsterkraan", x - 127, 615, 30, 44)
     valve(outlet, x, 664, True, True)
-    valve(drain, x + 104, 664, True)
+    valve(drain, drain_x, 664, True)
 
 
 def reception():
@@ -198,9 +230,11 @@ def reception():
     sym("cooler", "Platenwarmtewisselaar", 592, 350.5, 72, 72)
     text("cooler_name", 628, 336, "Cooler", "Koeler", anchor="middle")
     pipe("cold", [(664, 386.5), (720, 386.5)], RAW, INLET)
-    pipe("riser", [(720, 386.5), (720, 240), (860, 240)], RAW, INLET, "not PV100040.IsOpen")
+    pipe("riser", [(720, 386.5), (720, 240), (AXES[0] - 44, 240)], RAW, INLET, "not PV100040.IsOpen")
     pipe("drain", [(720, 386.5), (720, 600)], RAW, INLET, "PV100040.IsOpen", 3)
-    valve("PV100040", 720, 448, True)
+    sym("PV100040", "Klep pneumatisch", 709, 450, 40, 44, "PV100040", rot=90)
+    tag("PV100040", 736, 514, "start")
+    modes("PV100040", 736, 526)
     sym("sewer", "Afvoer", 705, 600, 30, 28)
     text("sewer_label", 720, 650, "Drain", "Riool", anchor="middle")
     line("flow_tap", (560, 386.5), (560, 304))
@@ -242,7 +276,7 @@ def headers():
             pipe(f"cip_in_{i}_{n}", [(AXES[i-1] + 44 if i else 792, 192), (x + 44, 192)],
                  CIP, f"PV100{n}04.IsOpen", sw=3)
         for n in earlier:
-            pipe(f"cip_out_{i}_{n}", [(x + 104, 768), (end + 104 if i < 2 else 1776, 768)],
+            pipe(f"cip_out_{i}_{n}", [(x + CIP_RETURN_OFFSET, 768), (end + CIP_RETURN_OFFSET if i < 2 else 1776, 768)],
                  CIP, f"PV100{n}05.IsOpen", sw=3)
     pump("PU100050", 1696, 712)
     pipe("forward", [(1738, 698.5), (1776, 698.5)], RAW, OUTLET)
@@ -252,7 +286,7 @@ def headers():
 
 def legend():
     line("foot", (24, 800), (1896, 800), stroke="@border")
-    for x, color, en, dutch in ((32, RAW, "Raw milk", "Rauwe melk"), (232, WATER, "Ice water", "IJswater"),
+    for x, color, en, dutch in ((32, RAW, "Raw milk", "Rauwe melk"), (232, WATER, "45  Ice water", "45  IJswater"),
                                 (432, CIP, "CIP", "CIP"), (584, "@level", "No flow", "Geen stroming"),
                                 (816, "@signal", "Signal", "Signaal")):
         line("key_" + str(x), (x, 828), (x + 40, 828), stroke=color,

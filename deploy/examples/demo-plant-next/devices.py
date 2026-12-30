@@ -25,7 +25,7 @@ DEVICE = module("Demo_Device", "Control module", "Basisapparaat", [
     bit("Onderdrukt", 0, 2, "Alarms suppressed", "Alarmen onderdrukt"),
     bit("Storing", 0, 3, "Fault", "Storing", alarms=[alarm("FAULT", 300, "Device fault. Check diagnostics",
                                                          "Apparaatstoring. Bekijk diagnose")]),
-    bit("UnAck_Fault", 0, 4, "Unacknowledged fault", "Onbevestigde storing"),
+    bit("UnAck_Fault", 0, 4, "Fault not acknowledged", "Onbevestigde storing"),
     bit("HW_Fault", 0, 5, "Hardware or bus fault", "Hardware- of busstoring"),
     bit("Alloc", 0, 6, "Allocated", "Toegewezen"),
     bit("IL", 0, 7, "Interlocked", "Vergrendeld"),
@@ -39,15 +39,15 @@ DEVICE = module("Demo_Device", "Control module", "Basisapparaat", [
 
 PARAMS = {
     "Demo_Valve": [
-        S("OpenDelay", 40, "Open delay", "Openvertraging", "s", 0.2, 0, 60, 1),
-        S("CloseDelay", 44, "Close delay", "Sluitvertraging", "s", 0.3, 0, 60, 1),
+        S("OpenDelay", 40, "Open delay", "Open na", "s", 0.2, 0, 60, 1),
+        S("CloseDelay", 44, "Close delay", "Sluit na", "s", 0.3, 0, 60, 1),
         S("OpenTimeout", 48, "Opening timeout", "Storing bij openen na", "s", 4, 0.5, 120, 1),
         S("CloseTimeout", 52, "Closing timeout", "Storing bij sluiten na", "s", 4, 0.5, 120, 1),
         S("LossTimeout", 56, "Position loss timeout", "Standverlies na", "s", 2, 0.1, 120, 1),
     ],
     "Demo_Motor": [
-        S("StartDelay", 40, "Start delay", "Startvertraging", "s", 1, 0, 120, 1),
-        S("StopDelay", 44, "Stop delay", "Stopvertraging", "s", 1, 0, 120, 1),
+        S("StartDelay", 40, "Start delay", "Start na", "s", 1, 0, 120, 1),
+        S("StopDelay", 44, "Stop delay", "Stop na", "s", 1, 0, 120, 1),
         S("RunTimeout", 48, "Feedback timeout", "Storing na", "s", 5, 0.5, 120, 1),
     ],
     "Demo_Measurement": [
@@ -59,8 +59,8 @@ PARAMS = {
         S("Hysteresis", 68, "Hysteresis", "Hysterese", "", 0.2, 0, 100, 1),
     ],
     "Demo_Switch": [
-        S("OnDelay", 40, "On delay", "Inschakelvertraging", "s", 0.5, 0, 60, 1),
-        S("OffDelay", 44, "Off delay", "Uitschakelvertraging", "s", 0.5, 0, 60, 1),
+        S("OnDelay", 40, "On delay", "Aan na", "s", 0.5, 0, 60, 1),
+        S("OffDelay", 44, "Off delay", "Uit na", "s", 0.5, 0, 60, 1),
         S("Invert", 48, "Invert (0/1)", "Omkeren (0/1)", "", 0, 0, 1, 0, "INT"),
     ],
 }
@@ -119,7 +119,7 @@ for template in MODULES:
     template["attributes"].extend(s.attribute() for s in PARAMS.get(template["name"], []))
 
 
-def equipment():
+def equipment(tanks):
     def add(tag, template, slot, en, dutch, parent="Intake", unit=None, **values):
         key = template["name"]
         settings = PARAMS[key if key in PARAMS else template["parent"]]
@@ -148,6 +148,13 @@ def equipment():
             yield add(f"PV{stem}0{no}", VALVE, slot + no, f"{en} {tank}", f"{dutch} {tank}", tank,
                       Cycles=800 + slot + no, FaultCount=2)
         yield add(f"RW{stem}03", MIXER, slot + 3, f"Agitator {tank}", f"Roerwerk {tank}", tank)
+        yield add(f"PV{stem}09", VALVE, slot + 9, f"Jacket inlet {tank}", f"Koelklep {tank}", tank)
+        # New slots beyond the existing tank groups. Each instrument has its own PLC address.
+        initial = tanks[tank]["overrides"]
+        yield add(f"LT{stem}10", METER, 40 + 2 * n, f"Level {tank}", f"Niveau {tank}", tank, "%",
+                  PV=initial["Level"]["sim_start"], LimitLL=2, LimitL=10, LimitH=92, LimitHH=95)
+        yield add(f"TT{stem}11", METER, 41 + 2 * n, f"Temperature {tank}", f"Temperatuur {tank}", tank, "°C",
+                  PV=initial["Temp"]["sim_start"], RangeMin=-10, LimitL=2, LimitH=6, LimitHH=8)
         for no, prefix, en, dutch in ((6, "LSHH", "High-high", "Hoog-hoog"), (7, "LSH", "High", "Hoog"),
                                       (8, "LSL", "Low", "Laag")):
             yield add(f"{prefix}{stem}0{no}", SWITCH, slot + no, f"{en} {tank}", f"{dutch} {tank}", tank)

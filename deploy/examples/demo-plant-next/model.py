@@ -271,7 +271,7 @@ tank(1, 35, 5.2, 2, SampleFat=4.05, SampleProtein=3.45, SamplePH=6.72, SampleTem
 tank(2, 60, 4.8, 3, steps={"Fill": "Demo_Fill_Slow"}, Fill_MaxLevel=85, Fill_DrainTime=20,
      Empt_EmptyDelay=30, Empt_FlushAmount=200)
 tank(3, 18, 4.5, 1)
-INSTANCES.extend(equipment())
+INSTANCES.extend(equipment({obj["name"]: obj for obj in INSTANCES if obj["template"] in ("Demo_Tank", "Demo_Buffer")}))
 
 def write(name, value):
     (HERE / name).write_text(json.dumps(value, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")

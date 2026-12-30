@@ -2,7 +2,7 @@
 
 from common import nl
 from devices import MODULES, PARAMS
-from model import BASIC, PHASES
+from model import BASIC, LISTS, PHASES, REASONS
 from settings import SAMPLES, SETTINGS
 
 
@@ -61,11 +61,36 @@ def sample():
             heading(en, dutch),
             val(result, "Result", "Uitslag", dec, big=True), val(a, "Min.", "Min.", dec), val(b, "Max.", "Max.", dec),
             state("Check", "Beoordeling", case("Quality == 1", "Not sampled", "Geen monster"),
-                  case(f"{a} > {b}", "Check limits", "Controleer grenzen"),
-                  case(f"{result} < {a}", "Too low", "Te laag"), case(f"{result} > {b}", "Too high", "Te hoog"),
+                  case(f"{a} > {b}", "Check limits", "Controleer grenzen", "@bad"),
+                  case(f"{result} < {a}", "Too low", "Te laag", "@bad"),
+                  case(f"{result} > {b}", "Too high", "Te hoog", "@bad"),
                   case(f"{result} >= {a} and {result} <= {b}", "In range", "Goed", "@active")),
         ])
     return tab("Sample", "Monster", *rows)
+
+
+def choices(s):
+    """Same INT, permission and confirmation for the buttons and the numeric setting."""
+    if s.name == "CIP_Program":
+        options = {0: ("Off", "Uit"), **LISTS[s.listing]}
+    elif s.name in ("Agit_Auto", "Invert"):
+        options = {1: ("On", "Aan"), 0: ("Off", "Uit")}
+    else:
+        return []
+    return [buttons("Select", "Kies", *(
+        caption(en, dutch, attr=s.name, value=no, confirm=True,
+                activeWhen=[{"attr": s.name, "op": "==", "value": no}])
+        for no, (en, dutch) in options.items()
+    )) | {"id": "select_" + s.name}]
+
+
+def settings_tab(items):
+    # Assign IDs before inserting the button rows so the existing controls keep theirs.
+    section = tab("Parameters", "Parameters", *(s if isinstance(s, dict) else setting(s) for s in items))
+    for i in reversed(range(len(items))):
+        if not isinstance(items[i], dict):
+            section["controls"][i + 1:i + 1] = choices(items[i])
+    return section
 
 
 def tank_faceplate(full):
@@ -75,11 +100,13 @@ def tank_faceplate(full):
         if key not in SETTINGS:
             continue
         p = PHASES.get(key)
-        parameters.append(heading(p["description"], p["description_i18n"]["nl"]) if p else heading("Storage", "Bewaren"))
+        title = heading(p["description"], p["description_i18n"]["nl"]) if p else heading("Storage", "Bewaren")
+        parameters.append(title)
         if key == "CIP":
-            parameters.extend([heading("0 off · 1 full wash · 2 water rinse", "0 uit · 1 volledige reiniging · 2 waterspoeling"),
-                               val("CIP_Program", "Selected", "Gekozen")])
-        parameters.extend(setting(s) for s in SETTINGS[key])
+            parameters.append(heading("0 off · 1 full wash · 2 water rinse", "0 uit · 1 volledige reiniging · 2 waterspoeling"))
+            parameters.append(state("Selected", "Gekozen", case("CIP_Program == 0", "Off", "Uit"),
+                                    *(case(f"CIP_Program == {no}", *title) for no, title in LISTS["Demo_Programs"].items())))
+        parameters.extend(SETTINGS[key])
     status = state("Activity", "Bedrijf", case("AnyPhaseHeld", "Held", "Gepauzeerd", "@paused"),
                    case("AnyPhaseRunning", "Running", "Loopt", "@active"),
                    case("not AnyPhaseRunning and not AnyPhaseHeld", "Idle", "Rust"))
@@ -106,8 +133,8 @@ def tank_faceplate(full):
                     val("HighHighLevel", "High-high", "Hoog-hoog")),
                 tab("Phases", "Fasen", {"type": "unitboard", "phaseTemplate": "Demo_Phase"}),
                 *([sample()] if full else []),
-                tab("Parameters", "Parameters", *parameters), alarms(True),
-                trend(["Level", "Temp", "Quality", *[k + "_StepNo" for k in keys if k != "Fill"]], step="Fill_StepNo"),
+                settings_tab(parameters), alarms(True),
+                trend(["Level", "Temp", "Quality", "Empt_StepNo"], step="Fill_StepNo"),
                 tab("Notes", "Notities", {"type": "notes"}),
             ]}
 
@@ -126,6 +153,15 @@ def manual(name, en, dutch, on, off, extra=""):
                    button(name, False, *off, allowed))
 
 
+def lock_reason():
+    # A PLC can retain the previous code when IL clears. Build conditional states
+    # from the same bilingual catalogue as Demo_Conditions, never from that code alone.
+    return state("Lock reason", "Blokkering",
+                 case("not IL", "None", "Geen"),
+                 *(case(f"IL and Reason == {no}", *texts) for no, texts in REASONS.items()),
+                 case("IL", "Reason unknown", "Reden onbekend"))
+
+
 def module_plate(key):
     templates = {m["name"]: m for m in MODULES}
     base = key if key in PARAMS else templates[key]["parent"]
@@ -138,14 +174,17 @@ def module_plate(key):
     if base == "Demo_Valve":
         signals = ["Main1Auto", "Open", "IsOpen", "IsDicht"]
         detail = ["Main_Fault", "OpenFault", "CloseFault", "LossFault", "Cycles", "FaultCount"]
-        main = [state("Position", "Stand", case("IsOpen and IsDicht", "Conflicting limits", "Beide eindstanden", "@fault"),
+        main = state("Position", "Stand", case("IsOpen and IsDicht", "Conflicting limits", "Beide eindstanden", "@fault"),
                       case("IsOpen", "Open", "Open", "@active"), case("IsDicht", "Closed", "Dicht"),
-                      case("not IsOpen and not IsDicht", "In transit", "Tussenstand"))]
+                      case("not IsOpen and not IsDicht", "In transit", "Tussenstand"))
         controls = [manual("ManMain1", "Valve", "Klep", ("Open", "Open"), ("Close", "Sluiten"))]
     elif base == "Demo_Motor":
         signals = ["RunAuto", "Draait", "Fwd_FB"]
         detail = ["Fwd_Fault", "ThermalFault", "IsolatorOff", "Hours", "Starts"]
-        main = []
+        main = state("Status", "Status", case("Draait and Fwd_FB", "Running", "Draait", "@active"),
+                     case("Draait and not Fwd_FB", "Starting", "Start op", "@requested"),
+                     case("not Draait and Fwd_FB", "Stopping", "Stopt"),
+                     case("not Draait and not Fwd_FB", "Stopped", "Stil"))
         controls = [manual("ManRun", "Motor", "Motor", ("Start", "Start"), ("Stop", "Stop"))]
         if key == "Demo_Agitator":
             signals.extend(["Low", "LowSpeed_FB", "HighSpeed_FB", "Toerental"])
@@ -154,29 +193,38 @@ def module_plate(key):
     elif base == "Demo_Measurement":
         signals = ["PV"] + (["Totaal"] if key == "Demo_Flow" else [])
         detail = ["Raw", "OutOfRange", "WireBreak"]
-        main = []
+        main = val("PV", "Reading", "Meetwaarde", 1, big=True)
         controls = [label("Manual value", "Handwaarde", type="setpoint", attr="ManualValue", decimals=1,
                           min=0 if key == "Demo_Flow" else -50, max=200,
                           enabledWhen=[{"expr": "Hand and not Alloc and not IL"}])]
     else:
         signals, detail = ["Input", "Signaal"], ["Edges"]
-        main = [read("ManualValue")]
-        controls = [manual("ManualValue", "Manual value", "Handwaarde", ("On", "Aan"), ("Off", "Uit"))]
-    return {"title": "{object}", "appliesTo": [key], "width": 560, "tabs": True, "sections": [
-        tab("Control", "Bediening", *main, *map(read, signals),
+        main = state("Signal", "Signaal", case("Signaal", "On", "Aan", "@active"), case("not Signaal", "Off", "Uit"))
+        controls = [manual("ManualValue", "Set input", "Zet ingang", ("On", "Aan"), ("Off", "Uit"))]
+    feedback = [a for a in signals if a not in ("PV", "Signaal")]
+    if base == "Demo_Switch":
+        feedback.append("ManualValue")
+    elif base == "Demo_Measurement":
+        feedback.append("Raw")
+    feedback.append("IL")
+    return {"title": "{object}", "appliesTo": [key], "width": 960, "tabs": True, "sections": [
+        tab("Control", "Bediening", main,
             state("Mode", "Bedrijf", case("Hand", "Manual", "Hand", "@manual"), case("not Hand", "Automatic", "Automaat")),
-            read("Alloc"), val("Owner", "Phase", "Fase"), read("IL"), read("Reason"), read("Storing"),
-            buttons("Mode", "Bedrijf", button("ManMode", True, "Manual", "Hand", "not Hand and not Alloc and not IL"),
+            state("Fault", "Storing", case("Storing", "Fault", "Storing", "@fault"), case("not Storing", "None", "Geen")),
+            buttons("Switch to", "Schakel naar", button("ManMode", True, "Manual", "Hand", "not Hand and not Alloc and not IL"),
                     button("ManMode", True, "Automatic", "Automaat", "Hand")),
             *controls,
-            buttons("Fault", "Storing", button("AlarmReset", True, "Reset", "Reset", "Storing or UnAck_Fault"))),
+            buttons("Reset", "Herstel", button("AlarmReset", True, "Reset fault", "Reset storing", "Storing or UnAck_Fault")),
+            heading("Availability", "Beschikbaarheid"),
+            read("Alloc"), val("Owner", "Phase", "Fase"), lock_reason(),
+            heading("Signals", "Signalen"), *map(read, feedback)),
         tab("Diagnostics", "Diagnose", read("UnAck_Fault"), read("HW_Fault"), *map(read, detail),
             read("Simulatie"), read("Onderdrukt"),
             buttons("Feedback", "Terugmelding", button("SimMode", True, "Simulate", "Simuleren", "not Simulatie and not Alloc"),
                     button("SimMode", True, "Field", "Veld", "Simulatie")),
             buttons("Alarms", "Alarmen", button("AlarmSupressMode", True, "Suppress", "Onderdrukken", "not Onderdrukt"),
                     button("AlarmSupressMode", True, "Restore", "Herstellen", "Onderdrukt"))),
-        tab("Parameters", "Parameters", *map(setting, PARAMS[base])), alarms(), trend(signals),
+        settings_tab(PARAMS[base]), alarms(), trend(signals),
     ]}
 
 

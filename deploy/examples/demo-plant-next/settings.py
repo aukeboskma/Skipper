@@ -17,7 +17,7 @@ SETTINGS = {
         S("Fill_DrainTime", 104, "Time to drain", "Tijd naar riool", "s", 12, 0, 120),
         S("Fill_DrainAmount", 116, "Volume to drain", "Naar riool", "l", 80, 0, 1000),
         S("Fill_FlushTime", 120, "Rinse time", "Naspoeltijd", "s", 25, 0, 300),
-        S("Fill_FlushAmount", 124, "Rinse volume", "Naspoelvolume", "l", 120, 0, 1500),
+        S("Fill_FlushAmount", 124, "Rinse volume", "Spoelvolume", "l", 120, 0, 1500),
         S("Fill_DripTime", 128, "Drip time", "Uitlektijd", "s", 15, 0, 300),
     ],
     "Empt": [
@@ -41,7 +41,7 @@ SETTINGS = {
         S("Cool_MaxTime", 176, "Maximum cooling time", "Maximale koeltijd", "min", 90, 1, 360),
     ],
     "CIP": [
-        S("CIP_Program", 180, "Program number", "Programmanummer", "", 1, 0, 2, 0, "INT", "Demo_Programs"),
+        S("CIP_Program", 180, "Program no.", "Programma", "", 1, 0, 2, 0, "INT", "Demo_Programs"),
         S("CIP_AgitSpeed", 184, "Agitator", "Roerwerk", "rpm", 30, 0, 90),
         S("CIP_ReturnSpeed", 188, "Return pump", "Retourpomp", "rpm", 1450, 300, 2900),
         S("CIP_DripTime", 192, "Drip time", "Uitlektijd", "s", 60, 0, 600),
@@ -49,7 +49,8 @@ SETTINGS = {
     "QC": [
         S("QC_MixTime", 196, "Mix before sampling", "Roeren voor monstername", "s", 300, 30, 1800),
         S("QC_WaitTime", 200, "Result timeout", "Wachttijd op uitslag", "min", 45, 1, 240),
-        *(S("QC_" + key + suffix, 204 + i * 8 + offset, en + label, nl + label, unit, start, lo, hi, dec)
+        *(S("QC_" + key + suffix, 204 + i * 8 + offset, en + label, ("Temperatuur" if key == "Temp" else nl) + label,
+            unit, start, lo, hi, dec)
           for i, (key, en, nl, unit, lo, hi, low, high, dec) in enumerate(SAMPLES)
           for suffix, label, offset, start in (("Min", " min.", 0, low), ("Max", " max.", 4, high))),
     ],

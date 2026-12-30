@@ -7,6 +7,10 @@ A larger demo plant that is still being made. Nothing installs it: the demo that
 Round 1 covers intake. See [ONTWERP.md](ONTWERP.md) for the visual design. Click a vessel or its card to
 open the phase board. TA100100 has all seven phases. TA100200 and TA100300 have Fill and Empt only.
 TA100200 keeps its own filling steps. Off-page arrows identify future sheets by section number.
+Each vessel has its own ice water valve, level transmitter and temperature transmitter.
+On the first vessel, try PV100109, LT100110 and TT100111. Click a bubble or its value to open the instrument.
+The card and the readings on the sheet use the tank's level and temperature. The transmitters start with
+the same values but have separate PLC addresses. The built-in simulator can vary them independently.
 
 | File | What |
 |---|---|
@@ -42,6 +46,8 @@ Or run `python3 -B check.py --bundle /tmp/demo.json` and import that file with t
   The built-in simulator uses step 1 and the shared state, step, command, IL and RF addresses.
 - Try manual operation of a free pump or valve. Check the output against the delayed feedback.
   A shared alarm reports a device fault. Diagnostics lists the causes.
+- In Parameters, try the buttons below Auto start, Invert or Program. Each button writes to the same
+  backed-up parameter as the numeric field above it.
 
 The initial blocks on Empty, Clean and Maintenance are snapshots. The built-in simulator honours summary bits
 but does not recalculate conditions. It also generates generic analogue waves. The demo PLC in round 4 will

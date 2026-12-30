@@ -2581,7 +2581,7 @@
      "io": "DB{db}.DBD{base+124}",
      "description": "Rinse volume",
      "description_i18n": {
-      "nl": "Naspoelvolume"
+      "nl": "Spoelvolume"
      },
      "unit": "l",
      "parameter": true,
@@ -2835,9 +2835,9 @@
      "name": "CIP_Program",
      "data_type": "INT",
      "io": "DB{db}.DBW{base+180}",
-     "description": "Program number",
+     "description": "Program no.",
      "description_i18n": {
-      "nl": "Programmanummer"
+      "nl": "Programma"
      },
      "unit": "",
      "parameter": true,
@@ -3030,7 +3030,7 @@
      "io": "DB{db}.DBD{base+228}",
      "description": "Sample temperature min.",
      "description_i18n": {
-      "nl": "Monstertemperatuur min."
+      "nl": "Temperatuur min."
      },
      "unit": "°C",
      "parameter": true,
@@ -3046,7 +3046,7 @@
      "io": "DB{db}.DBD{base+232}",
      "description": "Sample temperature max.",
      "description_i18n": {
-      "nl": "Monstertemperatuur max."
+      "nl": "Temperatuur max."
      },
      "unit": "°C",
      "parameter": true,
@@ -3595,7 +3595,7 @@
      "io": "DB{db}.DBD{base+124}",
      "description": "Rinse volume",
      "description_i18n": {
-      "nl": "Naspoelvolume"
+      "nl": "Spoelvolume"
      },
      "unit": "l",
      "parameter": true,
@@ -3793,7 +3793,7 @@
      "name": "UnAck_Fault",
      "data_type": "BOOL",
      "io": "DB{db}.DBX{base}.4",
-     "description": "Unacknowledged fault",
+     "description": "Fault not acknowledged",
      "description_i18n": {
       "nl": "Onbevestigde storing"
      },
@@ -4058,7 +4058,7 @@
      "io": "DB{db}.DBD{base+40}",
      "description": "Open delay",
      "description_i18n": {
-      "nl": "Openvertraging"
+      "nl": "Open na"
      },
      "unit": "s",
      "parameter": true,
@@ -4074,7 +4074,7 @@
      "io": "DB{db}.DBD{base+44}",
      "description": "Close delay",
      "description_i18n": {
-      "nl": "Sluitvertraging"
+      "nl": "Sluit na"
      },
      "unit": "s",
      "parameter": true,
@@ -4250,7 +4250,7 @@
      "io": "DB{db}.DBD{base+40}",
      "description": "Start delay",
      "description_i18n": {
-      "nl": "Startvertraging"
+      "nl": "Start na"
      },
      "unit": "s",
      "parameter": true,
@@ -4266,7 +4266,7 @@
      "io": "DB{db}.DBD{base+44}",
      "description": "Stop delay",
      "description_i18n": {
-      "nl": "Stopvertraging"
+      "nl": "Stop na"
      },
      "unit": "s",
      "parameter": true,
@@ -4644,7 +4644,7 @@
      "io": "DB{db}.DBD{base+40}",
      "description": "On delay",
      "description_i18n": {
-      "nl": "Inschakelvertraging"
+      "nl": "Aan na"
      },
      "unit": "s",
      "parameter": true,
@@ -4660,7 +4660,7 @@
      "io": "DB{db}.DBD{base+44}",
      "description": "Off delay",
      "description_i18n": {
-      "nl": "Uitschakelvertraging"
+      "nl": "Uit na"
      },
      "unit": "s",
      "parameter": true,
@@ -5727,6 +5727,145 @@
    }
   },
   {
+   "name": "PV100109",
+   "template": "Demo_Valve",
+   "description": "Jacket inlet TA100100",
+   "description_i18n": {
+    "nl": "Koelklep TA100100"
+   },
+   "device": "PLC1",
+   "parent": "TA100100",
+   "parameters": {
+    "db": "110",
+    "base": "1824"
+   },
+   "overrides": {
+    "OpenDelay": {
+     "sim_start": "0.2"
+    },
+    "CloseDelay": {
+     "sim_start": "0.3"
+    },
+    "OpenTimeout": {
+     "sim_start": "4"
+    },
+    "CloseTimeout": {
+     "sim_start": "4"
+    },
+    "LossTimeout": {
+     "sim_start": "2"
+    }
+   }
+  },
+  {
+   "name": "LT100110",
+   "template": "Demo_Measurement",
+   "description": "Level TA100100",
+   "description_i18n": {
+    "nl": "Niveau TA100100"
+   },
+   "device": "PLC1",
+   "parent": "TA100100",
+   "parameters": {
+    "db": "110",
+    "base": "4032"
+   },
+   "overrides": {
+    "RangeMin": {
+     "sim_start": "0",
+     "unit": "%"
+    },
+    "RangeMax": {
+     "sim_start": "100",
+     "unit": "%"
+    },
+    "FilterTime": {
+     "sim_start": "1"
+    },
+    "LimitLL": {
+     "sim_start": "2",
+     "unit": "%"
+    },
+    "LimitL": {
+     "sim_start": "10",
+     "unit": "%"
+    },
+    "LimitH": {
+     "sim_start": "92",
+     "unit": "%"
+    },
+    "LimitHH": {
+     "sim_start": "95",
+     "unit": "%"
+    },
+    "Hysteresis": {
+     "sim_start": "0.2",
+     "unit": "%"
+    },
+    "PV": {
+     "sim_start": "35",
+     "unit": "%"
+    },
+    "ManualValue": {
+     "unit": "%"
+    }
+   }
+  },
+  {
+   "name": "TT100111",
+   "template": "Demo_Measurement",
+   "description": "Temperature TA100100",
+   "description_i18n": {
+    "nl": "Temperatuur TA100100"
+   },
+   "device": "PLC1",
+   "parent": "TA100100",
+   "parameters": {
+    "db": "110",
+    "base": "4128"
+   },
+   "overrides": {
+    "RangeMin": {
+     "sim_start": "-10",
+     "unit": "°C"
+    },
+    "RangeMax": {
+     "sim_start": "100",
+     "unit": "°C"
+    },
+    "FilterTime": {
+     "sim_start": "1"
+    },
+    "LimitLL": {
+     "sim_start": "1",
+     "unit": "°C"
+    },
+    "LimitL": {
+     "sim_start": "2",
+     "unit": "°C"
+    },
+    "LimitH": {
+     "sim_start": "6",
+     "unit": "°C"
+    },
+    "LimitHH": {
+     "sim_start": "8",
+     "unit": "°C"
+    },
+    "Hysteresis": {
+     "sim_start": "0.2",
+     "unit": "°C"
+    },
+    "PV": {
+     "sim_start": "5.2",
+     "unit": "°C"
+    },
+    "ManualValue": {
+     "unit": "°C"
+    }
+   }
+  },
+  {
    "name": "LSHH100106",
    "template": "Demo_Switch",
    "description": "High-high TA100100",
@@ -5975,6 +6114,145 @@
    }
   },
   {
+   "name": "PV100209",
+   "template": "Demo_Valve",
+   "description": "Jacket inlet TA100200",
+   "description_i18n": {
+    "nl": "Koelklep TA100200"
+   },
+   "device": "PLC1",
+   "parent": "TA100200",
+   "parameters": {
+    "db": "110",
+    "base": "2784"
+   },
+   "overrides": {
+    "OpenDelay": {
+     "sim_start": "0.2"
+    },
+    "CloseDelay": {
+     "sim_start": "0.3"
+    },
+    "OpenTimeout": {
+     "sim_start": "4"
+    },
+    "CloseTimeout": {
+     "sim_start": "4"
+    },
+    "LossTimeout": {
+     "sim_start": "2"
+    }
+   }
+  },
+  {
+   "name": "LT100210",
+   "template": "Demo_Measurement",
+   "description": "Level TA100200",
+   "description_i18n": {
+    "nl": "Niveau TA100200"
+   },
+   "device": "PLC1",
+   "parent": "TA100200",
+   "parameters": {
+    "db": "110",
+    "base": "4224"
+   },
+   "overrides": {
+    "RangeMin": {
+     "sim_start": "0",
+     "unit": "%"
+    },
+    "RangeMax": {
+     "sim_start": "100",
+     "unit": "%"
+    },
+    "FilterTime": {
+     "sim_start": "1"
+    },
+    "LimitLL": {
+     "sim_start": "2",
+     "unit": "%"
+    },
+    "LimitL": {
+     "sim_start": "10",
+     "unit": "%"
+    },
+    "LimitH": {
+     "sim_start": "92",
+     "unit": "%"
+    },
+    "LimitHH": {
+     "sim_start": "95",
+     "unit": "%"
+    },
+    "Hysteresis": {
+     "sim_start": "0.2",
+     "unit": "%"
+    },
+    "PV": {
+     "sim_start": "60",
+     "unit": "%"
+    },
+    "ManualValue": {
+     "unit": "%"
+    }
+   }
+  },
+  {
+   "name": "TT100211",
+   "template": "Demo_Measurement",
+   "description": "Temperature TA100200",
+   "description_i18n": {
+    "nl": "Temperatuur TA100200"
+   },
+   "device": "PLC1",
+   "parent": "TA100200",
+   "parameters": {
+    "db": "110",
+    "base": "4320"
+   },
+   "overrides": {
+    "RangeMin": {
+     "sim_start": "-10",
+     "unit": "°C"
+    },
+    "RangeMax": {
+     "sim_start": "100",
+     "unit": "°C"
+    },
+    "FilterTime": {
+     "sim_start": "1"
+    },
+    "LimitLL": {
+     "sim_start": "1",
+     "unit": "°C"
+    },
+    "LimitL": {
+     "sim_start": "2",
+     "unit": "°C"
+    },
+    "LimitH": {
+     "sim_start": "6",
+     "unit": "°C"
+    },
+    "LimitHH": {
+     "sim_start": "8",
+     "unit": "°C"
+    },
+    "Hysteresis": {
+     "sim_start": "0.2",
+     "unit": "°C"
+    },
+    "PV": {
+     "sim_start": "4.8",
+     "unit": "°C"
+    },
+    "ManualValue": {
+     "unit": "°C"
+    }
+   }
+  },
+  {
    "name": "LSHH100206",
    "template": "Demo_Switch",
    "description": "High-high TA100200",
@@ -6219,6 +6497,145 @@
     },
     "RunTimeout": {
      "sim_start": "5"
+    }
+   }
+  },
+  {
+   "name": "PV100309",
+   "template": "Demo_Valve",
+   "description": "Jacket inlet TA100300",
+   "description_i18n": {
+    "nl": "Koelklep TA100300"
+   },
+   "device": "PLC1",
+   "parent": "TA100300",
+   "parameters": {
+    "db": "110",
+    "base": "3744"
+   },
+   "overrides": {
+    "OpenDelay": {
+     "sim_start": "0.2"
+    },
+    "CloseDelay": {
+     "sim_start": "0.3"
+    },
+    "OpenTimeout": {
+     "sim_start": "4"
+    },
+    "CloseTimeout": {
+     "sim_start": "4"
+    },
+    "LossTimeout": {
+     "sim_start": "2"
+    }
+   }
+  },
+  {
+   "name": "LT100310",
+   "template": "Demo_Measurement",
+   "description": "Level TA100300",
+   "description_i18n": {
+    "nl": "Niveau TA100300"
+   },
+   "device": "PLC1",
+   "parent": "TA100300",
+   "parameters": {
+    "db": "110",
+    "base": "4416"
+   },
+   "overrides": {
+    "RangeMin": {
+     "sim_start": "0",
+     "unit": "%"
+    },
+    "RangeMax": {
+     "sim_start": "100",
+     "unit": "%"
+    },
+    "FilterTime": {
+     "sim_start": "1"
+    },
+    "LimitLL": {
+     "sim_start": "2",
+     "unit": "%"
+    },
+    "LimitL": {
+     "sim_start": "10",
+     "unit": "%"
+    },
+    "LimitH": {
+     "sim_start": "92",
+     "unit": "%"
+    },
+    "LimitHH": {
+     "sim_start": "95",
+     "unit": "%"
+    },
+    "Hysteresis": {
+     "sim_start": "0.2",
+     "unit": "%"
+    },
+    "PV": {
+     "sim_start": "18",
+     "unit": "%"
+    },
+    "ManualValue": {
+     "unit": "%"
+    }
+   }
+  },
+  {
+   "name": "TT100311",
+   "template": "Demo_Measurement",
+   "description": "Temperature TA100300",
+   "description_i18n": {
+    "nl": "Temperatuur TA100300"
+   },
+   "device": "PLC1",
+   "parent": "TA100300",
+   "parameters": {
+    "db": "110",
+    "base": "4512"
+   },
+   "overrides": {
+    "RangeMin": {
+     "sim_start": "-10",
+     "unit": "°C"
+    },
+    "RangeMax": {
+     "sim_start": "100",
+     "unit": "°C"
+    },
+    "FilterTime": {
+     "sim_start": "1"
+    },
+    "LimitLL": {
+     "sim_start": "1",
+     "unit": "°C"
+    },
+    "LimitL": {
+     "sim_start": "2",
+     "unit": "°C"
+    },
+    "LimitH": {
+     "sim_start": "6",
+     "unit": "°C"
+    },
+    "LimitHH": {
+     "sim_start": "8",
+     "unit": "°C"
+    },
+    "Hysteresis": {
+     "sim_start": "0.2",
+     "unit": "°C"
+    },
+    "PV": {
+     "sim_start": "4.5",
+     "unit": "°C"
+    },
+    "ManualValue": {
+     "unit": "°C"
     }
    }
   },

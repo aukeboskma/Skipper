@@ -27,9 +27,13 @@ sectienummer en bestemming. Ze worden pas klikbaar zodra het doelblad bestaat.
   daaronder. Korte verticale aftakkingen komen loodrecht op de aansluitingen.
   Een onderbreking betekent kruisen, een T betekent aansluiten. De legenda staat
   onderaan, met rechts ruimte voor de knoppen van de viewer.
+- Elke tank heeft links een koelmantel met een eigen koelklep in de toevoer.
+  De pijlen met 45 wijzen naar de ijswateraanvoer en -retour. Rechts openen de
+  ISA-bollen LT en TT en hun waarden de bijbehorende meting. De H, S en U van
+  het roerwerk staan boven de tag van het roerwerk.
 - Raster 8 px, details op 4 px of de exacte poort van een symbool. Buitenmarge 24 px,
   minimaal 8 px tussen tekst en naastliggende onderdelen. Tankassen op 376 px afstand.
-  Tank ongeveer 144 × 252, klep 40 × 44, pomp 48 × 50, meetbol 64 × 64.
+  Tank met mantel 136 × 252, klep 40 × 44, pomp 48 × 50, meetbol 64 × 64.
   Hoofdleiding 5 px, hulp en afvoer 3 px, instrumentaansluiting 1,5 px, signaal 1,5 px
   met streep 5 en tussenruimte 4. Eigen symbolen heten `Demo …` en volgen dezelfde
   ronde bollen, rechte stelen, driehoeken en contouren van 1,5 tot 2 px.
@@ -44,14 +48,19 @@ Rustige vlakken gebruiken `@sheet`, `@field` en `@equipment`. Niveau is `@level`
 Een leiding in rust is grijs. Alleen bij stroming verschijnt een bewegende lijn
 in `@product`, `@product_done`, `@water`, `@cip`, `@hot_water` of `@steam`.
 Signalen gebruiken `@signal`. Open en actief krijgen `@active`, aangevraagd
-`@requested`, held `@paused`, onbetrouwbaar `@bad` en uitsluitend storing `@fault`.
+`@requested` en held `@paused`. Een onbetrouwbare meting of een monster buiten
+de grenzen krijgt `@bad`. Alleen een storing krijgt `@fault`.
 Hand heeft een blauwe H, simulatie een S en alarmonderdrukking een U.
 De letters houden de drie afwijkingen ook samen leesbaar.
 
-Apparaten openen op bediening met terugmelding, toewijzing en blokkeerreden.
+Bij apparaten staan stand of meetwaarde, bedrijf en storing boven de knoppen.
+Daaronder staan toewijzing, blokkeerreden en losse signalen. Zonder vergrendeling
+staat bij Blokkering altijd Geen, ook als de PLC het vorige nummer nog doorgeeft.
 Diagnose toont oorzaken en tellers. Parameters hebben een eigen tab en grenzen.
 Een toegewezen apparaat kan via deze bediening niet naar hand. De PLC bewaakt
 de uiteindelijke toestemming. Bij tanks staat elke instelling onder de fasenaam.
 Een interlock verhindert starten. Bij een bedrijfsstoring blijft de fase in held
 tot de oorzaak weg is en de operator Restart kiest. Teksten horen bij het nummer
-van de PLC, ook bij het terugzoeken in de trend.
+van de PLC, ook bij het terugzoeken in de trend. De tanktrend toont niveau,
+temperatuur, kwaliteit en de stappen van Vullen en Legen. De overige stappen
+zijn beschikbaar in de trendtool.
