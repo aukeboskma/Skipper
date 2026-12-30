@@ -80,9 +80,9 @@ Measured on one machine, with 12,279 objects, 157,626 tags and 186 symbols of a 
 |---|---|---|---|---|
 | Live tags | 5.1 s | 0.2 s | 37 s | 0.2 s |
 | Objects | 4.8 s | 0.2 s | 23 s | 0.2 s |
-| Display editor | 3.9 s | 0.5 s | 5.0 s | 0.5 s, all names after 2 s |
+| Display editor | 3.9 s | 0.5 s | 5.0 s | 2 s |
 | Manual entry | 0.9 s | 0.2 s | 0.9 s | 0.2 s |
-| Trend with one pen | 0.8 s | 0.3 s | 0.8 s | 0.3 s |
+| Trend with one pen | 0.8 s | 0.3 s | 0.8 s | 0.5 s |
 
 ## Measured
 
