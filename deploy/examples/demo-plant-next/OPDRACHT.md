@@ -133,11 +133,16 @@ frequentieregelaar, een CIP-programma of de status van een monster.
 |---|---|---|---|---|
 | `Fill` Vullen | Route openen, eerste product naar riool, vullen, leiding naspoelen, uitlekken | Tank niet schoon of schoontijd verlopen; reiniging, legen of onderhoud loopt; tank vol; ander product in de tank; mangat open | Klep- of pompstoring, hoog-hoog niveau, mangat open, bron weg, meting onbetrouwbaar, noodstop | Stop bij niveau, tijd en hoeveelheid naar riool, naspoeltijd en -hoeveelheid, uitlektijd |
 | `Empt` Legen | Route openen, legen, naspoelen van bovenaf, leiding leegduwen, uitlekken | Reiniging of onderhoud loopt; tank leeg; niet vrijgegeven; bestemming niet beschikbaar | Klep- of pompstoring, bestemming weg, geen debiet, noodstop | Leegvertraging, aantal en duur van de spoelingen, hoeveelheid naar de leiding |
-| `Agit` Roeren | Wachten op niveau, laag toerental, hoog toerental, pauze | Niveau te laag; mangat open; onderhoud | Motorstoring, mangat open, niveau te laag | Automatisch starten, tijd aan en uit, niveau voor laag en hoog toerental, beide toerentallen |
+| `Agit` Roeren | Wachten op niveau, laag toerental, hoog toerental, pauze, nadraaien | Niveau te laag; mangat open; onderhoud | Motorstoring, mangat open, niveau te laag, toerental niet gehaald | Automatisch starten, tijd aan en uit, niveau voor laag en hoog toerental, beide toerentallen |
 | `Cool` Koelen | Koelen, op temperatuur houden | Tank leeg; roerwerk niet beschikbaar; geen ijswater | Klepstoring, temperatuurmeting fout, maximale koeltijd voorbij | Setpunt, hysterese, maximale koeltijd |
 | `CIP` Reinigen | Voorspoelen, loog, tussenspoelen, zuur, naspoelen, uitlekken | Tank niet leeg; andere fase loopt; geen programma gekozen; circuit bezet; mangat open | Temperatuur, geleidbaarheid of debiet te laag; klep- of pompstoring; circuit weg | Programma, toerental van roerwerk en retourpomp, uitlektijd |
-| `QA` Vrijgeven | Monster gevraagd, wacht op uitslag, vrijgegeven of afgekeurd | Tank leeg; vullen loopt | Uitslag buiten de grenzen | Grenzen voor vet, eiwit en zuurgraad |
+| `QC` Kwaliteitscontrole | Homogeen roeren, monster nemen, wacht op uitslag, beoordelen, vrijgegeven of afgekeurd | Tank leeg; vullen, legen of reiniging loopt; roerwerk niet beschikbaar; monster van deze batch al vrijgegeven | Uitslag buiten de grenzen, uitslag te laat, roerwerkstoring | Roertijd voor het monster, wachttijd op de uitslag, grenzen voor vet, eiwit, zuurgraad en temperatuur |
 | `Maint` Onderhoud | Vergrendeld | Tank niet leeg; andere fase loopt | – | – |
+
+**Roeren en kwaliteitscontrole horen bij elkaar.** `QC` begint met roeren via `Agit`, zodat het monster klopt. De uitslag vult een mens in
+(zie `docs/manual-entry.md`), naast de grenzen, met een duidelijk goed of fout per waarde. Pas na vrijgave mag `Empt` starten: dat is daar een
+interlock met een eigen tekst. Nieuwe melk in de tank maakt de vrijgave ongeldig. Laat op de tank en op het P&ID zien of hij draait en wat de
+kwaliteitsstatus is.
 
 Vul de lijsten aan waar je iets mist. Geef de pasteur, separator en het CIP-station op dezelfde manier fases, zoals opstarten,
 steriliseren, productie, watercirculatie en reinigen, elk met interlocks, running faults, stappen en instellingen.
