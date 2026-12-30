@@ -62,7 +62,12 @@
   function hm(ts) { return d(ts).toLocaleTimeString(state.format, { hour: '2-digit', minute: '2-digit' }); }
   function dayMonth(ts) { return d(ts).toLocaleDateString(state.format, { day: '2-digit', month: '2-digit' }); }
   function dateTime(ts) { return ts === null || ts === undefined || ts === '' ? '' : d(ts).toLocaleString(state.format, { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' }); }
-  function compare(a, b) { return String(a).localeCompare(String(b), state.format, { numeric: true }); }
+  // One collator per language: localeCompare sets one up again for every comparison.
+  let collator = null, collates = null;
+  function compare(a, b) {
+    if (!collator || collates !== state.format) { collator = new Intl.Collator(state.format, { numeric: true }); collates = state.format; }
+    return collator.compare(String(a), String(b));
+  }
   // Decimal separator of the locale, and a CSV field separator that does not clash with it.
   function decimalSep() { return (1.5).toLocaleString(state.format).charAt(1); }
   function csvSep() { return decimalSep() === ',' ? ';' : ','; }

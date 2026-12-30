@@ -99,6 +99,7 @@
     }
 
     const load0 = load, render0 = renderEditor;
+    if (!all) window.renderList = () => {};   // hidden here, and long in a whole plant
     async function reload() { await load0(); pristine(); SkipperCheckout.show(); pictures(); }
     if (one) Object.assign(SkipperCheckout.hooks, {
       save, dirty: () => isDirty, done: async () => { await reload(); tell('changed'); },
