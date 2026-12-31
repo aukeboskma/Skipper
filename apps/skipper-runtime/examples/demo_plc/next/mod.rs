@@ -383,6 +383,43 @@ mod tests {
         Ok(())
     }
 
+    fn diagnostic(p: &Plc, plant: &Plant) -> String {
+        let mut report = String::new();
+        for (name, ph) in &plant.programs {
+            if ph.active() || (ph.key == "Prod" && !ph.il.is_empty()) {
+                report.push_str(&format!(
+                    "{name} state={} step={} il={:?} rf={:?}; ",
+                    ph.state, ph.index, ph.il, ph.rf
+                ));
+            }
+        }
+        for r in &plant.routes {
+            if r.ticket > 0 {
+                report.push_str(&format!(
+                    "{} state={} amount={} il={:?} rf={:?}; ",
+                    r.name, r.state, r.amount, r.il, r.rf
+                ));
+            }
+        }
+        for tank in TANKS {
+            report.push_str(&format!(
+                "{tank}: volume={} quality={} sample={:?}; ",
+                plant.volume[tank],
+                p.get(tank, "Quality"),
+                ["Fat", "Protein", "PH", "Temp"]
+                    .map(|field| p.get(tank, &format!("Sample{field}")))
+            ));
+        }
+        for tag in ["PV150220", "PV150190", "PU100050", "PU150120", "PU450101"] {
+            report.push_str(&format!(
+                "{tag}: open={} running={}; ",
+                p.get(tag, "IsOpen"),
+                p.get(tag, "Fwd_FB")
+            ));
+        }
+        report
+    }
+
     #[test]
     fn one_day() -> Result<(), Box<dyn Error>> {
         let (p, mut plant) = demo()?;
@@ -418,10 +455,11 @@ mod tests {
         for (i, tank) in TANKS.iter().enumerate() {
             assert!(
                 filled[i] && emptied[i] && washed[i],
-                "{tank}: fill={} empty={} wash={}",
+                "{tank}: fill={} empty={} wash={} {}",
                 filled[i],
                 emptied[i],
-                washed[i]
+                washed[i],
+                diagnostic(&p, &plant)
             );
         }
         assert!(parallel && fault);
@@ -469,7 +507,7 @@ mod tests {
         for _ in 0..180 {
             plant.tick(&p, 1.0);
         }
-        assert_eq!(p.get(RAW[0], "Quality"), 3.0);
+        assert_eq!(p.get(RAW[0], "Quality"), 3.0, "{}", diagnostic(&p, &plant));
         assert!((p.get(RAW[0], "SampleFat") - 4.2).abs() < 0.001);
         Ok(())
     }
@@ -576,7 +614,7 @@ mod tests {
         for _ in 0..90 {
             plant.tick(&p, 1.0);
         }
-        assert!(p.get(LINE, "Flow") > 0.0);
+        assert!(p.get(LINE, "Flow") > 0.0, "{}", diagnostic(&p, &plant));
         for tank in TANKS {
             assert_eq!(p.get(tank, "AlarmCount"), 0.0, "{tank}");
         }
