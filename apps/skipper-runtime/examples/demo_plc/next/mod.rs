@@ -692,6 +692,119 @@ mod tests {
         Err("fill did not complete".into())
     }
 
+    fn hold_then_restart(p: &Plc, plant: &mut Plant, name: &str) {
+        let (command, state) = if name.ends_with("_Xfer") {
+            ("Commando", "Status")
+        } else {
+            ("C", "State")
+        };
+        assert_eq!(p.get(name, state), f64::from(crate::RUNNING), "{name}");
+        p.set(name, command, 262144.0);
+        for _ in 0..60 {
+            plant.tick(p, 0.5);
+            assert_eq!(p.get(name, state), f64::from(crate::HELD), "{name}");
+            for (key, phase) in &plant.programs {
+                assert!(
+                    !phase.rf.contains(&403) && !phase.rf.contains(&505),
+                    "{name}: {key} {:?}",
+                    phase.rf
+                );
+            }
+        }
+        p.set(name, command, 524288.0);
+        plant.tick(p, 0.5);
+        assert_eq!(p.get(name, state), f64::from(crate::RUNNING), "{name}");
+    }
+
+    #[test]
+    fn restart_each_transport_at_plc_rate() -> Result<(), Box<dyn Error>> {
+        for name in [
+            "PL100001_Unload",
+            "PL100002_Unload",
+            "TA100100_Fill",
+            "TA100300_Fill",
+            "TA100200_Empt",
+            "WW150100_Prod",
+            "SE160100_Separate",
+            "TA160200_Fill",
+            "TA200200_Fill",
+            "TA200100_Empt",
+            "TA200200_Empt",
+            "DL200100_Deliver",
+            "PL100001_TA100100_Xfer",
+            "PL100002_TA100300_Xfer",
+            "TA100200_WW150100_Xfer",
+            "WW150100_TA200200_Xfer",
+            "SE160100_TA160200_Xfer",
+            "TA200100_DL200100_Xfer",
+            "TA200200_DL200100_Xfer",
+        ] {
+            let (p, mut plant) = demo()?;
+            if name.starts_with("TA200200_Empt") || name == "TA200200_DL200100_Xfer" {
+                p.set("TA200100", "Quality", 1.0);
+                p.set("TA200200", "Quality", 3.0);
+            }
+            for route in &plant.routes {
+                p.set(&route.name, "Doel", 4000.0);
+            }
+            for _ in 0..120 {
+                plant.tick(&p, 0.5);
+            }
+            let started: Vec<_> = plant
+                .routes
+                .iter()
+                .filter(|r| r.running())
+                .map(|r| r.name.clone())
+                .collect();
+            hold_then_restart(&p, &mut plant, name);
+            let mut completed = std::collections::BTreeSet::new();
+            for _ in 0..400 {
+                plant.tick(&p, 0.5);
+                for r in &plant.routes {
+                    if r.state == crate::COMPLETE {
+                        completed.insert(r.name.clone());
+                    }
+                }
+                if started.iter().all(|route| completed.contains(route)) {
+                    break;
+                }
+            }
+            assert!(
+                started.iter().all(|route| completed.contains(route)),
+                "{name}: {completed:?} {}",
+                diagnostic(&p, &plant)
+            );
+            assert!(
+                !plant.programs.values().any(|ph| ph.state == crate::HELD),
+                "{name}: {}",
+                diagnostic(&p, &plant)
+            );
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn restart_each_side_of_a_wash() -> Result<(), Box<dyn Error>> {
+        for name in ["TA200200_CIP", "CI400100_Circuit1"] {
+            let (p, mut plant) = demo()?;
+            plant.set_volume(&p, STORAGE[1], 0.0);
+            for _ in 0..80 {
+                plant.tick(&p, 0.5);
+            }
+            assert_eq!(p.string(CIP, "Circuit1_Target"), STORAGE[1]);
+            hold_then_restart(&p, &mut plant, name);
+            for _ in 0..400 {
+                plant.tick(&p, 0.5);
+                if plant.programs["TA200200_CIP"].finished {
+                    break;
+                }
+            }
+            assert_eq!(p.get(STORAGE[1], "CleanStatus"), 3.0, "{name}");
+            assert!(p.string(CIP, "Circuit1_Target").is_empty());
+        }
+        Ok(())
+    }
+
     #[test]
     fn cold_start_and_bumpless_manual() -> Result<(), Box<dyn Error>> {
         let (p, mut plant) = demo()?;

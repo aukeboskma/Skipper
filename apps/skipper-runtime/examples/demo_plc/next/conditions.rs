@@ -174,7 +174,7 @@ impl Plant {
                 } else {
                     "SteamPressure"
                 };
-                v(pressure) < 3.0
+                ph.running() && ph.run_time > 20.0 && v(pressure) < 3.0
             }
             328 => failed("MO450301"),
             401 if phase == "Deliver" => !routes.any(|r| r.dest == unit),
@@ -254,7 +254,9 @@ impl Plant {
                 }
                 "Prod" if ph.index == 4 => forwarding && p.get(unit, "Flow") == 0.0,
                 "Separate" => {
-                    self.routes.iter().any(|r| r.source == SEPARATOR && r.running())
+                    self.routes
+                        .iter()
+                        .any(|r| r.source == SEPARATOR && r.running())
                         && self.running(CREAM, "Fill")
                         && !p.on("PU160130", "Fwd_FB")
                 }
