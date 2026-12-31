@@ -33,12 +33,14 @@ use std::time::Duration;
 use skipper_core::DataType;
 use skipper_model::{Instance, Resolver, Template};
 use skipper_s7::S7Address;
-use snap7_server::{DataStore, S7Server, ServerConfig};
+use snap7_server::DataStore;
 
 #[path = "demo_plc/batches.rs"]
 mod batches;
 #[path = "demo_plc/control_modules.rs"]
 mod control_modules;
+#[path = "demo_plc/next/mod.rs"]
+mod next;
 #[path = "demo_plc/plant.rs"]
 mod plant;
 #[path = "demo_plc/unit_phases.rs"]
@@ -208,22 +210,18 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut args = std::env::args().skip(1);
     let file = args
         .next()
-        .ok_or("usage: units_demo_plc <import.json> [bind address]")?;
+        .ok_or("usage: units_demo_plc <import.json> [bind address ...]")?;
     let bind = args.next().unwrap_or_else(|| "127.0.0.1:10103".into());
     let v: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&file)?)?;
     let templates: Vec<Template> = serde_json::from_value(v["templates"].clone())?;
     let instances: Vec<Instance> = serde_json::from_value(v["instances"].clone())?;
     let resolver = Resolver::new(&templates, &instances)?;
-    let mut tags = HashMap::new();
-    for t in resolver.all_tags()? {
-        if let Some(a) = t.address.as_ref().and_then(|a| a.s7()) {
-            tags.insert((t.instance, t.attribute), a.clone());
-        }
+    let resolved = resolver.all_tags()?;
+    let p = next::memory(&resolved);
+    if p.addr("PL100001", "Unload_State").is_some() {
+        next::initialise(&p, &resolved);
+        return next::run(p, &instances, &file, bind, args).await;
     }
-    let p = Plc {
-        s: DataStore::new(),
-        tags,
-    };
     let of =
         |tpl: &str| -> Vec<&Instance> { instances.iter().filter(|i| i.template == tpl).collect() };
     let tanks: Vec<String> = of("TP_Tank").iter().map(|i| i.name.clone()).collect();
@@ -323,21 +321,16 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut cms = control_modules::start(&p, &instances);
     let mut plant = plant::start(&p, &instances, &mut phases);
 
-    let server = S7Server::bind(ServerConfig {
-        bind_addr: bind.parse()?,
-        max_connections: 16,
-    })
-    .await?;
+    let address = next::serve(&p, bind, args).await?;
     println!(
         "simulated PLC on {}: {} tanks, {} lines, {} transfers, {} control modules, {} addresses",
-        server.local_addr()?,
+        address,
         tanks.len(),
         lines.len(),
         xfers.len(),
         cms.len(),
         p.tags.len()
     );
-    tokio::spawn(server.serve(p.s.clone()));
 
     let dt = 0.5;
     let mut rest: HashMap<String, f64> = HashMap::new();
