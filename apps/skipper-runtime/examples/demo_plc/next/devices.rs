@@ -288,6 +288,13 @@ impl Plant {
                 continue;
             }
             let source = &r.source;
+            if (source.starts_with("TA") && !self.running(source, "Empt"))
+                || (r.dest.starts_with("TA") && !self.running(&r.dest, "Fill"))
+                || (source.starts_with("PL") && !self.running(source, "Unload"))
+                || (r.dest == "DL200100" && !self.running(&r.dest, "Deliver"))
+            {
+                continue;
+            }
             if source.starts_with("PL") {
                 let second = source == "PL100002";
                 let bay = if second { "PV100002" } else { "PV100001" };

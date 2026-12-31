@@ -101,7 +101,7 @@ impl Plant {
     }
 
     pub fn flow(&mut self, p: &Plc, dt: f64) {
-        let mut rates: BTreeMap<&str, f64> = BTreeMap::new();
+        let mut rates: BTreeMap<String, f64> = BTreeMap::new();
         let mut changes: BTreeMap<&str, f64> = BTreeMap::new();
         let mut amounts = vec![0.0; self.routes.len()];
         for (i, r) in self.routes.iter().enumerate() {
@@ -153,12 +153,12 @@ impl Plant {
             }
             if r.source.starts_with("PL") {
                 self.intake += litres;
-                *rates.entry(r.source.as_str()).or_insert(0.0) += litres * 3.6 / dt;
+                *rates.entry(r.source.clone()).or_insert(0.0) += litres * 3.6 / dt;
             } else if r.dest == "DL200100" {
                 self.delivered += litres;
-                *rates.entry(r.dest.as_str()).or_insert(0.0) += litres * 3.6 / dt;
+                *rates.entry(r.dest.clone()).or_insert(0.0) += litres * 3.6 / dt;
             } else if r.dest == LINE {
-                *rates.entry(LINE).or_insert(0.0) += litres * 3.6 / dt;
+                *rates.entry(LINE.to_owned()).or_insert(0.0) += litres * 3.6 / dt;
             }
         }
         let changes: Vec<_> = changes

@@ -438,6 +438,27 @@ mod tests {
     }
 
     #[test]
+    fn rejection_and_resample() -> Result<(), Box<dyn Error>> {
+        let (p, mut plant) = demo()?;
+        plant.auto = false;
+        plant.sample_count = 7;
+        plant.start(RAW[0], "QC");
+        for _ in 0..180 {
+            plant.tick(&p, 1.0);
+        }
+        assert_eq!(p.get(RAW[0], "Quality"), 4.0);
+        plant.start(RAW[0], "QC");
+        plant.tick(&p, 1.0);
+        p.set(RAW[0], "SampleFat", 4.2);
+        for _ in 0..180 {
+            plant.tick(&p, 1.0);
+        }
+        assert_eq!(p.get(RAW[0], "Quality"), 3.0);
+        assert!((p.get(RAW[0], "SampleFat") - 4.2).abs() < 0.001);
+        Ok(())
+    }
+
+    #[test]
     fn release_required() -> Result<(), Box<dyn Error>> {
         let (p, mut plant) = demo()?;
         plant.auto = false;
@@ -445,6 +466,39 @@ mod tests {
         plant.tick(&p, 0.5);
         assert!(p.on("TA100100_Empt", "IL4"));
         assert!(!plant.running("TA100100", "Empt"));
+        Ok(())
+    }
+
+    #[test]
+    fn queue_and_operator_hold() -> Result<(), Box<dyn Error>> {
+        let (p, mut plant) = demo()?;
+        plant.auto = false;
+        let first = "PL100001_TA100100_Xfer";
+        let second = "PL100002_TA100100_Xfer";
+        for route in [first, second] {
+            p.set(route, "Commando", f64::from(crate::ACQUIRE));
+        }
+        plant.tick(&p, 1.0);
+        assert!(p.on(first, "Geselecteerd"));
+        assert!(p.on(second, "Gevraagd"));
+        assert_eq!(p.get(second, "Volgorde"), 2.0);
+        p.set(first, "Commando", 65536.0);
+        for _ in 0..40 {
+            plant.tick(&p, 1.0);
+        }
+        let amount = p.get(first, "Hoeveelheid");
+        assert!(amount > 0.0);
+        p.set(first, "Commando", 262144.0);
+        for _ in 0..20 {
+            plant.tick(&p, 1.0);
+        }
+        assert_eq!(amount, p.get(first, "Hoeveelheid"));
+        assert!(p.on(second, "Gevraagd"));
+        p.set(first, "Commando", 524288.0);
+        for _ in 0..10 {
+            plant.tick(&p, 1.0);
+        }
+        assert!(p.get(first, "Hoeveelheid") > amount);
         Ok(())
     }
 

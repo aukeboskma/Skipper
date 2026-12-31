@@ -213,7 +213,12 @@ impl Plant {
                     && self.routes.iter().any(|r| r.source == unit && r.running())
                     && !p.on(&super::part("PV", unit, 2), "IsOpen")
             }
-            "Unload" | "Deliver" if index == 2 => p.get(unit, "Flow") == 0.0,
+            "Unload" | "Deliver" if index == 2 => {
+                self.routes
+                    .iter()
+                    .any(|r| r.running() && (r.source == unit || r.dest == unit))
+                    && p.get(unit, "Flow") == 0.0
+            }
             "Prod" if index == 4 => p.get(unit, "Flow") == 0.0 && p.on("PV150190", "IsOpen"),
             "Separate" => !p.on("PU160130", "Fwd_FB"),
             "Ice" => !p.on("PU450101", "Fwd_FB"),

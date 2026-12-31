@@ -81,6 +81,9 @@ impl Plant {
             if self.running(tank, "Fill") && p.get(tank, "Agit_Auto") == 1.0 {
                 self.start(tank, "Agit");
             }
+            if self.running(tank, "Empt") {
+                p.set(tank, "StepNo", 30.0);
+            }
         }
         if self.running(CREAM, "Empt")
             && p.get(CREAM, "Quality") == 3.0

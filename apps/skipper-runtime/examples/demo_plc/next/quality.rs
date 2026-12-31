@@ -78,6 +78,7 @@ impl Plant {
                             p.set(tank, &format!("Sample{field}"), value);
                         }
                     }
+                    sample.values = readings(p, tank);
                     next = true;
                 }
             }
@@ -99,9 +100,13 @@ impl Plant {
                     ph.go(COMPLETE);
                 }
             }
-            5 => {
+            5 if time >= 5.0 => {
                 if let Some(ph) = self.programs.get_mut(&name) {
-                    if ph.automatic && !entered.iter().any(|x| *x) {
+                    if in_range(p, tank) {
+                        p.set(tank, "Quality", 3.0);
+                        ph.index = 4;
+                        ph.elapsed = 0.0;
+                    } else if ph.automatic && !entered.iter().any(|x| *x) {
                         ph.go(COMPLETE);
                     } else {
                         ph.automatic = false;
