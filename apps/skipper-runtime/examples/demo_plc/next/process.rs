@@ -65,7 +65,9 @@ impl Plant {
 
     pub fn set_volume(&mut self, p: &Plc, name: &str, volume: f64) {
         let capacity = self.capacity[name];
-        let value = volume.max(0.0);
+        // The separator splits each batch into two floating-point quantities.
+        // Discard only sub-microlitre residue at the empty boundary.
+        let value = if volume < 1e-9 { 0.0 } else { volume };
         let level = value * 100.0 / capacity;
         self.volume.insert(name.to_string(), value);
         p.set(name, "Level", level);

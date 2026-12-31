@@ -515,6 +515,18 @@ mod tests {
     }
 
     #[test]
+    fn empty_boundary_releases_the_tank_for_cleaning() -> Result<(), Box<dyn Error>> {
+        let (p, mut plant) = demo()?;
+        plant.set_volume(&p, RAW[1], 0.00000000016);
+        assert_eq!(plant.volume[RAW[1]], 0.0);
+        assert_eq!(p.get(RAW[1], "Quality"), 1.0);
+        assert_eq!(p.get(RAW[1], "CleanStatus"), 1.0);
+        plant.tick(&p, 1.0);
+        assert!(plant.running(RAW[1], "CIP"));
+        Ok(())
+    }
+
+    #[test]
     fn release_required() -> Result<(), Box<dyn Error>> {
         let (p, mut plant) = demo()?;
         plant.auto = false;
