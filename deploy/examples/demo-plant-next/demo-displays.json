@@ -24553,9 +24553,9 @@
       "layer": "val",
       "x": 1240,
       "y": 112,
-      "text": "20   Storage and dispatch",
+      "text": "20   Storage",
       "text_i18n": {
-       "nl": "20   Opslag en aflevering"
+       "nl": "20   Opslag"
       },
       "size": 14,
       "anchor": "start",
@@ -24658,7 +24658,26 @@
        "target": "Demo intake"
       },
       "box": false,
-      "bold": true
+      "bold": true,
+      "anim": [
+       {
+        "type": "color",
+        "target": "color",
+        "rules": [
+         {
+          "when": [
+           {
+            "tag": "PL100001.AlarmCount",
+            "op": ">",
+            "value": 0
+           }
+          ],
+          "color": "@fault"
+         }
+        ],
+        "else": "@text"
+       }
+      ]
      },
      {
       "id": "PL100001_Flow",
@@ -25187,7 +25206,26 @@
        "target": "Demo intake"
       },
       "box": false,
-      "bold": true
+      "bold": true,
+      "anim": [
+       {
+        "type": "color",
+        "target": "color",
+        "rules": [
+         {
+          "when": [
+           {
+            "tag": "PL100002.AlarmCount",
+            "op": ">",
+            "value": 0
+           }
+          ],
+          "color": "@fault"
+         }
+        ],
+        "else": "@text"
+       }
+      ]
      },
      {
       "id": "PL100002_Flow",
@@ -25720,7 +25758,26 @@
        "target": "Demo intake"
       },
       "box": false,
-      "bold": true
+      "bold": true,
+      "anim": [
+       {
+        "type": "color",
+        "target": "color",
+        "rules": [
+         {
+          "when": [
+           {
+            "tag": "TA100100.AlarmCount",
+            "op": ">",
+            "value": 0
+           }
+          ],
+          "color": "@fault"
+         }
+        ],
+        "else": "@text"
+       }
+      ]
      },
      {
       "id": "TA100100_quality",
@@ -26772,7 +26829,26 @@
        "target": "Demo storage"
       },
       "box": false,
-      "bold": true
+      "bold": true,
+      "anim": [
+       {
+        "type": "color",
+        "target": "color",
+        "rules": [
+         {
+          "when": [
+           {
+            "tag": "TA200100.AlarmCount",
+            "op": ">",
+            "value": 0
+           }
+          ],
+          "color": "@fault"
+         }
+        ],
+        "else": "@text"
+       }
+      ]
      },
      {
       "id": "TA200100_quality",
@@ -28133,7 +28209,26 @@
        "target": "Demo intake"
       },
       "box": false,
-      "bold": true
+      "bold": true,
+      "anim": [
+       {
+        "type": "color",
+        "target": "color",
+        "rules": [
+         {
+          "when": [
+           {
+            "tag": "TA100200.AlarmCount",
+            "op": ">",
+            "value": 0
+           }
+          ],
+          "color": "@fault"
+         }
+        ],
+        "else": "@text"
+       }
+      ]
      },
      {
       "id": "TA100200_quality",
@@ -29185,7 +29280,26 @@
        "target": "Demo storage"
       },
       "box": false,
-      "bold": true
+      "bold": true,
+      "anim": [
+       {
+        "type": "color",
+        "target": "color",
+        "rules": [
+         {
+          "when": [
+           {
+            "tag": "TA200200.AlarmCount",
+            "op": ">",
+            "value": 0
+           }
+          ],
+          "color": "@fault"
+         }
+        ],
+        "else": "@text"
+       }
+      ]
      },
      {
       "id": "TA200200_quality",
@@ -30546,7 +30660,26 @@
        "target": "Demo intake"
       },
       "box": false,
-      "bold": true
+      "bold": true,
+      "anim": [
+       {
+        "type": "color",
+        "target": "color",
+        "rules": [
+         {
+          "when": [
+           {
+            "tag": "TA100300.AlarmCount",
+            "op": ">",
+            "value": 0
+           }
+          ],
+          "color": "@fault"
+         }
+        ],
+        "else": "@text"
+       }
+      ]
      },
      {
       "id": "TA100300_quality",
@@ -31598,7 +31731,26 @@
        "target": "Demo storage"
       },
       "box": false,
-      "bold": true
+      "bold": true,
+      "anim": [
+       {
+        "type": "color",
+        "target": "color",
+        "rules": [
+         {
+          "when": [
+           {
+            "tag": "TA200300.AlarmCount",
+            "op": ">",
+            "value": 0
+           }
+          ],
+          "color": "@fault"
+         }
+        ],
+        "else": "@text"
+       }
+      ]
      },
      {
       "id": "TA200300_quality",
@@ -33063,7 +33215,26 @@
        "target": "Demo pasteur"
       },
       "box": false,
-      "bold": true
+      "bold": true,
+      "anim": [
+       {
+        "type": "color",
+        "target": "color",
+        "rules": [
+         {
+          "when": [
+           {
+            "tag": "WW150100.AlarmCount",
+            "op": ">",
+            "value": 0
+           }
+          ],
+          "color": "@fault"
+         }
+        ],
+        "else": "@text"
+       }
+      ]
      },
      {
       "id": "WW150100_Temp",
@@ -33864,7 +34035,26 @@
        "target": "Demo separator"
       },
       "box": false,
-      "bold": true
+      "bold": true,
+      "anim": [
+       {
+        "type": "color",
+        "target": "color",
+        "rules": [
+         {
+          "when": [
+           {
+            "tag": "SE160100.AlarmCount",
+            "op": ">",
+            "value": 0
+           }
+          ],
+          "color": "@fault"
+         }
+        ],
+        "else": "@text"
+       }
+      ]
      },
      {
       "id": "SE160100_Fat",
@@ -34516,7 +34706,26 @@
        "target": "Demo storage"
       },
       "box": false,
-      "bold": true
+      "bold": true,
+      "anim": [
+       {
+        "type": "color",
+        "target": "color",
+        "rules": [
+         {
+          "when": [
+           {
+            "tag": "DL200100.AlarmCount",
+            "op": ">",
+            "value": 0
+           }
+          ],
+          "color": "@fault"
+         }
+        ],
+        "else": "@text"
+       }
+      ]
      },
      {
       "id": "DL200100_Flow",
@@ -34776,7 +34985,26 @@
        "target": "Demo separator"
       },
       "box": false,
-      "bold": true
+      "bold": true,
+      "anim": [
+       {
+        "type": "color",
+        "target": "color",
+        "rules": [
+         {
+          "when": [
+           {
+            "tag": "TA160200.AlarmCount",
+            "op": ">",
+            "value": 0
+           }
+          ],
+          "color": "@fault"
+         }
+        ],
+        "else": "@text"
+       }
+      ]
      },
      {
       "id": "TA160200_quality",
@@ -35824,7 +36052,26 @@
        "target": "Demo cleaning"
       },
       "box": false,
-      "bold": true
+      "bold": true,
+      "anim": [
+       {
+        "type": "color",
+        "target": "color",
+        "rules": [
+         {
+          "when": [
+           {
+            "tag": "CI400100.AlarmCount",
+            "op": ">",
+            "value": 0
+           }
+          ],
+          "color": "@fault"
+         }
+        ],
+        "else": "@text"
+       }
+      ]
      },
      {
       "id": "CI400100_Temp",
@@ -36417,7 +36664,7 @@
       "type": "value",
       "layer": "val",
       "x": 432,
-      "y": 681,
+      "y": 676,
       "w": 128,
       "h": 30,
       "tag": "CI400100.Circuit1_Target",
@@ -36428,14 +36675,21 @@
        "target": "Demo cleaning"
       },
       "box": false,
-      "align": "start"
+      "align": "start",
+      "visibleWhen": [
+       {
+        "tag": "CI400100.Circuit1_Target",
+        "op": "!=",
+        "value": ""
+       }
+      ]
      },
      {
       "id": "CI400100_target2",
       "type": "value",
       "layer": "val",
       "x": 432,
-      "y": 713,
+      "y": 708,
       "w": 128,
       "h": 30,
       "tag": "CI400100.Circuit2_Target",
@@ -36446,7 +36700,14 @@
        "target": "Demo cleaning"
       },
       "box": false,
-      "align": "start"
+      "align": "start",
+      "visibleWhen": [
+       {
+        "tag": "CI400100.Circuit2_Target",
+        "op": "!=",
+        "value": ""
+       }
+      ]
      },
      {
       "id": "UT450100",
@@ -36529,7 +36790,26 @@
        "target": "Demo utilities"
       },
       "box": false,
-      "bold": true
+      "bold": true,
+      "anim": [
+       {
+        "type": "color",
+        "target": "color",
+        "rules": [
+         {
+          "when": [
+           {
+            "tag": "UT450100.AlarmCount",
+            "op": ">",
+            "value": 0
+           }
+          ],
+          "color": "@fault"
+         }
+        ],
+        "else": "@text"
+       }
+      ]
      },
      {
       "id": "UT450100_Temp",
@@ -50840,23 +51120,6 @@
       "bold": false
      },
      {
-      "id": "back_to_process",
-      "type": "button",
-      "layer": "val",
-      "x": 32,
-      "y": 102,
-      "w": 200,
-      "h": 40,
-      "text": "P&ID",
-      "text_i18n": {
-       "nl": "P&ID"
-      },
-      "action": {
-       "type": "display",
-       "target": "Demo intake"
-      }
-     },
-     {
       "id": "time",
       "type": "time_range",
       "layer": "val",
@@ -51089,11 +51352,11 @@
       "layer": "back",
       "points": [
        [
-        164,
+        184,
         828
        ],
        [
-        204,
+        224,
         828
        ]
       ],
@@ -51104,7 +51367,7 @@
       "id": "key_label_164",
       "type": "text",
       "layer": "val",
-      "x": 216,
+      "x": 236,
       "y": 833,
       "text": "Milk",
       "text_i18n": {
@@ -51121,11 +51384,11 @@
       "layer": "back",
       "points": [
        [
-        272,
+        288,
         828
        ],
        [
-        312,
+        328,
         828
        ]
       ],
@@ -51136,7 +51399,7 @@
       "id": "key_label_272",
       "type": "text",
       "layer": "val",
-      "x": 324,
+      "x": 340,
       "y": 833,
       "text": "Ice water",
       "text_i18n": {
@@ -51153,11 +51416,11 @@
       "layer": "back",
       "points": [
        [
-        416,
+        424,
         828
        ],
        [
-        456,
+        464,
         828
        ]
       ],
@@ -51168,7 +51431,7 @@
       "id": "key_label_416",
       "type": "text",
       "layer": "val",
-      "x": 468,
+      "x": 476,
       "y": 833,
       "text": "Hot water",
       "text_i18n": {
@@ -51185,11 +51448,11 @@
       "layer": "back",
       "points": [
        [
-        576,
+        584,
         828
        ],
        [
-        616,
+        624,
         828
        ]
       ],
@@ -51200,7 +51463,7 @@
       "id": "key_label_576",
       "type": "text",
       "layer": "val",
-      "x": 628,
+      "x": 636,
       "y": 833,
       "text": "Steam",
       "text_i18n": {
@@ -51217,11 +51480,11 @@
       "layer": "back",
       "points": [
        [
-        696,
+        704,
         828
        ],
        [
-        736,
+        744,
         828
        ]
       ],
@@ -51232,7 +51495,7 @@
       "id": "key_label_696",
       "type": "text",
       "layer": "val",
-      "x": 748,
+      "x": 756,
       "y": 833,
       "text": "CIP",
       "text_i18n": {
@@ -51249,11 +51512,11 @@
       "layer": "back",
       "points": [
        [
-        800,
+        808,
         828
        ],
        [
-        840,
+        848,
         828
        ]
       ],
@@ -51264,7 +51527,7 @@
       "id": "key_label_800",
       "type": "text",
       "layer": "val",
-      "x": 852,
+      "x": 860,
       "y": 833,
       "text": "No flow",
       "text_i18n": {
@@ -51281,11 +51544,11 @@
       "layer": "back",
       "points": [
        [
-        972,
+        980,
         828
        ],
        [
-        1012,
+        1020,
         828
        ]
       ],
@@ -51297,7 +51560,7 @@
       "id": "key_label_972",
       "type": "text",
       "layer": "val",
-      "x": 1024,
+      "x": 1032,
       "y": 833,
       "text": "Signal",
       "text_i18n": {
@@ -51480,7 +51743,16 @@
         },
         "attr": "Prod_StepNo",
         "decimals": 0,
-        "split": 0.46
+        "split": 0.46,
+        "map": [
+         {
+          "text": "Idle",
+          "text_i18n": {
+           "nl": "Rust"
+          },
+          "value": 0
+         }
+        ]
        }
       ]
      },
@@ -52005,11 +52277,11 @@
        ],
        [
         628,
-        352
+        328
        ],
        [
-        764,
-        352
+        752,
+        328
        ]
       ],
       "stroke": "@level",
@@ -52031,11 +52303,11 @@
        ],
        [
         628,
-        352
+        328
        ],
        [
-        764,
-        352
+        752,
+        328
        ]
       ],
       "stroke": "@product",
@@ -52229,10 +52501,10 @@
       "id": "regen",
       "type": "symbol",
       "layer": "eq",
-      "x": 764,
-      "y": 316,
-      "w": 72,
-      "h": 72,
+      "x": 752,
+      "y": 304,
+      "w": 96,
+      "h": 96,
       "symbol": "Platenwarmtewisselaar",
       "label": {
        "show": false
@@ -52243,7 +52515,7 @@
       "type": "text",
       "layer": "val",
       "x": 800,
-      "y": 300,
+      "y": 424,
       "text": "Regeneration",
       "text_i18n": {
        "nl": "Regeneratie"
@@ -52259,8 +52531,12 @@
       "layer": "pipes",
       "points": [
        [
-        836,
-        352
+        848,
+        328
+       ],
+       [
+        1020,
+        328
        ],
        [
         1020,
@@ -52277,8 +52553,12 @@
       "layer": "live",
       "points": [
        [
-        836,
-        352
+        848,
+        328
+       ],
+       [
+        1020,
+        328
        ],
        [
         1020,
@@ -52304,11 +52584,11 @@
       "layer": "back",
       "points": [
        [
-        900,
-        352
+        984,
+        328
        ],
        [
-        900,
+        984,
         264
        ]
       ],
@@ -52319,7 +52599,7 @@
       "id": "TT150150",
       "type": "symbol",
       "layer": "eq",
-      "x": 868,
+      "x": 952,
       "y": 200,
       "w": 64,
       "h": 64,
@@ -52334,7 +52614,7 @@
       "id": "TT150150_value",
       "type": "value",
       "layer": "val",
-      "x": 940,
+      "x": 1024,
       "y": 228,
       "w": 108,
       "h": 30,
@@ -52350,7 +52630,7 @@
       "id": "TT150150_Hand",
       "type": "rect",
       "layer": "marks",
-      "x": 964,
+      "x": 1048,
       "y": 202,
       "w": 17,
       "h": 18,
@@ -52370,7 +52650,7 @@
       "id": "TT150150_Hand_key",
       "type": "text",
       "layer": "marks",
-      "x": 972.5,
+      "x": 1056.5,
       "y": 216,
       "text": "H",
       "text_i18n": {
@@ -52392,7 +52672,7 @@
       "id": "TT150150_Simulatie",
       "type": "rect",
       "layer": "marks",
-      "x": 983,
+      "x": 1067,
       "y": 202,
       "w": 17,
       "h": 18,
@@ -52412,7 +52692,7 @@
       "id": "TT150150_Simulatie_key",
       "type": "text",
       "layer": "marks",
-      "x": 991.5,
+      "x": 1075.5,
       "y": 216,
       "text": "S",
       "text_i18n": {
@@ -52434,7 +52714,7 @@
       "id": "TT150150_Onderdrukt",
       "type": "rect",
       "layer": "marks",
-      "x": 1002,
+      "x": 1086,
       "y": 202,
       "w": 17,
       "h": 18,
@@ -52454,7 +52734,7 @@
       "id": "TT150150_Onderdrukt_key",
       "type": "text",
       "layer": "marks",
-      "x": 1010.5,
+      "x": 1094.5,
       "y": 216,
       "text": "U",
       "text_i18n": {
@@ -52473,1102 +52753,13 @@
       ]
      },
      {
-      "id": "heat",
-      "type": "symbol",
-      "layer": "eq",
-      "x": 1020,
-      "y": 316,
-      "w": 72,
-      "h": 72,
-      "symbol": "Platenwarmtewisselaar",
-      "label": {
-       "show": false
-      }
-     },
-     {
-      "id": "heat_name",
-      "type": "text",
-      "layer": "val",
-      "x": 1056,
-      "y": 300,
-      "text": "Heating",
-      "text_i18n": {
-       "nl": "Verhitting"
-      },
-      "size": 15,
-      "anchor": "middle",
-      "color": "@text",
-      "bold": true
-     },
-     {
-      "id": "hot",
-      "type": "line",
-      "layer": "pipes",
-      "points": [
-       [
-        1092,
-        352
-       ],
-       [
-        1240,
-        352
-       ]
-      ],
-      "stroke": "@level",
-      "sw": 5,
-      "pipe": true
-     },
-     {
-      "id": "hot_flow",
-      "type": "line",
-      "layer": "live",
-      "points": [
-       [
-        1092,
-        352
-       ],
-       [
-        1240,
-        352
-       ]
-      ],
-      "stroke": "@product_done",
-      "sw": 5,
-      "pipe": true,
-      "flowTag": "PU150120.Fwd_FB",
-      "flowValue": true,
-      "visibleWhen": [
-       {
-        "tag": "PU150120.Fwd_FB",
-        "op": "==",
-        "value": true
-       }
-      ]
-     },
-     {
-      "id": "hold",
-      "type": "symbol",
-      "layer": "eq",
-      "x": 1240,
-      "y": 346,
-      "w": 110,
-      "h": 50,
-      "symbol": "Houderbuis",
-      "label": {
-       "show": false
-      }
-     },
-     {
-      "id": "hold_label",
-      "type": "text",
-      "layer": "val",
-      "x": 1296,
-      "y": 326,
-      "text": "Holding tube",
-      "text_i18n": {
-       "nl": "Houderbuis"
-      },
-      "size": 15,
-      "anchor": "middle",
-      "color": "@text",
-      "bold": true
-     },
-     {
-      "id": "held",
-      "type": "line",
-      "layer": "pipes",
-      "points": [
-       [
-        1240,
-        394
-       ],
-       [
-        1176,
-        394
-       ],
-       [
-        1176,
-        472
-       ],
-       [
-        1440,
-        472
-       ]
-      ],
-      "stroke": "@level",
-      "sw": 5,
-      "pipe": true
-     },
-     {
-      "id": "held_flow",
-      "type": "line",
-      "layer": "live",
-      "points": [
-       [
-        1240,
-        394
-       ],
-       [
-        1176,
-        394
-       ],
-       [
-        1176,
-        472
-       ],
-       [
-        1440,
-        472
-       ]
-      ],
-      "stroke": "@product_done",
-      "sw": 5,
-      "pipe": true,
-      "flowTag": "PU150120.Fwd_FB",
-      "flowValue": true,
-      "visibleWhen": [
-       {
-        "tag": "PU150120.Fwd_FB",
-        "op": "==",
-        "value": true
-       }
-      ]
-     },
-     {
-      "id": "hold_tap",
-      "type": "line",
-      "layer": "back",
-      "points": [
-       [
-        1248,
-        472
-       ],
-       [
-        1248,
-        552
-       ]
-      ],
-      "stroke": "@line",
-      "sw": 1.5
-     },
-     {
-      "id": "TT150160",
-      "type": "symbol",
-      "layer": "eq",
-      "x": 1216,
-      "y": 552,
-      "w": 64,
-      "h": 64,
-      "symbol": "Demo field",
-      "label": {
-       "show": false
-      },
-      "object": "TT150160",
-      "faceplate": "Demo Measurement"
-     },
-     {
-      "id": "TT150160_value",
-      "type": "value",
-      "layer": "val",
-      "x": 1288,
-      "y": 580,
-      "w": 108,
-      "h": 30,
-      "tag": "TT150160.PV",
-      "decimals": 1,
-      "size": 14,
-      "action": {
-       "type": "faceplate",
-       "object": "TT150160"
-      }
-     },
-     {
-      "id": "TT150160_Hand",
-      "type": "rect",
-      "layer": "marks",
-      "x": 1312,
-      "y": 554,
-      "w": 17,
-      "h": 18,
-      "rx": 2,
-      "fill": "@manual",
-      "stroke": "@line",
-      "sw": 1,
-      "visibleWhen": [
-       {
-        "tag": "TT150160.Hand",
-        "op": "==",
-        "value": true
-       }
-      ]
-     },
-     {
-      "id": "TT150160_Hand_key",
-      "type": "text",
-      "layer": "marks",
-      "x": 1320.5,
-      "y": 568,
-      "text": "H",
-      "text_i18n": {
-       "nl": "H"
-      },
-      "size": 12,
-      "anchor": "middle",
-      "color": "@inactive",
-      "bold": true,
-      "visibleWhen": [
-       {
-        "tag": "TT150160.Hand",
-        "op": "==",
-        "value": true
-       }
-      ]
-     },
-     {
-      "id": "TT150160_Simulatie",
-      "type": "rect",
-      "layer": "marks",
-      "x": 1331,
-      "y": 554,
-      "w": 17,
-      "h": 18,
-      "rx": 2,
-      "fill": "@inactive",
-      "stroke": "@line",
-      "sw": 1,
-      "visibleWhen": [
-       {
-        "tag": "TT150160.Simulatie",
-        "op": "==",
-        "value": true
-       }
-      ]
-     },
-     {
-      "id": "TT150160_Simulatie_key",
-      "type": "text",
-      "layer": "marks",
-      "x": 1339.5,
-      "y": 568,
-      "text": "S",
-      "text_i18n": {
-       "nl": "S"
-      },
-      "size": 12,
-      "anchor": "middle",
-      "color": "@text",
-      "bold": true,
-      "visibleWhen": [
-       {
-        "tag": "TT150160.Simulatie",
-        "op": "==",
-        "value": true
-       }
-      ]
-     },
-     {
-      "id": "TT150160_Onderdrukt",
-      "type": "rect",
-      "layer": "marks",
-      "x": 1350,
-      "y": 554,
-      "w": 17,
-      "h": 18,
-      "rx": 2,
-      "fill": "@line",
-      "stroke": "@line",
-      "sw": 1,
-      "visibleWhen": [
-       {
-        "tag": "TT150160.Onderdrukt",
-        "op": "==",
-        "value": true
-       }
-      ]
-     },
-     {
-      "id": "TT150160_Onderdrukt_key",
-      "type": "text",
-      "layer": "marks",
-      "x": 1358.5,
-      "y": 568,
-      "text": "U",
-      "text_i18n": {
-       "nl": "U"
-      },
-      "size": 12,
-      "anchor": "middle",
-      "color": "@inactive",
-      "bold": true,
-      "visibleWhen": [
-       {
-        "tag": "TT150160.Onderdrukt",
-        "op": "==",
-        "value": true
-       }
-      ]
-     },
-     {
-      "id": "loop",
-      "type": "line",
-      "layer": "back",
-      "points": [
-       [
-        1216,
-        584
-       ],
-       [
-        1120,
-        584
-       ]
-      ],
-      "stroke": "@signal",
-      "sw": 1.5,
-      "dash": "5 4"
-     },
-     {
-      "id": "TIC150160",
-      "type": "symbol",
-      "layer": "eq",
-      "x": 1056,
-      "y": 552,
-      "w": 64,
-      "h": 64,
-      "symbol": "Demo panel",
-      "label": {
-       "show": false
-      },
-      "object": "TIC150160",
-      "faceplate": "Demo Controller"
-     },
-     {
-      "id": "TIC150160_value",
-      "type": "value",
-      "layer": "val",
-      "x": 940,
-      "y": 580,
-      "w": 108,
-      "h": 30,
-      "tag": "TIC150160.CV",
-      "decimals": 1,
-      "size": 14,
-      "action": {
-       "type": "faceplate",
-       "object": "TIC150160"
-      }
-     },
-     {
-      "id": "TIC150160_Hand",
-      "type": "rect",
-      "layer": "marks",
-      "x": 964,
-      "y": 554,
-      "w": 17,
-      "h": 18,
-      "rx": 2,
-      "fill": "@manual",
-      "stroke": "@line",
-      "sw": 1,
-      "visibleWhen": [
-       {
-        "tag": "TIC150160.Hand",
-        "op": "==",
-        "value": true
-       }
-      ]
-     },
-     {
-      "id": "TIC150160_Hand_key",
-      "type": "text",
-      "layer": "marks",
-      "x": 972.5,
-      "y": 568,
-      "text": "H",
-      "text_i18n": {
-       "nl": "H"
-      },
-      "size": 12,
-      "anchor": "middle",
-      "color": "@inactive",
-      "bold": true,
-      "visibleWhen": [
-       {
-        "tag": "TIC150160.Hand",
-        "op": "==",
-        "value": true
-       }
-      ]
-     },
-     {
-      "id": "TIC150160_Simulatie",
-      "type": "rect",
-      "layer": "marks",
-      "x": 983,
-      "y": 554,
-      "w": 17,
-      "h": 18,
-      "rx": 2,
-      "fill": "@inactive",
-      "stroke": "@line",
-      "sw": 1,
-      "visibleWhen": [
-       {
-        "tag": "TIC150160.Simulatie",
-        "op": "==",
-        "value": true
-       }
-      ]
-     },
-     {
-      "id": "TIC150160_Simulatie_key",
-      "type": "text",
-      "layer": "marks",
-      "x": 991.5,
-      "y": 568,
-      "text": "S",
-      "text_i18n": {
-       "nl": "S"
-      },
-      "size": 12,
-      "anchor": "middle",
-      "color": "@text",
-      "bold": true,
-      "visibleWhen": [
-       {
-        "tag": "TIC150160.Simulatie",
-        "op": "==",
-        "value": true
-       }
-      ]
-     },
-     {
-      "id": "TIC150160_Onderdrukt",
-      "type": "rect",
-      "layer": "marks",
-      "x": 1002,
-      "y": 554,
-      "w": 17,
-      "h": 18,
-      "rx": 2,
-      "fill": "@line",
-      "stroke": "@line",
-      "sw": 1,
-      "visibleWhen": [
-       {
-        "tag": "TIC150160.Onderdrukt",
-        "op": "==",
-        "value": true
-       }
-      ]
-     },
-     {
-      "id": "TIC150160_Onderdrukt_key",
-      "type": "text",
-      "layer": "marks",
-      "x": 1010.5,
-      "y": 568,
-      "text": "U",
-      "text_i18n": {
-       "nl": "U"
-      },
-      "size": 12,
-      "anchor": "middle",
-      "color": "@inactive",
-      "bold": true,
-      "visibleWhen": [
-       {
-        "tag": "TIC150160.Onderdrukt",
-        "op": "==",
-        "value": true
-       }
-      ]
-     },
-     {
-      "id": "control",
-      "type": "line",
-      "layer": "back",
-      "points": [
-       [
-        1088,
-        616
-       ],
-       [
-        1088,
-        624
-       ],
-       [
-        920,
-        624
-       ],
-       [
-        920,
-        649
-       ]
-      ],
-      "stroke": "@signal",
-      "sw": 1.5,
-      "dash": "5 4"
-     },
-     {
-      "id": "steam",
-      "type": "symbol",
-      "layer": "eq",
-      "x": 32,
-      "y": 663,
-      "w": 160,
-      "h": 34,
-      "symbol": "Van ander beeld",
-      "label": {
-       "show": false
-      },
-      "flip": false,
-      "action": {
-       "type": "display",
-       "target": "Demo utilities"
-      }
-     },
-     {
-      "id": "steam_text",
-      "type": "text",
-      "layer": "val",
-      "x": 121.0,
-      "y": 685,
-      "text": "45   Steam",
-      "text_i18n": {
-       "nl": "45   Stoom"
-      },
-      "size": 13,
-      "anchor": "middle",
-      "color": "@text",
-      "bold": true,
-      "action": {
-       "type": "display",
-       "target": "Demo utilities"
-      }
-     },
-     {
-      "id": "steam_line",
-      "type": "line",
-      "layer": "pipes",
-      "points": [
-       [
-        192,
-        680
-       ],
-       [
-        920,
-        680
-       ]
-      ],
-      "stroke": "@level",
-      "sw": 3,
-      "pipe": true
-     },
-     {
-      "id": "steam_line_flow",
-      "type": "line",
-      "layer": "live",
-      "points": [
-       [
-        192,
-        680
-       ],
-       [
-        920,
-        680
-       ]
-      ],
-      "stroke": "@steam",
-      "sw": 3,
-      "pipe": true,
-      "flowTag": "WW150100.AnyPhaseRunning",
-      "flowValue": true,
-      "visibleWhen": [
-       {
-        "tag": "WW150100.AnyPhaseRunning",
-        "op": "==",
-        "value": true
-       }
-      ]
-     },
-     {
-      "id": "CV150180",
-      "type": "symbol",
-      "layer": "eq",
-      "x": 900,
-      "y": 649,
-      "w": 40,
-      "h": 44,
-      "symbol": "Klep pneumatisch",
-      "label": {
-       "show": false
-      },
-      "object": "CV150180",
-      "faceplate": "Demo ControlValve"
-     },
-     {
-      "id": "tag_CV150180",
-      "type": "text",
-      "layer": "tags",
-      "x": 920,
-      "y": 714,
-      "text": "CV150180",
-      "text_i18n": {
-       "nl": "CV150180"
-      },
-      "size": 13,
-      "anchor": "middle",
-      "color": "@muted",
-      "bold": false
-     },
-     {
-      "id": "CV150180_Hand",
-      "type": "rect",
-      "layer": "marks",
-      "x": 940,
-      "y": 638,
-      "w": 17,
-      "h": 18,
-      "rx": 2,
-      "fill": "@manual",
-      "stroke": "@line",
-      "sw": 1,
-      "visibleWhen": [
-       {
-        "tag": "CV150180.Hand",
-        "op": "==",
-        "value": true
-       }
-      ]
-     },
-     {
-      "id": "CV150180_Hand_key",
-      "type": "text",
-      "layer": "marks",
-      "x": 948.5,
-      "y": 652,
-      "text": "H",
-      "text_i18n": {
-       "nl": "H"
-      },
-      "size": 12,
-      "anchor": "middle",
-      "color": "@inactive",
-      "bold": true,
-      "visibleWhen": [
-       {
-        "tag": "CV150180.Hand",
-        "op": "==",
-        "value": true
-       }
-      ]
-     },
-     {
-      "id": "CV150180_Simulatie",
-      "type": "rect",
-      "layer": "marks",
-      "x": 959,
-      "y": 638,
-      "w": 17,
-      "h": 18,
-      "rx": 2,
-      "fill": "@inactive",
-      "stroke": "@line",
-      "sw": 1,
-      "visibleWhen": [
-       {
-        "tag": "CV150180.Simulatie",
-        "op": "==",
-        "value": true
-       }
-      ]
-     },
-     {
-      "id": "CV150180_Simulatie_key",
-      "type": "text",
-      "layer": "marks",
-      "x": 967.5,
-      "y": 652,
-      "text": "S",
-      "text_i18n": {
-       "nl": "S"
-      },
-      "size": 12,
-      "anchor": "middle",
-      "color": "@text",
-      "bold": true,
-      "visibleWhen": [
-       {
-        "tag": "CV150180.Simulatie",
-        "op": "==",
-        "value": true
-       }
-      ]
-     },
-     {
-      "id": "CV150180_Onderdrukt",
-      "type": "rect",
-      "layer": "marks",
-      "x": 978,
-      "y": 638,
-      "w": 17,
-      "h": 18,
-      "rx": 2,
-      "fill": "@line",
-      "stroke": "@line",
-      "sw": 1,
-      "visibleWhen": [
-       {
-        "tag": "CV150180.Onderdrukt",
-        "op": "==",
-        "value": true
-       }
-      ]
-     },
-     {
-      "id": "CV150180_Onderdrukt_key",
-      "type": "text",
-      "layer": "marks",
-      "x": 986.5,
-      "y": 652,
-      "text": "U",
-      "text_i18n": {
-       "nl": "U"
-      },
-      "size": 12,
-      "anchor": "middle",
-      "color": "@inactive",
-      "bold": true,
-      "visibleWhen": [
-       {
-        "tag": "CV150180.Onderdrukt",
-        "op": "==",
-        "value": true
-       }
-      ]
-     },
-     {
-      "id": "CV150180_position",
-      "type": "value",
-      "layer": "val",
-      "x": 872,
-      "y": 724,
-      "w": 96,
-      "h": 30,
-      "tag": "CV150180.PV",
-      "decimals": 1,
-      "size": 14,
-      "action": {
-       "type": "faceplate",
-       "object": "CV150180"
-      }
-     },
-     {
-      "id": "hot_loop",
-      "type": "line",
-      "layer": "pipes",
-      "points": [
-       [
-        1056,
-        388
-       ],
-       [
-        1056,
-        496
-       ],
-       [
-        708,
-        496
-       ],
-       [
-        708,
-        560
-       ],
-       [
-        780,
-        560
-       ]
-      ],
-      "stroke": "@level",
-      "sw": 3,
-      "pipe": true
-     },
-     {
-      "id": "hot_loop_flow",
-      "type": "line",
-      "layer": "live",
-      "points": [
-       [
-        1056,
-        388
-       ],
-       [
-        1056,
-        496
-       ],
-       [
-        708,
-        496
-       ],
-       [
-        708,
-        560
-       ],
-       [
-        780,
-        560
-       ]
-      ],
-      "stroke": "@hot_water",
-      "sw": 3,
-      "pipe": true,
-      "flowTag": "PU150200.Fwd_FB",
-      "flowValue": true,
-      "visibleWhen": [
-       {
-        "tag": "PU150200.Fwd_FB",
-        "op": "==",
-        "value": true
-       }
-      ]
-     },
-     {
-      "id": "PU150200",
-      "type": "symbol",
-      "layer": "eq",
-      "x": 774,
-      "y": 534,
-      "w": 48,
-      "h": 50,
-      "symbol": "Centrifugaalpomp",
-      "label": {
-       "show": false
-      },
-      "object": "PU150200",
-      "faceplate": "Demo Motor"
-     },
-     {
-      "id": "tag_PU150200",
-      "type": "text",
-      "layer": "tags",
-      "x": 798,
-      "y": 604,
-      "text": "PU150200",
-      "text_i18n": {
-       "nl": "PU150200"
-      },
-      "size": 13,
-      "anchor": "middle",
-      "color": "@muted",
-      "bold": false
-     },
-     {
-      "id": "PU150200_Hand",
-      "type": "rect",
-      "layer": "marks",
-      "x": 704,
-      "y": 589,
-      "w": 17,
-      "h": 18,
-      "rx": 2,
-      "fill": "@manual",
-      "stroke": "@line",
-      "sw": 1,
-      "visibleWhen": [
-       {
-        "tag": "PU150200.Hand",
-        "op": "==",
-        "value": true
-       }
-      ]
-     },
-     {
-      "id": "PU150200_Hand_key",
-      "type": "text",
-      "layer": "marks",
-      "x": 712.5,
-      "y": 603,
-      "text": "H",
-      "text_i18n": {
-       "nl": "H"
-      },
-      "size": 12,
-      "anchor": "middle",
-      "color": "@inactive",
-      "bold": true,
-      "visibleWhen": [
-       {
-        "tag": "PU150200.Hand",
-        "op": "==",
-        "value": true
-       }
-      ]
-     },
-     {
-      "id": "PU150200_Simulatie",
-      "type": "rect",
-      "layer": "marks",
-      "x": 723,
-      "y": 589,
-      "w": 17,
-      "h": 18,
-      "rx": 2,
-      "fill": "@inactive",
-      "stroke": "@line",
-      "sw": 1,
-      "visibleWhen": [
-       {
-        "tag": "PU150200.Simulatie",
-        "op": "==",
-        "value": true
-       }
-      ]
-     },
-     {
-      "id": "PU150200_Simulatie_key",
-      "type": "text",
-      "layer": "marks",
-      "x": 731.5,
-      "y": 603,
-      "text": "S",
-      "text_i18n": {
-       "nl": "S"
-      },
-      "size": 12,
-      "anchor": "middle",
-      "color": "@text",
-      "bold": true,
-      "visibleWhen": [
-       {
-        "tag": "PU150200.Simulatie",
-        "op": "==",
-        "value": true
-       }
-      ]
-     },
-     {
-      "id": "PU150200_Onderdrukt",
-      "type": "rect",
-      "layer": "marks",
-      "x": 742,
-      "y": 589,
-      "w": 17,
-      "h": 18,
-      "rx": 2,
-      "fill": "@line",
-      "stroke": "@line",
-      "sw": 1,
-      "visibleWhen": [
-       {
-        "tag": "PU150200.Onderdrukt",
-        "op": "==",
-        "value": true
-       }
-      ]
-     },
-     {
-      "id": "PU150200_Onderdrukt_key",
-      "type": "text",
-      "layer": "marks",
-      "x": 750.5,
-      "y": 603,
-      "text": "U",
-      "text_i18n": {
-       "nl": "U"
-      },
-      "size": 12,
-      "anchor": "middle",
-      "color": "@inactive",
-      "bold": true,
-      "visibleWhen": [
-       {
-        "tag": "PU150200.Onderdrukt",
-        "op": "==",
-        "value": true
-       }
-      ]
-     },
-     {
-      "id": "hot_return",
-      "type": "line",
-      "layer": "pipes",
-      "points": [
-       [
-        822,
-        546.5
-       ],
-       [
-        904,
-        546.5
-       ],
-       [
-        904,
-        408
-       ],
-       [
-        1032,
-        408
-       ],
-       [
-        1032,
-        388
-       ]
-      ],
-      "stroke": "@level",
-      "sw": 3,
-      "pipe": true
-     },
-     {
-      "id": "hot_return_flow",
-      "type": "line",
-      "layer": "live",
-      "points": [
-       [
-        822,
-        546.5
-       ],
-       [
-        904,
-        546.5
-       ],
-       [
-        904,
-        408
-       ],
-       [
-        1032,
-        408
-       ],
-       [
-        1032,
-        388
-       ]
-      ],
-      "stroke": "@hot_water",
-      "sw": 3,
-      "pipe": true,
-      "flowTag": "PU150200.Fwd_FB",
-      "flowValue": true,
-      "visibleWhen": [
-       {
-        "tag": "PU150200.Fwd_FB",
-        "op": "==",
-        "value": true
-       }
-      ]
-     },
-     {
       "id": "pressure",
       "type": "line",
       "layer": "back",
       "points": [
        [
-        764,
-        352
-       ],
-       [
         704,
-        352
+        328
        ],
        [
         704,
@@ -53742,15 +52933,11 @@
       "points": [
        [
         800,
-        388
+        304
        ],
        [
         800,
-        432
-       ],
-       [
-        776,
-        432
+        264
        ]
       ],
       "stroke": "@line",
@@ -53760,8 +52947,8 @@
       "id": "PDT150211",
       "type": "symbol",
       "layer": "eq",
-      "x": 712,
-      "y": 400,
+      "x": 768,
+      "y": 200,
       "w": 64,
       "h": 64,
       "symbol": "Demo field",
@@ -53775,8 +52962,8 @@
       "id": "PDT150211_value",
       "type": "value",
       "layer": "val",
-      "x": 784,
-      "y": 428,
+      "x": 840,
+      "y": 228,
       "w": 108,
       "h": 30,
       "tag": "PDT150211.PV",
@@ -53791,8 +52978,8 @@
       "id": "PDT150211_Hand",
       "type": "rect",
       "layer": "marks",
-      "x": 808,
-      "y": 402,
+      "x": 864,
+      "y": 202,
       "w": 17,
       "h": 18,
       "rx": 2,
@@ -53811,8 +52998,8 @@
       "id": "PDT150211_Hand_key",
       "type": "text",
       "layer": "marks",
-      "x": 816.5,
-      "y": 416,
+      "x": 872.5,
+      "y": 216,
       "text": "H",
       "text_i18n": {
        "nl": "H"
@@ -53833,8 +53020,8 @@
       "id": "PDT150211_Simulatie",
       "type": "rect",
       "layer": "marks",
-      "x": 827,
-      "y": 402,
+      "x": 883,
+      "y": 202,
       "w": 17,
       "h": 18,
       "rx": 2,
@@ -53853,8 +53040,8 @@
       "id": "PDT150211_Simulatie_key",
       "type": "text",
       "layer": "marks",
-      "x": 835.5,
-      "y": 416,
+      "x": 891.5,
+      "y": 216,
       "text": "S",
       "text_i18n": {
        "nl": "S"
@@ -53875,8 +53062,8 @@
       "id": "PDT150211_Onderdrukt",
       "type": "rect",
       "layer": "marks",
-      "x": 846,
-      "y": 402,
+      "x": 902,
+      "y": 202,
       "w": 17,
       "h": 18,
       "rx": 2,
@@ -53895,8 +53082,8 @@
       "id": "PDT150211_Onderdrukt_key",
       "type": "text",
       "layer": "marks",
-      "x": 854.5,
-      "y": 416,
+      "x": 910.5,
+      "y": 216,
       "text": "U",
       "text_i18n": {
        "nl": "U"
@@ -53914,11 +53101,718 @@
       ]
      },
      {
+      "id": "heat",
+      "type": "symbol",
+      "layer": "eq",
+      "x": 1020,
+      "y": 316,
+      "w": 72,
+      "h": 72,
+      "symbol": "Platenwarmtewisselaar",
+      "label": {
+       "show": false
+      }
+     },
+     {
+      "id": "heat_name",
+      "type": "text",
+      "layer": "val",
+      "x": 1056,
+      "y": 300,
+      "text": "Heating",
+      "text_i18n": {
+       "nl": "Verhitting"
+      },
+      "size": 15,
+      "anchor": "middle",
+      "color": "@text",
+      "bold": true
+     },
+     {
+      "id": "hot",
+      "type": "line",
+      "layer": "pipes",
+      "points": [
+       [
+        1092,
+        352
+       ],
+       [
+        1336,
+        352
+       ]
+      ],
+      "stroke": "@level",
+      "sw": 5,
+      "pipe": true
+     },
+     {
+      "id": "hot_flow",
+      "type": "line",
+      "layer": "live",
+      "points": [
+       [
+        1092,
+        352
+       ],
+       [
+        1336,
+        352
+       ]
+      ],
+      "stroke": "@product_done",
+      "sw": 5,
+      "pipe": true,
+      "flowTag": "PU150120.Fwd_FB",
+      "flowValue": true,
+      "visibleWhen": [
+       {
+        "tag": "PU150120.Fwd_FB",
+        "op": "==",
+        "value": true
+       }
+      ]
+     },
+     {
+      "id": "hold",
+      "type": "symbol",
+      "layer": "eq",
+      "x": 1336,
+      "y": 346,
+      "w": 110,
+      "h": 50,
+      "symbol": "Houderbuis",
+      "label": {
+       "show": false
+      }
+     },
+     {
+      "id": "hold_label",
+      "type": "text",
+      "layer": "val",
+      "x": 1392,
+      "y": 326,
+      "text": "Holding tube",
+      "text_i18n": {
+       "nl": "Houderbuis"
+      },
+      "size": 15,
+      "anchor": "middle",
+      "color": "@text",
+      "bold": true
+     },
+     {
+      "id": "held",
+      "type": "line",
+      "layer": "pipes",
+      "points": [
+       [
+        1336,
+        394
+       ],
+       [
+        1280,
+        394
+       ],
+       [
+        1280,
+        448
+       ],
+       [
+        1160,
+        448
+       ]
+      ],
+      "stroke": "@level",
+      "sw": 5,
+      "pipe": true
+     },
+     {
+      "id": "held_flow",
+      "type": "line",
+      "layer": "live",
+      "points": [
+       [
+        1336,
+        394
+       ],
+       [
+        1280,
+        394
+       ],
+       [
+        1280,
+        448
+       ],
+       [
+        1160,
+        448
+       ]
+      ],
+      "stroke": "@product_done",
+      "sw": 5,
+      "pipe": true,
+      "flowTag": "PU150120.Fwd_FB",
+      "flowValue": true,
+      "visibleWhen": [
+       {
+        "tag": "PU150120.Fwd_FB",
+        "op": "==",
+        "value": true
+       }
+      ]
+     },
+     {
+      "id": "hold_tap",
+      "type": "line",
+      "layer": "back",
+      "points": [
+       [
+        1248,
+        448
+       ],
+       [
+        1248,
+        552
+       ]
+      ],
+      "stroke": "@line",
+      "sw": 1.5
+     },
+     {
+      "id": "TT150160",
+      "type": "symbol",
+      "layer": "eq",
+      "x": 1216,
+      "y": 552,
+      "w": 64,
+      "h": 64,
+      "symbol": "Demo field",
+      "label": {
+       "show": false
+      },
+      "object": "TT150160",
+      "faceplate": "Demo Measurement"
+     },
+     {
+      "id": "TT150160_value",
+      "type": "value",
+      "layer": "val",
+      "x": 1288,
+      "y": 580,
+      "w": 108,
+      "h": 30,
+      "tag": "TT150160.PV",
+      "decimals": 1,
+      "size": 14,
+      "action": {
+       "type": "faceplate",
+       "object": "TT150160"
+      }
+     },
+     {
+      "id": "TT150160_Hand",
+      "type": "rect",
+      "layer": "marks",
+      "x": 1312,
+      "y": 554,
+      "w": 17,
+      "h": 18,
+      "rx": 2,
+      "fill": "@manual",
+      "stroke": "@line",
+      "sw": 1,
+      "visibleWhen": [
+       {
+        "tag": "TT150160.Hand",
+        "op": "==",
+        "value": true
+       }
+      ]
+     },
+     {
+      "id": "TT150160_Hand_key",
+      "type": "text",
+      "layer": "marks",
+      "x": 1320.5,
+      "y": 568,
+      "text": "H",
+      "text_i18n": {
+       "nl": "H"
+      },
+      "size": 12,
+      "anchor": "middle",
+      "color": "@inactive",
+      "bold": true,
+      "visibleWhen": [
+       {
+        "tag": "TT150160.Hand",
+        "op": "==",
+        "value": true
+       }
+      ]
+     },
+     {
+      "id": "TT150160_Simulatie",
+      "type": "rect",
+      "layer": "marks",
+      "x": 1331,
+      "y": 554,
+      "w": 17,
+      "h": 18,
+      "rx": 2,
+      "fill": "@inactive",
+      "stroke": "@line",
+      "sw": 1,
+      "visibleWhen": [
+       {
+        "tag": "TT150160.Simulatie",
+        "op": "==",
+        "value": true
+       }
+      ]
+     },
+     {
+      "id": "TT150160_Simulatie_key",
+      "type": "text",
+      "layer": "marks",
+      "x": 1339.5,
+      "y": 568,
+      "text": "S",
+      "text_i18n": {
+       "nl": "S"
+      },
+      "size": 12,
+      "anchor": "middle",
+      "color": "@text",
+      "bold": true,
+      "visibleWhen": [
+       {
+        "tag": "TT150160.Simulatie",
+        "op": "==",
+        "value": true
+       }
+      ]
+     },
+     {
+      "id": "TT150160_Onderdrukt",
+      "type": "rect",
+      "layer": "marks",
+      "x": 1350,
+      "y": 554,
+      "w": 17,
+      "h": 18,
+      "rx": 2,
+      "fill": "@line",
+      "stroke": "@line",
+      "sw": 1,
+      "visibleWhen": [
+       {
+        "tag": "TT150160.Onderdrukt",
+        "op": "==",
+        "value": true
+       }
+      ]
+     },
+     {
+      "id": "TT150160_Onderdrukt_key",
+      "type": "text",
+      "layer": "marks",
+      "x": 1358.5,
+      "y": 568,
+      "text": "U",
+      "text_i18n": {
+       "nl": "U"
+      },
+      "size": 12,
+      "anchor": "middle",
+      "color": "@inactive",
+      "bold": true,
+      "visibleWhen": [
+       {
+        "tag": "TT150160.Onderdrukt",
+        "op": "==",
+        "value": true
+       }
+      ]
+     },
+     {
+      "id": "PV150190",
+      "type": "symbol",
+      "layer": "eq",
+      "x": 1140,
+      "y": 416,
+      "w": 40,
+      "h": 58,
+      "symbol": "Driewegklep",
+      "label": {
+       "show": false
+      },
+      "object": "PV150190",
+      "faceplate": "Demo Valve"
+     },
+     {
+      "id": "tag_PV150190",
+      "type": "text",
+      "layer": "tags",
+      "x": 1160,
+      "y": 400,
+      "text": "PV150190",
+      "text_i18n": {
+       "nl": "PV150190"
+      },
+      "size": 13,
+      "anchor": "middle",
+      "color": "@muted",
+      "bold": false
+     },
+     {
+      "id": "PV150190_Hand",
+      "type": "rect",
+      "layer": "marks",
+      "x": 1192,
+      "y": 408,
+      "w": 17,
+      "h": 18,
+      "rx": 2,
+      "fill": "@manual",
+      "stroke": "@line",
+      "sw": 1,
+      "visibleWhen": [
+       {
+        "tag": "PV150190.Hand",
+        "op": "==",
+        "value": true
+       }
+      ]
+     },
+     {
+      "id": "PV150190_Hand_key",
+      "type": "text",
+      "layer": "marks",
+      "x": 1200.5,
+      "y": 422,
+      "text": "H",
+      "text_i18n": {
+       "nl": "H"
+      },
+      "size": 12,
+      "anchor": "middle",
+      "color": "@inactive",
+      "bold": true,
+      "visibleWhen": [
+       {
+        "tag": "PV150190.Hand",
+        "op": "==",
+        "value": true
+       }
+      ]
+     },
+     {
+      "id": "PV150190_Simulatie",
+      "type": "rect",
+      "layer": "marks",
+      "x": 1211,
+      "y": 408,
+      "w": 17,
+      "h": 18,
+      "rx": 2,
+      "fill": "@inactive",
+      "stroke": "@line",
+      "sw": 1,
+      "visibleWhen": [
+       {
+        "tag": "PV150190.Simulatie",
+        "op": "==",
+        "value": true
+       }
+      ]
+     },
+     {
+      "id": "PV150190_Simulatie_key",
+      "type": "text",
+      "layer": "marks",
+      "x": 1219.5,
+      "y": 422,
+      "text": "S",
+      "text_i18n": {
+       "nl": "S"
+      },
+      "size": 12,
+      "anchor": "middle",
+      "color": "@text",
+      "bold": true,
+      "visibleWhen": [
+       {
+        "tag": "PV150190.Simulatie",
+        "op": "==",
+        "value": true
+       }
+      ]
+     },
+     {
+      "id": "PV150190_Onderdrukt",
+      "type": "rect",
+      "layer": "marks",
+      "x": 1230,
+      "y": 408,
+      "w": 17,
+      "h": 18,
+      "rx": 2,
+      "fill": "@line",
+      "stroke": "@line",
+      "sw": 1,
+      "visibleWhen": [
+       {
+        "tag": "PV150190.Onderdrukt",
+        "op": "==",
+        "value": true
+       }
+      ]
+     },
+     {
+      "id": "PV150190_Onderdrukt_key",
+      "type": "text",
+      "layer": "marks",
+      "x": 1238.5,
+      "y": 422,
+      "text": "U",
+      "text_i18n": {
+       "nl": "U"
+      },
+      "size": 12,
+      "anchor": "middle",
+      "color": "@inactive",
+      "bold": true,
+      "visibleWhen": [
+       {
+        "tag": "PV150190.Onderdrukt",
+        "op": "==",
+        "value": true
+       }
+      ]
+     },
+     {
+      "id": "forward",
+      "type": "line",
+      "layer": "pipes",
+      "points": [
+       [
+        1160,
+        448
+       ],
+       [
+        888,
+        448
+       ],
+       [
+        888,
+        376
+       ],
+       [
+        848,
+        376
+       ]
+      ],
+      "stroke": "@level",
+      "sw": 5,
+      "pipe": true
+     },
+     {
+      "id": "forward_flow",
+      "type": "line",
+      "layer": "live",
+      "points": [
+       [
+        1160,
+        448
+       ],
+       [
+        888,
+        448
+       ],
+       [
+        888,
+        376
+       ],
+       [
+        848,
+        376
+       ]
+      ],
+      "stroke": "@product_done",
+      "sw": 5,
+      "pipe": true,
+      "flowTag": "PU150120.Fwd_FB",
+      "flowValue": true,
+      "visibleWhen": [
+       {
+        "tag": "PU150120.Fwd_FB",
+        "op": "==",
+        "value": true
+       },
+       {
+        "expr": "PV150190.IsOpen"
+       }
+      ]
+     },
+     {
+      "id": "divert",
+      "type": "line",
+      "layer": "pipes",
+      "points": [
+       [
+        1160,
+        474
+       ],
+       [
+        1160,
+        768
+       ],
+       [
+        220,
+        768
+       ],
+       [
+        220,
+        368
+       ],
+       [
+        236,
+        368
+       ]
+      ],
+      "stroke": "@level",
+      "sw": 5,
+      "pipe": true
+     },
+     {
+      "id": "divert_flow",
+      "type": "line",
+      "layer": "live",
+      "points": [
+       [
+        1160,
+        474
+       ],
+       [
+        1160,
+        768
+       ],
+       [
+        220,
+        768
+       ],
+       [
+        220,
+        368
+       ],
+       [
+        236,
+        368
+       ]
+      ],
+      "stroke": "@product_done",
+      "sw": 5,
+      "pipe": true,
+      "flowTag": "PU150120.Fwd_FB",
+      "flowValue": true,
+      "visibleWhen": [
+       {
+        "tag": "PU150120.Fwd_FB",
+        "op": "==",
+        "value": true
+       },
+       {
+        "expr": "PV150190.IsDicht"
+       }
+      ]
+     },
+     {
+      "id": "diversion",
+      "type": "text",
+      "layer": "val",
+      "x": 384,
+      "y": 748,
+      "text": "Diversion",
+      "text_i18n": {
+       "nl": "Omloop"
+      },
+      "size": 15,
+      "anchor": "start",
+      "color": "@text",
+      "bold": false
+     },
+     {
+      "id": "regenerated",
+      "type": "line",
+      "layer": "pipes",
+      "points": [
+       [
+        752,
+        376
+       ],
+       [
+        712,
+        376
+       ],
+       [
+        712,
+        512
+       ],
+       [
+        1440,
+        512
+       ]
+      ],
+      "stroke": "@level",
+      "sw": 5,
+      "pipe": true
+     },
+     {
+      "id": "regenerated_flow",
+      "type": "line",
+      "layer": "live",
+      "points": [
+       [
+        752,
+        376
+       ],
+       [
+        712,
+        376
+       ],
+       [
+        712,
+        512
+       ],
+       [
+        1440,
+        512
+       ]
+      ],
+      "stroke": "@product_done",
+      "sw": 5,
+      "pipe": true,
+      "flowTag": "PU150120.Fwd_FB",
+      "flowValue": true,
+      "visibleWhen": [
+       {
+        "tag": "PU150120.Fwd_FB",
+        "op": "==",
+        "value": true
+       },
+       {
+        "expr": "PV150190.IsOpen"
+       }
+      ]
+     },
+     {
       "id": "cool",
       "type": "symbol",
       "layer": "eq",
       "x": 1440,
-      "y": 436,
+      "y": 476,
       "w": 72,
       "h": 72,
       "symbol": "Platenwarmtewisselaar",
@@ -53931,7 +53825,7 @@
       "type": "text",
       "layer": "val",
       "x": 1476,
-      "y": 420,
+      "y": 460,
       "text": "Cooling",
       "text_i18n": {
        "nl": "Koeling"
@@ -53948,11 +53842,11 @@
       "points": [
        [
         1512,
-        472
+        512
        ],
        [
-        1680,
-        472
+        1744,
+        512
        ]
       ],
       "stroke": "@level",
@@ -53966,11 +53860,11 @@
       "points": [
        [
         1512,
-        472
+        512
        ],
        [
-        1680,
-        472
+        1744,
+        512
        ]
       ],
       "stroke": "@product_done",
@@ -53983,6 +53877,9 @@
         "tag": "PU150120.Fwd_FB",
         "op": "==",
         "value": true
+       },
+       {
+        "expr": "PV150190.IsOpen"
        }
       ]
      },
@@ -54154,174 +54051,18 @@
        ],
        [
         1536,
-        472
+        512
        ]
       ],
       "stroke": "@line",
       "sw": 1.5
      },
      {
-      "id": "PV150190",
-      "type": "symbol",
-      "layer": "eq",
-      "x": 1660,
-      "y": 441,
-      "w": 40,
-      "h": 44,
-      "symbol": "Klep pneumatisch",
-      "label": {
-       "show": false
-      },
-      "object": "PV150190",
-      "faceplate": "Demo Valve"
-     },
-     {
-      "id": "tag_PV150190",
-      "type": "text",
-      "layer": "tags",
-      "x": 1680,
-      "y": 506,
-      "text": "PV150190",
-      "text_i18n": {
-       "nl": "PV150190"
-      },
-      "size": 13,
-      "anchor": "middle",
-      "color": "@muted",
-      "bold": false
-     },
-     {
-      "id": "PV150190_Hand",
-      "type": "rect",
-      "layer": "marks",
-      "x": 1700,
-      "y": 430,
-      "w": 17,
-      "h": 18,
-      "rx": 2,
-      "fill": "@manual",
-      "stroke": "@line",
-      "sw": 1,
-      "visibleWhen": [
-       {
-        "tag": "PV150190.Hand",
-        "op": "==",
-        "value": true
-       }
-      ]
-     },
-     {
-      "id": "PV150190_Hand_key",
-      "type": "text",
-      "layer": "marks",
-      "x": 1708.5,
-      "y": 444,
-      "text": "H",
-      "text_i18n": {
-       "nl": "H"
-      },
-      "size": 12,
-      "anchor": "middle",
-      "color": "@inactive",
-      "bold": true,
-      "visibleWhen": [
-       {
-        "tag": "PV150190.Hand",
-        "op": "==",
-        "value": true
-       }
-      ]
-     },
-     {
-      "id": "PV150190_Simulatie",
-      "type": "rect",
-      "layer": "marks",
-      "x": 1719,
-      "y": 430,
-      "w": 17,
-      "h": 18,
-      "rx": 2,
-      "fill": "@inactive",
-      "stroke": "@line",
-      "sw": 1,
-      "visibleWhen": [
-       {
-        "tag": "PV150190.Simulatie",
-        "op": "==",
-        "value": true
-       }
-      ]
-     },
-     {
-      "id": "PV150190_Simulatie_key",
-      "type": "text",
-      "layer": "marks",
-      "x": 1727.5,
-      "y": 444,
-      "text": "S",
-      "text_i18n": {
-       "nl": "S"
-      },
-      "size": 12,
-      "anchor": "middle",
-      "color": "@text",
-      "bold": true,
-      "visibleWhen": [
-       {
-        "tag": "PV150190.Simulatie",
-        "op": "==",
-        "value": true
-       }
-      ]
-     },
-     {
-      "id": "PV150190_Onderdrukt",
-      "type": "rect",
-      "layer": "marks",
-      "x": 1738,
-      "y": 430,
-      "w": 17,
-      "h": 18,
-      "rx": 2,
-      "fill": "@line",
-      "stroke": "@line",
-      "sw": 1,
-      "visibleWhen": [
-       {
-        "tag": "PV150190.Onderdrukt",
-        "op": "==",
-        "value": true
-       }
-      ]
-     },
-     {
-      "id": "PV150190_Onderdrukt_key",
-      "type": "text",
-      "layer": "marks",
-      "x": 1746.5,
-      "y": 444,
-      "text": "U",
-      "text_i18n": {
-       "nl": "U"
-      },
-      "size": 12,
-      "anchor": "middle",
-      "color": "@inactive",
-      "bold": true,
-      "visibleWhen": [
-       {
-        "tag": "PV150190.Onderdrukt",
-        "op": "==",
-        "value": true
-       }
-      ]
-     },
-     {
       "id": "storage",
       "type": "symbol",
       "layer": "eq",
       "x": 1744,
-      "y": 455,
+      "y": 495,
       "w": 144,
       "h": 34,
       "symbol": "Naar ander beeld",
@@ -54339,7 +54080,7 @@
       "type": "text",
       "layer": "val",
       "x": 1807.0,
-      "y": 477,
+      "y": 517,
       "text": "20   Storage",
       "text_i18n": {
        "nl": "20   Opslag"
@@ -54397,7 +54138,7 @@
       "points": [
        [
         1712,
-        472
+        512
        ],
        [
         1712,
@@ -54419,7 +54160,7 @@
       "points": [
        [
         1712,
-        472
+        512
        ],
        [
         1712,
@@ -54440,51 +54181,6 @@
         "tag": "SE160100.Separate_State",
         "op": "==",
         "value": 1152
-       }
-      ]
-     },
-     {
-      "id": "forward",
-      "type": "line",
-      "layer": "pipes",
-      "points": [
-       [
-        1680,
-        472
-       ],
-       [
-        1744,
-        472
-       ]
-      ],
-      "stroke": "@level",
-      "sw": 5,
-      "pipe": true
-     },
-     {
-      "id": "forward_flow",
-      "type": "line",
-      "layer": "live",
-      "points": [
-       [
-        1680,
-        472
-       ],
-       [
-        1744,
-        472
-       ]
-      ],
-      "stroke": "@product_done",
-      "sw": 5,
-      "pipe": true,
-      "flowTag": "PU150120.Fwd_FB",
-      "flowValue": true,
-      "visibleWhen": [
-       {
-        "tag": "PU150120.Fwd_FB",
-        "op": "==",
-        "value": true
        },
        {
         "expr": "PV150190.IsOpen"
@@ -54492,99 +54188,12 @@
       ]
      },
      {
-      "id": "divert",
-      "type": "line",
-      "layer": "pipes",
-      "points": [
-       [
-        1600,
-        472
-       ],
-       [
-        1600,
-        768
-       ],
-       [
-        220,
-        768
-       ],
-       [
-        220,
-        368
-       ],
-       [
-        236,
-        368
-       ]
-      ],
-      "stroke": "@level",
-      "sw": 5,
-      "pipe": true
-     },
-     {
-      "id": "divert_flow",
-      "type": "line",
-      "layer": "live",
-      "points": [
-       [
-        1600,
-        472
-       ],
-       [
-        1600,
-        768
-       ],
-       [
-        220,
-        768
-       ],
-       [
-        220,
-        368
-       ],
-       [
-        236,
-        368
-       ]
-      ],
-      "stroke": "@product_done",
-      "sw": 5,
-      "pipe": true,
-      "flowTag": "PU150120.Fwd_FB",
-      "flowValue": true,
-      "visibleWhen": [
-       {
-        "tag": "PU150120.Fwd_FB",
-        "op": "==",
-        "value": true
-       },
-       {
-        "expr": "PV150190.IsDicht"
-       }
-      ]
-     },
-     {
-      "id": "diversion",
-      "type": "text",
-      "layer": "val",
-      "x": 1480,
-      "y": 748,
-      "text": "Diversion",
-      "text_i18n": {
-       "nl": "Omloop"
-      },
-      "size": 15,
-      "anchor": "start",
-      "color": "@text",
-      "bold": false
-     },
-     {
       "id": "cold",
       "type": "symbol",
       "layer": "eq",
-      "x": 1744,
-      "y": 567,
-      "w": 144,
+      "x": 1712,
+      "y": 607,
+      "w": 176,
       "h": 34,
       "symbol": "Van ander beeld",
       "label": {
@@ -54600,8 +54209,8 @@
       "id": "cold_text",
       "type": "text",
       "layer": "val",
-      "x": 1825.0,
-      "y": 589,
+      "x": 1809.0,
+      "y": 629,
       "text": "45   Ice water",
       "text_i18n": {
        "nl": "45   IJswater"
@@ -54621,16 +54230,16 @@
       "layer": "pipes",
       "points": [
        [
-        1744,
-        584
+        1712,
+        624
        ],
        [
         1476,
-        584
+        624
        ],
        [
         1476,
-        508
+        548
        ]
       ],
       "stroke": "@level",
@@ -54643,16 +54252,16 @@
       "layer": "live",
       "points": [
        [
-        1744,
-        584
+        1712,
+        624
        ],
        [
         1476,
-        584
+        624
        ],
        [
         1476,
-        508
+        548
        ]
       ],
       "stroke": "@water",
@@ -54663,6 +54272,851 @@
       "visibleWhen": [
        {
         "tag": "PU150120.Fwd_FB",
+        "op": "==",
+        "value": true
+       },
+       {
+        "expr": "PV150190.IsOpen"
+       }
+      ]
+     },
+     {
+      "id": "loop",
+      "type": "line",
+      "layer": "back",
+      "points": [
+       [
+        1216,
+        584
+       ],
+       [
+        1096,
+        584
+       ]
+      ],
+      "stroke": "@signal",
+      "sw": 1.5,
+      "dash": "5 4"
+     },
+     {
+      "id": "TIC150160",
+      "type": "symbol",
+      "layer": "eq",
+      "x": 1032,
+      "y": 552,
+      "w": 64,
+      "h": 64,
+      "symbol": "Demo panel",
+      "label": {
+       "show": false
+      },
+      "object": "TIC150160",
+      "faceplate": "Demo Controller"
+     },
+     {
+      "id": "TIC150160_value",
+      "type": "value",
+      "layer": "val",
+      "x": 916,
+      "y": 580,
+      "w": 108,
+      "h": 30,
+      "tag": "TIC150160.CV",
+      "decimals": 1,
+      "size": 14,
+      "action": {
+       "type": "faceplate",
+       "object": "TIC150160"
+      }
+     },
+     {
+      "id": "TIC150160_Hand",
+      "type": "rect",
+      "layer": "marks",
+      "x": 940,
+      "y": 554,
+      "w": 17,
+      "h": 18,
+      "rx": 2,
+      "fill": "@manual",
+      "stroke": "@line",
+      "sw": 1,
+      "visibleWhen": [
+       {
+        "tag": "TIC150160.Hand",
+        "op": "==",
+        "value": true
+       }
+      ]
+     },
+     {
+      "id": "TIC150160_Hand_key",
+      "type": "text",
+      "layer": "marks",
+      "x": 948.5,
+      "y": 568,
+      "text": "H",
+      "text_i18n": {
+       "nl": "H"
+      },
+      "size": 12,
+      "anchor": "middle",
+      "color": "@inactive",
+      "bold": true,
+      "visibleWhen": [
+       {
+        "tag": "TIC150160.Hand",
+        "op": "==",
+        "value": true
+       }
+      ]
+     },
+     {
+      "id": "TIC150160_Simulatie",
+      "type": "rect",
+      "layer": "marks",
+      "x": 959,
+      "y": 554,
+      "w": 17,
+      "h": 18,
+      "rx": 2,
+      "fill": "@inactive",
+      "stroke": "@line",
+      "sw": 1,
+      "visibleWhen": [
+       {
+        "tag": "TIC150160.Simulatie",
+        "op": "==",
+        "value": true
+       }
+      ]
+     },
+     {
+      "id": "TIC150160_Simulatie_key",
+      "type": "text",
+      "layer": "marks",
+      "x": 967.5,
+      "y": 568,
+      "text": "S",
+      "text_i18n": {
+       "nl": "S"
+      },
+      "size": 12,
+      "anchor": "middle",
+      "color": "@text",
+      "bold": true,
+      "visibleWhen": [
+       {
+        "tag": "TIC150160.Simulatie",
+        "op": "==",
+        "value": true
+       }
+      ]
+     },
+     {
+      "id": "TIC150160_Onderdrukt",
+      "type": "rect",
+      "layer": "marks",
+      "x": 978,
+      "y": 554,
+      "w": 17,
+      "h": 18,
+      "rx": 2,
+      "fill": "@line",
+      "stroke": "@line",
+      "sw": 1,
+      "visibleWhen": [
+       {
+        "tag": "TIC150160.Onderdrukt",
+        "op": "==",
+        "value": true
+       }
+      ]
+     },
+     {
+      "id": "TIC150160_Onderdrukt_key",
+      "type": "text",
+      "layer": "marks",
+      "x": 986.5,
+      "y": 568,
+      "text": "U",
+      "text_i18n": {
+       "nl": "U"
+      },
+      "size": 12,
+      "anchor": "middle",
+      "color": "@inactive",
+      "bold": true,
+      "visibleWhen": [
+       {
+        "tag": "TIC150160.Onderdrukt",
+        "op": "==",
+        "value": true
+       }
+      ]
+     },
+     {
+      "id": "control",
+      "type": "line",
+      "layer": "back",
+      "points": [
+       [
+        1064,
+        616
+       ],
+       [
+        1064,
+        632
+       ],
+       [
+        752,
+        632
+       ],
+       [
+        752,
+        649
+       ]
+      ],
+      "stroke": "@signal",
+      "sw": 1.5,
+      "dash": "5 4"
+     },
+     {
+      "id": "steam",
+      "type": "symbol",
+      "layer": "eq",
+      "x": 32,
+      "y": 663,
+      "w": 160,
+      "h": 34,
+      "symbol": "Van ander beeld",
+      "label": {
+       "show": false
+      },
+      "flip": false,
+      "action": {
+       "type": "display",
+       "target": "Demo utilities"
+      }
+     },
+     {
+      "id": "steam_text",
+      "type": "text",
+      "layer": "val",
+      "x": 121.0,
+      "y": 685,
+      "text": "45   Steam",
+      "text_i18n": {
+       "nl": "45   Stoom"
+      },
+      "size": 13,
+      "anchor": "middle",
+      "color": "@text",
+      "bold": true,
+      "action": {
+       "type": "display",
+       "target": "Demo utilities"
+      }
+     },
+     {
+      "id": "steam_line",
+      "type": "line",
+      "layer": "pipes",
+      "points": [
+       [
+        192,
+        680
+       ],
+       [
+        884,
+        680
+       ]
+      ],
+      "stroke": "@level",
+      "sw": 3,
+      "pipe": true
+     },
+     {
+      "id": "steam_line_flow",
+      "type": "line",
+      "layer": "live",
+      "points": [
+       [
+        192,
+        680
+       ],
+       [
+        884,
+        680
+       ]
+      ],
+      "stroke": "@steam",
+      "sw": 3,
+      "pipe": true,
+      "flowTag": "PU150200.Fwd_FB",
+      "flowValue": true,
+      "visibleWhen": [
+       {
+        "tag": "PU150200.Fwd_FB",
+        "op": "==",
+        "value": true
+       },
+       {
+        "expr": "CV150180.PV > 0"
+       }
+      ]
+     },
+     {
+      "id": "CV150180",
+      "type": "symbol",
+      "layer": "eq",
+      "x": 732,
+      "y": 649,
+      "w": 40,
+      "h": 44,
+      "symbol": "Klep pneumatisch",
+      "label": {
+       "show": false
+      },
+      "object": "CV150180",
+      "faceplate": "Demo ControlValve"
+     },
+     {
+      "id": "tag_CV150180",
+      "type": "text",
+      "layer": "tags",
+      "x": 752,
+      "y": 714,
+      "text": "CV150180",
+      "text_i18n": {
+       "nl": "CV150180"
+      },
+      "size": 13,
+      "anchor": "middle",
+      "color": "@muted",
+      "bold": false
+     },
+     {
+      "id": "CV150180_Hand",
+      "type": "rect",
+      "layer": "marks",
+      "x": 772,
+      "y": 638,
+      "w": 17,
+      "h": 18,
+      "rx": 2,
+      "fill": "@manual",
+      "stroke": "@line",
+      "sw": 1,
+      "visibleWhen": [
+       {
+        "tag": "CV150180.Hand",
+        "op": "==",
+        "value": true
+       }
+      ]
+     },
+     {
+      "id": "CV150180_Hand_key",
+      "type": "text",
+      "layer": "marks",
+      "x": 780.5,
+      "y": 652,
+      "text": "H",
+      "text_i18n": {
+       "nl": "H"
+      },
+      "size": 12,
+      "anchor": "middle",
+      "color": "@inactive",
+      "bold": true,
+      "visibleWhen": [
+       {
+        "tag": "CV150180.Hand",
+        "op": "==",
+        "value": true
+       }
+      ]
+     },
+     {
+      "id": "CV150180_Simulatie",
+      "type": "rect",
+      "layer": "marks",
+      "x": 791,
+      "y": 638,
+      "w": 17,
+      "h": 18,
+      "rx": 2,
+      "fill": "@inactive",
+      "stroke": "@line",
+      "sw": 1,
+      "visibleWhen": [
+       {
+        "tag": "CV150180.Simulatie",
+        "op": "==",
+        "value": true
+       }
+      ]
+     },
+     {
+      "id": "CV150180_Simulatie_key",
+      "type": "text",
+      "layer": "marks",
+      "x": 799.5,
+      "y": 652,
+      "text": "S",
+      "text_i18n": {
+       "nl": "S"
+      },
+      "size": 12,
+      "anchor": "middle",
+      "color": "@text",
+      "bold": true,
+      "visibleWhen": [
+       {
+        "tag": "CV150180.Simulatie",
+        "op": "==",
+        "value": true
+       }
+      ]
+     },
+     {
+      "id": "CV150180_Onderdrukt",
+      "type": "rect",
+      "layer": "marks",
+      "x": 810,
+      "y": 638,
+      "w": 17,
+      "h": 18,
+      "rx": 2,
+      "fill": "@line",
+      "stroke": "@line",
+      "sw": 1,
+      "visibleWhen": [
+       {
+        "tag": "CV150180.Onderdrukt",
+        "op": "==",
+        "value": true
+       }
+      ]
+     },
+     {
+      "id": "CV150180_Onderdrukt_key",
+      "type": "text",
+      "layer": "marks",
+      "x": 818.5,
+      "y": 652,
+      "text": "U",
+      "text_i18n": {
+       "nl": "U"
+      },
+      "size": 12,
+      "anchor": "middle",
+      "color": "@inactive",
+      "bold": true,
+      "visibleWhen": [
+       {
+        "tag": "CV150180.Onderdrukt",
+        "op": "==",
+        "value": true
+       }
+      ]
+     },
+     {
+      "id": "CV150180_position",
+      "type": "value",
+      "layer": "val",
+      "x": 704,
+      "y": 724,
+      "w": 96,
+      "h": 30,
+      "tag": "CV150180.PV",
+      "decimals": 1,
+      "size": 14,
+      "action": {
+       "type": "faceplate",
+       "object": "CV150180"
+      }
+     },
+     {
+      "id": "water_heater",
+      "type": "symbol",
+      "layer": "eq",
+      "x": 884,
+      "y": 644,
+      "w": 72,
+      "h": 72,
+      "symbol": "Platenwarmtewisselaar",
+      "label": {
+       "show": false
+      }
+     },
+     {
+      "id": "water_heater_name",
+      "type": "text",
+      "layer": "val",
+      "x": 920,
+      "y": 740,
+      "text": "Water heater",
+      "text_i18n": {
+       "nl": "Waterverwarmer"
+      },
+      "size": 15,
+      "anchor": "middle",
+      "color": "@text",
+      "bold": true
+     },
+     {
+      "id": "hot_loop",
+      "type": "line",
+      "layer": "pipes",
+      "points": [
+       [
+        920,
+        644
+       ],
+       [
+        920,
+        616
+       ],
+       [
+        880,
+        616
+       ],
+       [
+        880,
+        536
+       ],
+       [
+        1024,
+        536
+       ],
+       [
+        1024,
+        388
+       ]
+      ],
+      "stroke": "@level",
+      "sw": 3,
+      "pipe": true
+     },
+     {
+      "id": "hot_loop_flow",
+      "type": "line",
+      "layer": "live",
+      "points": [
+       [
+        920,
+        644
+       ],
+       [
+        920,
+        616
+       ],
+       [
+        880,
+        616
+       ],
+       [
+        880,
+        536
+       ],
+       [
+        1024,
+        536
+       ],
+       [
+        1024,
+        388
+       ]
+      ],
+      "stroke": "@hot_water",
+      "sw": 3,
+      "pipe": true,
+      "flowTag": "PU150200.Fwd_FB",
+      "flowValue": true,
+      "visibleWhen": [
+       {
+        "tag": "PU150200.Fwd_FB",
+        "op": "==",
+        "value": true
+       }
+      ]
+     },
+     {
+      "id": "hot_return",
+      "type": "line",
+      "layer": "pipes",
+      "points": [
+       [
+        1080,
+        388
+       ],
+       [
+        1080,
+        536
+       ],
+       [
+        1122,
+        536
+       ],
+       [
+        1122,
+        680
+       ]
+      ],
+      "stroke": "@level",
+      "sw": 3,
+      "pipe": true
+     },
+     {
+      "id": "hot_return_flow",
+      "type": "line",
+      "layer": "live",
+      "points": [
+       [
+        1080,
+        388
+       ],
+       [
+        1080,
+        536
+       ],
+       [
+        1122,
+        536
+       ],
+       [
+        1122,
+        680
+       ]
+      ],
+      "stroke": "@hot_water",
+      "sw": 3,
+      "pipe": true,
+      "flowTag": "PU150200.Fwd_FB",
+      "flowValue": true,
+      "visibleWhen": [
+       {
+        "tag": "PU150200.Fwd_FB",
+        "op": "==",
+        "value": true
+       }
+      ]
+     },
+     {
+      "id": "PU150200",
+      "type": "symbol",
+      "layer": "eq",
+      "x": 1080,
+      "y": 654,
+      "w": 48,
+      "h": 50,
+      "symbol": "Centrifugaalpomp",
+      "label": {
+       "show": false
+      },
+      "flip": true,
+      "object": "PU150200",
+      "faceplate": "Demo Motor"
+     },
+     {
+      "id": "tag_PU150200",
+      "type": "text",
+      "layer": "tags",
+      "x": 1104,
+      "y": 724,
+      "text": "PU150200",
+      "text_i18n": {
+       "nl": "PU150200"
+      },
+      "size": 13,
+      "anchor": "middle",
+      "color": "@muted",
+      "bold": false
+     },
+     {
+      "id": "PU150200_Hand",
+      "type": "rect",
+      "layer": "marks",
+      "x": 992,
+      "y": 728,
+      "w": 17,
+      "h": 18,
+      "rx": 2,
+      "fill": "@manual",
+      "stroke": "@line",
+      "sw": 1,
+      "visibleWhen": [
+       {
+        "tag": "PU150200.Hand",
+        "op": "==",
+        "value": true
+       }
+      ]
+     },
+     {
+      "id": "PU150200_Hand_key",
+      "type": "text",
+      "layer": "marks",
+      "x": 1000.5,
+      "y": 742,
+      "text": "H",
+      "text_i18n": {
+       "nl": "H"
+      },
+      "size": 12,
+      "anchor": "middle",
+      "color": "@inactive",
+      "bold": true,
+      "visibleWhen": [
+       {
+        "tag": "PU150200.Hand",
+        "op": "==",
+        "value": true
+       }
+      ]
+     },
+     {
+      "id": "PU150200_Simulatie",
+      "type": "rect",
+      "layer": "marks",
+      "x": 1011,
+      "y": 728,
+      "w": 17,
+      "h": 18,
+      "rx": 2,
+      "fill": "@inactive",
+      "stroke": "@line",
+      "sw": 1,
+      "visibleWhen": [
+       {
+        "tag": "PU150200.Simulatie",
+        "op": "==",
+        "value": true
+       }
+      ]
+     },
+     {
+      "id": "PU150200_Simulatie_key",
+      "type": "text",
+      "layer": "marks",
+      "x": 1019.5,
+      "y": 742,
+      "text": "S",
+      "text_i18n": {
+       "nl": "S"
+      },
+      "size": 12,
+      "anchor": "middle",
+      "color": "@text",
+      "bold": true,
+      "visibleWhen": [
+       {
+        "tag": "PU150200.Simulatie",
+        "op": "==",
+        "value": true
+       }
+      ]
+     },
+     {
+      "id": "PU150200_Onderdrukt",
+      "type": "rect",
+      "layer": "marks",
+      "x": 1030,
+      "y": 728,
+      "w": 17,
+      "h": 18,
+      "rx": 2,
+      "fill": "@line",
+      "stroke": "@line",
+      "sw": 1,
+      "visibleWhen": [
+       {
+        "tag": "PU150200.Onderdrukt",
+        "op": "==",
+        "value": true
+       }
+      ]
+     },
+     {
+      "id": "PU150200_Onderdrukt_key",
+      "type": "text",
+      "layer": "marks",
+      "x": 1038.5,
+      "y": 742,
+      "text": "U",
+      "text_i18n": {
+       "nl": "U"
+      },
+      "size": 12,
+      "anchor": "middle",
+      "color": "@inactive",
+      "bold": true,
+      "visibleWhen": [
+       {
+        "tag": "PU150200.Onderdrukt",
+        "op": "==",
+        "value": true
+       }
+      ]
+     },
+     {
+      "id": "water_in",
+      "type": "line",
+      "layer": "pipes",
+      "points": [
+       [
+        1080,
+        666.5
+       ],
+       [
+        1016,
+        666.5
+       ],
+       [
+        1016,
+        716
+       ],
+       [
+        920,
+        716
+       ]
+      ],
+      "stroke": "@level",
+      "sw": 3,
+      "pipe": true
+     },
+     {
+      "id": "water_in_flow",
+      "type": "line",
+      "layer": "live",
+      "points": [
+       [
+        1080,
+        666.5
+       ],
+       [
+        1016,
+        666.5
+       ],
+       [
+        1016,
+        716
+       ],
+       [
+        920,
+        716
+       ]
+      ],
+      "stroke": "@hot_water",
+      "sw": 3,
+      "pipe": true,
+      "flowTag": "PU150200.Fwd_FB",
+      "flowValue": true,
+      "visibleWhen": [
+       {
+        "tag": "PU150200.Fwd_FB",
         "op": "==",
         "value": true
        }
@@ -55020,23 +55474,6 @@
       "anchor": "start",
       "color": "@text",
       "bold": false
-     },
-     {
-      "id": "back_to_process",
-      "type": "button",
-      "layer": "val",
-      "x": 32,
-      "y": 102,
-      "w": 200,
-      "h": 40,
-      "text": "P&ID",
-      "text_i18n": {
-       "nl": "P&ID"
-      },
-      "action": {
-       "type": "display",
-       "target": "Demo pasteur"
-      }
      },
      {
       "id": "time",
@@ -55555,7 +55992,16 @@
         },
         "attr": "Separate_StepNo",
         "decimals": 0,
-        "split": 0.46
+        "split": 0.46,
+        "map": [
+         {
+          "text": "Idle",
+          "text_i18n": {
+           "nl": "Rust"
+          },
+          "value": 0
+         }
+        ]
        }
       ]
      },
@@ -56274,11 +56720,19 @@
         452
        ],
        [
-        744,
+        800,
         452
        ],
        [
-        744,
+        800,
+        476
+       ],
+       [
+        776,
+        476
+       ],
+       [
+        776,
         520
        ]
       ],
@@ -59641,23 +60095,6 @@
       "anchor": "start",
       "color": "@text",
       "bold": false
-     },
-     {
-      "id": "back_to_process",
-      "type": "button",
-      "layer": "val",
-      "x": 32,
-      "y": 102,
-      "w": 200,
-      "h": 40,
-      "text": "P&ID",
-      "text_i18n": {
-       "nl": "P&ID"
-      },
-      "action": {
-       "type": "display",
-       "target": "Demo separator"
-      }
      },
      {
       "id": "time",
@@ -67362,7 +67799,16 @@
         },
         "attr": "Deliver_StepNo",
         "decimals": 0,
-        "split": 0.46
+        "split": 0.46,
+        "map": [
+         {
+          "text": "Idle",
+          "text_i18n": {
+           "nl": "Rust"
+          },
+          "value": 0
+         }
+        ]
        }
       ]
      },
@@ -68405,23 +68851,6 @@
       "anchor": "start",
       "color": "@text",
       "bold": false
-     },
-     {
-      "id": "back_to_process",
-      "type": "button",
-      "layer": "val",
-      "x": 32,
-      "y": 102,
-      "w": 200,
-      "h": 40,
-      "text": "P&ID",
-      "text_i18n": {
-       "nl": "P&ID"
-      },
-      "action": {
-       "type": "display",
-       "target": "Demo storage"
-      }
      },
      {
       "id": "time",
@@ -71226,7 +71655,7 @@
       "id": "PU400502_Hand",
       "type": "rect",
       "layer": "marks",
-      "x": 1092,
+      "x": 1224,
       "y": 344,
       "w": 17,
       "h": 18,
@@ -71246,7 +71675,7 @@
       "id": "PU400502_Hand_key",
       "type": "text",
       "layer": "marks",
-      "x": 1100.5,
+      "x": 1232.5,
       "y": 358,
       "text": "H",
       "text_i18n": {
@@ -71268,7 +71697,7 @@
       "id": "PU400502_Simulatie",
       "type": "rect",
       "layer": "marks",
-      "x": 1111,
+      "x": 1243,
       "y": 344,
       "w": 17,
       "h": 18,
@@ -71288,7 +71717,7 @@
       "id": "PU400502_Simulatie_key",
       "type": "text",
       "layer": "marks",
-      "x": 1119.5,
+      "x": 1251.5,
       "y": 358,
       "text": "S",
       "text_i18n": {
@@ -71310,7 +71739,7 @@
       "id": "PU400502_Onderdrukt",
       "type": "rect",
       "layer": "marks",
-      "x": 1130,
+      "x": 1262,
       "y": 344,
       "w": 17,
       "h": 18,
@@ -71330,7 +71759,7 @@
       "id": "PU400502_Onderdrukt_key",
       "type": "text",
       "layer": "marks",
-      "x": 1138.5,
+      "x": 1270.5,
       "y": 358,
       "text": "U",
       "text_i18n": {
@@ -71366,8 +71795,12 @@
         768
        ],
        [
-        520,
+        240,
         768
+       ],
+       [
+        240,
+        772
        ]
       ],
       "stroke": "@level",
@@ -71392,8 +71825,12 @@
         768
        ],
        [
-        520,
+        240,
         768
+       ],
+       [
+        240,
+        772
        ]
       ],
       "stroke": "@cip",
@@ -72736,7 +73173,7 @@
       "id": "PU400602_Hand",
       "type": "rect",
       "layer": "marks",
-      "x": 1092,
+      "x": 1224,
       "y": 672,
       "w": 17,
       "h": 18,
@@ -72756,7 +73193,7 @@
       "id": "PU400602_Hand_key",
       "type": "text",
       "layer": "marks",
-      "x": 1100.5,
+      "x": 1232.5,
       "y": 686,
       "text": "H",
       "text_i18n": {
@@ -72778,7 +73215,7 @@
       "id": "PU400602_Simulatie",
       "type": "rect",
       "layer": "marks",
-      "x": 1111,
+      "x": 1243,
       "y": 672,
       "w": 17,
       "h": 18,
@@ -72798,7 +73235,7 @@
       "id": "PU400602_Simulatie_key",
       "type": "text",
       "layer": "marks",
-      "x": 1119.5,
+      "x": 1251.5,
       "y": 686,
       "text": "S",
       "text_i18n": {
@@ -72820,7 +73257,7 @@
       "id": "PU400602_Onderdrukt",
       "type": "rect",
       "layer": "marks",
-      "x": 1130,
+      "x": 1262,
       "y": 672,
       "w": 17,
       "h": 18,
@@ -72840,7 +73277,7 @@
       "id": "PU400602_Onderdrukt_key",
       "type": "text",
       "layer": "marks",
-      "x": 1138.5,
+      "x": 1270.5,
       "y": 686,
       "text": "U",
       "text_i18n": {
@@ -72876,8 +73313,12 @@
         768
        ],
        [
-        520,
+        240,
         768
+       ],
+       [
+        240,
+        772
        ]
       ],
       "stroke": "@level",
@@ -72902,8 +73343,12 @@
         768
        ],
        [
-        520,
+        240,
         768
+       ],
+       [
+        240,
+        772
        ]
       ],
       "stroke": "@cip",
@@ -73268,17 +73713,30 @@
       ]
      },
      {
+      "id": "sewer",
+      "type": "symbol",
+      "layer": "eq",
+      "x": 225,
+      "y": 772,
+      "w": 30,
+      "h": 28,
+      "symbol": "Afvoer",
+      "label": {
+       "show": false
+      }
+     },
+     {
       "id": "return_label",
       "type": "text",
       "layer": "val",
-      "x": 344,
-      "y": 774,
-      "text": "Recovery",
+      "x": 240,
+      "y": 750,
+      "text": "Drain",
       "text_i18n": {
-       "nl": "Terugwinning"
+       "nl": "Riool"
       },
       "size": 15,
-      "anchor": "start",
+      "anchor": "middle",
       "color": "@text",
       "bold": true
      }
@@ -73388,23 +73846,6 @@
       "anchor": "start",
       "color": "@text",
       "bold": false
-     },
-     {
-      "id": "back_to_process",
-      "type": "button",
-      "layer": "val",
-      "x": 32,
-      "y": 102,
-      "w": 200,
-      "h": 40,
-      "text": "P&ID",
-      "text_i18n": {
-       "nl": "P&ID"
-      },
-      "action": {
-       "type": "display",
-       "target": "Demo cleaning"
-      }
      },
      {
       "id": "time",
@@ -75078,7 +75519,7 @@
        ],
        [
         832,
-        440
+        460
        ]
       ],
       "stroke": "@line",
@@ -75089,7 +75530,7 @@
       "type": "symbol",
       "layer": "eq",
       "x": 800,
-      "y": 376,
+      "y": 396,
       "w": 64,
       "h": 64,
       "symbol": "Demo field",
@@ -75104,7 +75545,7 @@
       "type": "value",
       "layer": "val",
       "x": 872,
-      "y": 404,
+      "y": 424,
       "w": 108,
       "h": 30,
       "tag": "PT450202.PV",
@@ -75120,7 +75561,7 @@
       "type": "rect",
       "layer": "marks",
       "x": 896,
-      "y": 378,
+      "y": 398,
       "w": 17,
       "h": 18,
       "rx": 2,
@@ -75140,7 +75581,7 @@
       "type": "text",
       "layer": "marks",
       "x": 904.5,
-      "y": 392,
+      "y": 412,
       "text": "H",
       "text_i18n": {
        "nl": "H"
@@ -75162,7 +75603,7 @@
       "type": "rect",
       "layer": "marks",
       "x": 915,
-      "y": 378,
+      "y": 398,
       "w": 17,
       "h": 18,
       "rx": 2,
@@ -75182,7 +75623,7 @@
       "type": "text",
       "layer": "marks",
       "x": 923.5,
-      "y": 392,
+      "y": 412,
       "text": "S",
       "text_i18n": {
        "nl": "S"
@@ -75204,7 +75645,7 @@
       "type": "rect",
       "layer": "marks",
       "x": 934,
-      "y": 378,
+      "y": 398,
       "w": 17,
       "h": 18,
       "rx": 2,
@@ -75224,7 +75665,7 @@
       "type": "text",
       "layer": "marks",
       "x": 942.5,
-      "y": 392,
+      "y": 412,
       "text": "U",
       "text_i18n": {
        "nl": "U"
@@ -76268,23 +76709,6 @@
       "anchor": "start",
       "color": "@text",
       "bold": false
-     },
-     {
-      "id": "back_to_process",
-      "type": "button",
-      "layer": "val",
-      "x": 32,
-      "y": 102,
-      "w": 200,
-      "h": 40,
-      "text": "P&ID",
-      "text_i18n": {
-       "nl": "P&ID"
-      },
-      "action": {
-       "type": "display",
-       "target": "Demo utilities"
-      }
      },
      {
       "id": "time",

@@ -18,11 +18,9 @@ PENS = {
 
 
 def diagnosis(section):
-    name, en, dutch, area = SHEETS[section]
+    _, en, dutch, area = SHEETS[section]
     text("title",32,50,f"{section}   {en}",f"{section}   {dutch}",24,bold=True)
     text("subtitle",32,80,"Trends and alarms","Trends en alarmen",15)
-    add("back_to_process","button","val",x=32,y=102,w=200,h=40,**caption("P&ID","P&ID"),
-        action={"type":"display","target":name})
     add("time","time_range","val",x=520,y=28,w=1368,h=64,span_s=28800)
     add("trend","trend","val",x=32,y=162,w=1856,h=350,tags=list(PENS[section][:-1]),step=PENS[section][-1],
         period=True,live=True,span_s=28800)

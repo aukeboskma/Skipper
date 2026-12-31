@@ -22,7 +22,9 @@ def block(name, x, y, w=280):
         **({"headValue": {"attr": "Level", "decimals": 1}} if tank else {}))
     text(name+"_tag", x+16, y-24, name, size=13, action=action)
     text(name+"_alarm", x+w-104, y-24, "Alarms", "Alarmen", 13, action=action)
-    value(name+"_count", x+w-48, y-43, 40, name+".AlarmCount", 0, 13, action=action, box=False, bold=True)
+    value(name+"_count", x+w-48, y-43, 40, name+".AlarmCount", 0, 13, action=action, box=False, bold=True,
+          anim=[{"type":"color","target":"color","rules":[
+              {"when":[{"tag":name+".AlarmCount","op":">","value":0}],"color":"@fault"}],"else":"@text"}])
     if tank:
         value(name+"_quality", x+8, y+1, w-16, name+".Quality", 0, 13, action=action, align="middle")
     else:
@@ -51,8 +53,9 @@ def block(name, x, y, w=280):
          visibleWhen=[{"expr": f"not {name}.AnyPhaseRunning and not {name}.AnyPhaseHeld"}])
     if name == "CI400100":
         for i in (1, 2):
-            value(name+"_target"+str(i), 432, 681+32*(i-1), 128, name+f".Circuit{i}_Target", 0, 13,
-                  action=action, box=False, align="start")
+            value(name+"_target"+str(i), 432, 676+32*(i-1), 128, name+f".Circuit{i}_Target", 0, 13,
+                  action=action, box=False, align="start",
+                  visibleWhen=[{"tag":f"CI400100.Circuit{i}_Target","op":"!=","value":""}])
 
 
 def route(src, dst, points, node, medium):
@@ -75,6 +78,8 @@ def overview():
         en, nl = SHEETS[code][1:3]
         if x == 360:
             en, nl = "Raw milk", "Rauwe melk"
+        if x == 1240:
+            en, nl = "Storage", "Opslag"
         if x == 1640:
             en, nl = "Dispatch", "Aflevering"
         text("section"+str(x),x,112,f"{code}   {en}",f"{code}   {nl}",bold=True)

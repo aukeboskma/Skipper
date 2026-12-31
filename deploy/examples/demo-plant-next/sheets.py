@@ -20,7 +20,12 @@ def header(code, en, dutch):
 
 
 def unit(name, x, fields):
-    rows = [label(en,nl,attr=key,decimals=dec,split=0.46) for key,en,nl,dec in fields]
+    rows = []
+    for key, en, nl, dec in fields:
+        row = label(en, nl, attr=key, decimals=dec, split=0.46)
+        if key.endswith("_StepNo"):
+            row["map"] = [caption("Idle", "Rust", value=0)]
+        rows.append(row)
     add(name+"_card","card","val",x=x,y=24,w=336,object=name,title="{object}   {description}",size=14,rowH=25,
         statusAttr="AnyPhaseRunning",statusMap=[caption("Running","Loopt",value=True,color="@active")],rows=rows)
 
@@ -62,46 +67,62 @@ def pasteur():
     meter("LT150110",416,368)
     pipe("balance",[(292,418),(292,480),(456,480)],RAW,flow)
     pump("PU150120",456,480)
-    pipe("feed",[(498,466.5),(628,466.5),(628,352),(764,352)],RAW,flow)
+    pipe("feed",[(498,466.5),(628,466.5),(628,328),(752,328)],RAW,flow)
     line("flow_tap",(620,466.5),(620,560))
     meter("FT150130",620,592,left=True)
-    exchanger("regen",800,352,"Regeneration","Regeneratie")
-    pipe("warm",[(836,352),(1020,352)],RAW,flow)
-    line("temp_tap",(900,352),(900,264))
-    meter("TT150150",900,232)
+    # Cold milk crosses the upper ports from left to right. The forward
+    # stream crosses the lower ports in the opposite direction.
+    sym("regen","Platenwarmtewisselaar",752,304,96,96)
+    text("regen_name",800,424,"Regeneration","Regeneratie",15,"middle",True)
+    pipe("warm",[(848,328),(1020,328),(1020,352)],RAW,flow)
+    line("temp_tap",(984,328),(984,264))
+    meter("TT150150",984,232)
+    line("pressure",(704,328),(704,264))
+    meter("PT150210",704,232,left=True)
+    line("dp",(800,304),(800,264))
+    meter("PDT150211",800,232)
     exchanger("heat",1056,352,"Heating","Verhitting")
-    pipe("hot",[(1092,352),(1240,352)],MILK,flow)
-    sym("hold","Houderbuis",1240,346,110,50)
-    text("hold_label",1296,326,"Holding tube","Houderbuis",15,"middle",True)
-    pipe("held",[(1240,394),(1176,394),(1176,472),(1440,472)],MILK,flow)
-    line("hold_tap",(1248,472),(1248,552))
+    pipe("hot",[(1092,352),(1336,352)],MILK,flow)
+    sym("hold","Houderbuis",1336,346,110,50)
+    text("hold_label",1392,326,"Holding tube","Houderbuis",15,"middle",True)
+    pipe("held",[(1336,394),(1280,394),(1280,448),(1160,448)],MILK,flow)
+    line("hold_tap",(1248,448),(1248,552))
     meter("TT150160",1248,584)
-    signal("loop",(1216,584),(1120,584))
-    meter("TIC150160",1088,584,"CV",True,True)
-    signal("control",(1088,616),(1088,624),(920,624),(920,649))
-    port("steam",32,680,160,"45   Steam","45   Stoom",True)
-    pipe("steam_line",[(192,680),(920,680)],STEAM,"WW150100.AnyPhaseRunning",sw=3)
-    modulating("CV150180",920,680)
-    pipe("hot_loop",[(1056,388),(1056,496),(708,496),(708,560),(780,560)],HOT,"PU150200.Fwd_FB",sw=3)
-    pump("PU150200",780,560)
-    pipe("hot_return",[(822,546.5),(904,546.5),(904,408),(1032,408),(1032,388)],HOT,"PU150200.Fwd_FB",sw=3)
-    line("pressure",(764,352),(704,352),(704,264))
-    meter("PT150210",704,232, left=True)
-    line("dp",(800,388),(800,432),(776,432))
-    meter("PDT150211",744,432)
-    exchanger("cool",1476,472,"Cooling","Koeling")
-    pipe("cooled",[(1512,472),(1680,472)],MILK,flow)
+    sym("PV150190","Driewegklep",1140,416,40,58,"PV150190")
+    tag("PV150190",1160,400)
+    modes("PV150190",1192,408)
+    forward = "PV150190.IsOpen"
+    pipe("forward",[(1160,448),(888,448),(888,376),(848,376)],MILK,flow,forward)
+    pipe("divert",[(1160,474),(1160,768),(220,768),(220,368),(236,368)],MILK,flow,"PV150190.IsDicht")
+    text("diversion",384,748,"Diversion","Omloop",15)
+    pipe("regenerated",[(752,376),(712,376),(712,512),(1440,512)],MILK,flow,forward)
+    exchanger("cool",1476,512,"Cooling","Koeling")
+    pipe("cooled",[(1512,512),(1744,512)],MILK,flow,forward)
     meter("TT150170",1536,352)
-    line("outlet_tap",(1536,384),(1536,472))
-    valve("PV150190",1680,472)
-    port("storage",1744,472,144,"20   Storage","20   Opslag")
+    line("outlet_tap",(1536,384),(1536,512))
+    port("storage",1744,512,144,"20   Storage","20   Opslag")
     port("separation",1744,336,144,"16   Separator","16   Separator")
-    pipe("separator_feed",[(1712,472),(1712,336),(1744,336)],MILK,"SE160100.Separate_State",sw=5,running=1152)
-    pipe("forward",[(1680,472),(1744,472)],MILK,flow,"PV150190.IsOpen")
-    pipe("divert",[(1600,472),(1600,768),(220,768),(220,368),(236,368)],MILK,flow,"PV150190.IsDicht")
-    text("diversion",1480,748,"Diversion","Omloop",15)
-    port("cold",1744,584,144,"45   Ice water","45   IJswater",True,True)
-    pipe("ice",[(1744,584),(1476,584),(1476,508)],WATER,flow,sw=3)
+    pipe("separator_feed",[(1712,512),(1712,336),(1744,336)],MILK,"SE160100.Separate_State",
+         forward,running=1152)
+    port("cold",1712,624,176,"45   Ice water","45   IJswater",True,True)
+    pipe("ice",[(1712,624),(1476,624),(1476,548)],WATER,flow,forward,sw=3)
+    # Steam heats a separate water circuit. The temperature loop controls
+    # the steam valve from the measurement at the end of the holding tube.
+    signal("loop",(1216,584),(1096,584))
+    meter("TIC150160",1064,584,"CV",True,True)
+    signal("control",(1064,616),(1064,632),(752,632),(752,649))
+    port("steam",32,680,160,"45   Steam","45   Stoom",True)
+    pipe("steam_line",[(192,680),(884,680)],STEAM,"PU150200.Fwd_FB","CV150180.PV > 0",sw=3)
+    modulating("CV150180",752,680)
+    sym("water_heater","Platenwarmtewisselaar",884,644,72,72)
+    text("water_heater_name",920,740,"Water heater","Waterverwarmer",15,"middle",True)
+    water = "PU150200.Fwd_FB"
+    pipe("hot_loop",[(920,644),(920,616),(880,616),(880,536),(1024,536),(1024,388)],HOT,water,sw=3)
+    pipe("hot_return",[(1080,388),(1080,536),(1122,536),(1122,680)],HOT,water,sw=3)
+    sym("PU150200","Centrifugaalpomp",1080,654,48,50,"PU150200",flip=True)
+    tag("PU150200",1104,724)
+    modes("PU150200",992,728)
+    pipe("water_in",[(1080,666.5),(1016,666.5),(1016,716),(920,716)],HOT,water,sw=3)
     port("cip",32,568,160,"40   CIP","40   CIP",True)
     pipe("wash",[(192,568),(368,568),(368,480)],CIP,"PV150220.IsOpen",sw=3)
     sym("PV150220","Mixproofklep",348,510,40,72,"PV150220")
@@ -125,7 +146,7 @@ def separator():
     meter("AT160110",896,208)
     meter("AIC160110",896,452,"CV",True)
     signal("measured",(896,240),(896,420))
-    signal("output",(864,452),(744,452),(744,520))
+    signal("output",(864,452),(800,452),(800,476),(776,476),(776,520))
     pipe("cream",[(328,386),(272,386),(272,580),(784,580)],HOT,flow)
     pipe("blend",[(744,580),(744,300)],HOT,flow,"CV160111.PV > 0",sw=3)
     sym("CV160111","Klep pneumatisch",733,498,40,44,"CV160111",rot=90)
@@ -233,14 +254,15 @@ def cleaning():
         pipe("return"+str(n),[(1720,y+128),(1504,y+128),(1504,y+96),(1206,y+96)],CIP,back+".Fwd_FB",sw=3)
         sym(back,"Centrifugaalpomp",1158,y+70,48,50,back,flip=True)
         tag(back,1182,y+144)
-        modes(back,1092,y+128)
-        pipe("recover"+str(n),[(1158,y+82.5),(1080,y+82.5),(1080,768),(520,768)],CIP,back+".Fwd_FB",sw=3)
+        modes(back,1224,y+128)
+        pipe("recover"+str(n),[(1158,y+82.5),(1080,y+82.5),(1080,768),(240,768),(240,772)],CIP,back+".Fwd_FB",sw=3)
         for i,k in enumerate(("TT"+stem+"04","AT"+stem+"05")):
             x=1320+i*232
             top=y+96 if i==0 else y+128
             line(k+"_tap",(x,top),(x,top+36))
             meter(k,x,top+68)
-    text("return_label",344,774,"Recovery","Terugwinning",15,bold=True)
+    sym("sewer","Afvoer",225,772,30,28)
+    text("return_label",240,750,"Drain","Riool",15,"middle",True)
 
 
 def utilities():
@@ -270,8 +292,9 @@ def utilities():
             modes(obj,548,y-36)
             start=(540,y)
         pipe("supply"+str(i),[start,(1720,start[1])],medium,flow)
-        line("tap"+str(i),(832,start[1]),(832,y-(32 if i==1 else 64)))
-        meter(point,832,y-(64 if i==1 else 96))
+        center = y-44 if i==1 else y-96
+        line("tap"+str(i),(832,start[1]),(832,center+32))
+        meter(point,832,center)
         sym("check"+str(i),"Terugslagklep",1080,start[1]-13,40,26)
         sym("manual"+str(i),"Handklep",1240,start[1]-27,40,40)
         destinations = ((10,15,16,20),(15,40),(15,16,20,40))[i]

@@ -346,12 +346,14 @@ def legend(code=10):
         if code == 10:
             x = (32, 232, 432, 584, 816)[i]
         elif code == 15:
-            x = (32, 164, 272, 416, 576, 696, 800, 972)[i]
+            x = (32, 184, 288, 424, 584, 704, 808, 980)[i]
         else:
             x = 32 + i * 176
-        line("key_" + str(x), (x, 828), (x + 40, 828), stroke=color,
+        # Preserve the original legend IDs when moving the pasteur labels.
+        key = (32, 164, 272, 416, 576, 696, 800, 972)[i] if code == 15 else x
+        line("key_" + str(key), (x, 828), (x + 40, 828), stroke=color,
              **({"sw": 1.5, "dash": "5 4"} if en == "Signal" else {"sw": 5}))
-        text("key_label_" + str(x), x + 52, 833, en, dutch)
+        text("key_label_" + str(key), x + 52, 833, en, dutch)
     for x, mark, en, dutch in ((1064 if code == 10 else 1104, "H", "Manual", "Hand"), (1240, "S", "Simulation", "Simulatie"),
                                (1432, "U", "Alarms suppressed", "Alarmen onderdrukt")):
         text("legend_" + mark, x, 833, mark, bold=True, color="@manual" if mark == "H" else "@text")
