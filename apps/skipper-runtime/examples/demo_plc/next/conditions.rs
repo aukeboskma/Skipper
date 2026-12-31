@@ -226,7 +226,11 @@ impl Plant {
                     .any(|r| r.running() && (r.source == unit || r.dest == unit))
                     && p.get(unit, "Flow") == 0.0
             }
-            "Prod" if index == 4 => p.get(unit, "Flow") == 0.0 && p.on("PV150190", "IsOpen"),
+            "Prod" if index == 4 => {
+                self.routes.iter().any(|r| r.source == LINE && r.running())
+                    && p.get(unit, "Flow") == 0.0
+                    && p.on("PV150190", "IsOpen")
+            }
             "Separate" => !p.on("PU160130", "Fwd_FB"),
             "Ice" => !p.on("PU450101", "Fwd_FB"),
             "Water" | "Start" | "Ster" => !p.on("PU150120", "Fwd_FB"),

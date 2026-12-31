@@ -39,6 +39,7 @@ impl Plant {
                 "Empt" if index == 2 => setting("Empt_Rinses") * setting("Empt_RinseTime"),
                 "Empt" => 5.0,
                 "Agit" if index == 0 => 1.0,
+                "Agit" if index == 2 && self.running(unit, "QC") => continue,
                 "Agit" if index == 3 => setting("Agit_OffTime") / 10.0,
                 "Agit" => setting("Agit_OnTime") / 20.0,
                 "Cool" if index == 0 => {
@@ -51,6 +52,9 @@ impl Plant {
                 "Unload" | "Deliver" if index == 2 && carrying => continue,
                 "Prod" if index == 2 => setting("Prod_Hold"),
                 "Prod" if index == 4 && carrying => continue,
+                "Separate" if index == 1 && setting("Speed") < p.get("MO160101", "MinSpeed") => {
+                    continue;
+                }
                 "Separate" if index == 2 && carrying => continue,
                 "Ster" if index == 0 && setting("Temp") < setting("Ster_SP") => continue,
                 "Ster" if index == 1 => setting("Ster_Time") * 2.0,

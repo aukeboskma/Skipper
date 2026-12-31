@@ -501,6 +501,8 @@ mod tests {
             plant.tick(&p, 1.0);
         }
         assert_eq!(p.get(RAW[0], "Quality"), 4.0);
+        assert_eq!(plant.sample_count, 8);
+        assert_eq!(p.get("TA100100_QC", "State"), f64::from(crate::IDLE));
         plant.start(RAW[0], "QC");
         plant.tick(&p, 1.0);
         p.set(RAW[0], "SampleFat", 4.2);

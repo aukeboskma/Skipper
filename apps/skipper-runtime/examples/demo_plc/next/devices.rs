@@ -341,7 +341,7 @@ impl Plant {
                 self.demand("PV150190", 17);
             }
         }
-        if self.running(SEPARATOR, "Separate")
+        if self.active(SEPARATOR, "Separate")
             || self.running(SEPARATOR, "Spin")
             || self.running(SEPARATOR, "Flush")
         {
