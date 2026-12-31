@@ -53,6 +53,12 @@ def sym(uid, name, x, y, w, h, obj=None, **more):
     add(uid, "symbol", "eq", x=x, y=y, w=w, h=h, symbol=name, label={"show": False}, **more)
 
 
+def info(obj, x, y):
+    """The button i: the steps of a unit, with the one that runs now."""
+    add(obj + "_info", "symbol", "val", x=x, y=y, w=24, h=24, symbol="Info", label={"show": False},
+        action={"type": "info", "object": obj})
+
+
 def modes(obj, x, y):
     for i, (field, letter, fill, ink) in enumerate((
         ("Hand", "H", "@manual", "@inactive"), ("Simulatie", "S", "@inactive", "@text"),
@@ -139,6 +145,7 @@ def card(name, x):
         statusMap=[caption("Running", "Loopt", value=True, color="@active")],
         rows=[label("Batch", "Batch", attr="BatchID", decimals=0, split=0.36),
               label("Quality", "Kwaliteit", attr="Quality", split=0.36)])
+    info(name, left - 30, 24)
     add(name + "_phase", "value", "val", x=left, y=112, w=198, h=32, object=name, expr=expr,
         map=states, align="middle", size=14, bold=True, unit="", action=action)
     add(name + "_activity", "value", "val", x=left + 202, y=112, w=134, h=32, object=name,
@@ -245,6 +252,7 @@ def reception():
         key = f"bay{n}"
         obj = f"PV10000{n}"
         text(key + "_title", 32, y - 56, f"Bay 0{n}", f"Losplaats 0{n}", 15, bold=True)
+        info(f"PL10000{n}", 136, y - 73)
         sym(key + "_truck", "Tankwagen", 32, y - 44, 144, 59.4, flip=True)
         if n == 1:
             pipe(key, [(176, y), (352, y), (352, 264)], RAW, INLET, obj + ".IsOpen")

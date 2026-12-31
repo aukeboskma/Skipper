@@ -51,6 +51,8 @@
     view.destroy = () => { destroy?.(); owner.release(); }; return view;
   };
   H.live = {
+    // For a window that is neither a display nor a faceplate: ask for tags with `read`, and `release` at the end.
+    watch: node => selections.owner(node),
     connect(onmessage, ondisconnect, onerror = () => {}) {
       callback = onmessage;
       function connect() {

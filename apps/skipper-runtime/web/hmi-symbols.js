@@ -210,6 +210,7 @@
   add('general', 'Frequentieregelaar', 'Variable speed drive', 'Frequentieregelaar', 36, 36, [rect(0, 0, 36, 36, ST), line([[0, 36], [36, 0]], INV), line(wave(4, 11, 14, 4, 1), INV), line(wave(18, 27, 14, 4, 1), INV)], M);
   add('general', 'Noodstop', 'Emergency stop', 'Noodstop', 36, 36, [oval(0, 0, 36, 36, { fill: C.field }), oval(6, 6, 24, 24, ST)],
     { states: [{ name: 'bediend', when: [is('Signaal')], fill: C.alarm1, blink: true }, { name: 'normaal', when: [], fill: C.fill }] });
+  add('general', 'Info', 'Information button', 'Informatieknop', 24, 24, [oval(1, 1, 22, 22, { fill: C.field }), text(12, 17.5, 'i', 16)]);
   add('general', 'Mangat', 'Manhole / door contact', 'Mangat / deurcontact', 34, 34, [oval(0, 0, 34, 34, ST), oval(5, 5, 24, 24, { fill: 'none', stroke: 'state-inv', sw: 1 }), line([[17, 10], [17, 24]], INV), line([[10, 17], [24, 17]], INV)],
     { states: [{ name: 'open', when: [is('Signaal')], fill: C.on }, { name: 'dicht', when: [], fill: C.off }] });
   add('general', 'Signaallamp', 'Status lamp', 'Signaallamp', 24, 24, [oval(0, 0, 24, 24, ST), line([[4, 4], [20, 20]], Object.assign({}, INV, { sw: 1 })), line([[20, 4], [4, 20]], Object.assign({}, INV, { sw: 1 }))], SW);

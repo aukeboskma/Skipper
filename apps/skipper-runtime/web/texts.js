@@ -4,7 +4,7 @@
 // the lists, so opening a screen only asks whether they changed. See docs/text-lists.md.
 'use strict';
 (root => {
-  let lists = {}, busy = null, again = false;
+  let lists = {}, changes = 0, busy = null, again = false;
   const listeners = new Set();
   const whole = v => { const n = typeof v === 'string' && v.trim() === '' ? NaN : Number(v); return Number.isInteger(n) ? n : null; };
 
@@ -13,12 +13,14 @@
     const n = whole(v);
     return n === null || !Object.hasOwn(lists, list) ? '' : lists[list][n] || '';
   }
+  // Every number of a list that has a text: [[number, text], ...].
+  const numbers = list => Object.hasOwn(lists, list) ? Object.entries(lists[list]).map(([n, t]) => [Number(n), t]) : [];
   // Step texts: of the unit, else of its template, else for everything.
   function step(object, template, v) {
     for (const l of [object, template, '*']) { const t = l && text(l, v); if (t) return t; }
     return '';
   }
-  function set(l) { lists = l || {}; for (const f of listeners) try { f(); } catch (e) { console.error(e); } }
+  function set(l) { lists = l || {}; changes++; for (const f of listeners) try { f(); } catch (e) { console.error(e); } }
   // Reads what changed. Never fails: without the lists the screens show the numbers.
   function load() {
     if (busy) { again = true; return busy; }
@@ -34,7 +36,7 @@
     })();
     return busy;
   }
-  const api = { text, step, load, set, onChange: f => listeners.add(f) };
+  const api = { text, step, numbers, version: () => changes, load, set, onChange: f => listeners.add(f) };
   if (typeof module === 'object') { module.exports = api; return; }
   root.SkipperTexts = api;
 })(globalThis);

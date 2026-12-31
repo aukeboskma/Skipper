@@ -35,6 +35,17 @@ Some commands ask for more than a click:
 
 Every command is recorded with your name, the old and the new value. Refused commands too.
 
+## The steps of a unit
+
+Click the **i** next to a unit on the display, or in the title of its faceplate. A window opens with the programs of the unit
+on the left, such as filling and cleaning, and every step with its number on the right. The step that runs now is marked.
+With the right mouse button on a symbol it is called **Steps**.
+
+![Steps of a tank](../../images/unit-steps.png)
+
+The texts come from the [text lists](../../text-lists.md) in the database. When a text is wrong, an engineer corrects it
+there, and every screen shows it within about ten seconds.
+
 ## A button is grey or refuses
 
 | What it says | What it means |

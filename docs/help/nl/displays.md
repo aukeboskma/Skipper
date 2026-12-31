@@ -36,6 +36,17 @@ Sommige commando's vragen meer dan één klik:
 
 Elk commando wordt vastgelegd met je naam, de oude en de nieuwe waarde. Ook als het is geweigerd.
 
+## De stappen van een unit
+
+Klik op de **i** bij een unit op het beeld, of in de titel van de faceplate. Er opent een venster met links de
+programma's van de unit, zoals vullen en reinigen, en rechts alle stappen met hun nummer. De stap die nu loopt is gemarkeerd.
+Met de rechtermuisknop op een symbool heet het **Stappen**.
+
+![Stappen van een tank](../../images/unit-steps.png)
+
+De teksten komen uit de [tekstlijsten](../../text-lists.md) in de database. Klopt een tekst niet, dan past een engineer hem
+daar aan en staat hij binnen ongeveer tien seconden goed op elk scherm.
+
 ## Een knop is grijs of weigert
 
 | Wat er staat | Wat het betekent |

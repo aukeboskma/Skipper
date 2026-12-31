@@ -1,6 +1,6 @@
 """Plant overview. The grey pipe is drawn once per segment. Each route owns its moving stroke."""
 
-from drawing import SHEETS, add, line, text, value, RAW, CIP
+from drawing import SHEETS, add, info, line, text, value, RAW, CIP
 from controls import caption
 from model import UNIT_PHASES
 from transfers import STORE, RAW as TANKS
@@ -21,6 +21,7 @@ def block(name, x, y, w=280):
         statusMap=[caption("Running", "Loopt", value=True, color="@active")],
         **({"headValue": {"attr": "Level", "decimals": 1}} if tank else {}))
     text(name+"_tag", x+16, y-24, name, size=13, action=action)
+    info(name, *((x+96, y-41) if tank else (x+w-31, y-62)))
     text(name+"_alarm", x+w-104, y-24, "Alarms", "Alarmen", 13, action=action)
     value(name+"_count", x+w-48, y-43, 40, name+".AlarmCount", 0, 13, action=action, box=False, bold=True,
           anim=[{"type":"color","target":"color","rules":[
