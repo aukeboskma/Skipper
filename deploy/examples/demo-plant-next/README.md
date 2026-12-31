@@ -4,8 +4,9 @@ A larger demo plant that is still being made. Nothing installs it: the demo that
 [`demo-plant`](../demo-plant/README.md) until this one is approved. The assignment, in Dutch, is in
 [OPDRACHT.md](OPDRACHT.md).
 
-Round 2 covers the plant objects. Open them from Operation > Objects. The intake sheet has two
-independent feeds. Click a tank or its card to open the phase board. See [ONTWERP.md](ONTWERP.md).
+Round 3 opens on the plant flow diagram. Click a block to open a process sheet or a node to open its transfer.
+The fixed menu opens each section and its trends and alarm history. The intake sheet has two
+independent feeds. Click a tank or its card on the P&ID to open the phase board. See [ONTWERP.md](ONTWERP.md).
 All seven product tanks have seven phases. TA100200 and TA160200 have local filling steps.
 TA200100 has local dispatch steps. The balance and cleaning tanks have their own service phases.
 Each product tank has its own ice water valve, level transmitter and temperature transmitter.
@@ -20,6 +21,7 @@ the same values but have separate PLC addresses. The built-in simulator can vary
 | `units.py`, `process.py` | Units, process readings, phase programs and settings |
 | `inventory.py`, `transfers.py` | Equipment and the 16 routes with fixed PLC slots |
 | `faceplates.py`, `device_plates.py`, `controls.py` | Unit, phase, route, sample and equipment controls |
+| `drawing.py`, `overview.py`, `sheets.py` | Shared symbols, plant flow and six process sheets |
 | `displays.py` | Makes `demo-displays.json` (displays, symbols, faceplates, layout, [text lists](../../../docs/text-lists.md)) |
 | `check.py` | Checks all of it, without Skipper |
 

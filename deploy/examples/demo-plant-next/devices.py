@@ -84,7 +84,7 @@ MOTOR = module("Demo_Motor", "Motor", "Motor", [
     bit("Fwd_FB", 8, 2, "Run feedback", "Terugmelding draaien"),
     bit("Fwd_Fault", 8, 3, "Run fault", "Draaistoring"),
     bit("ThermalFault", 8, 4, "Thermal trip", "Thermische storing"),
-    bit("IsolatorOff", 8, 5, "Local isolator off", "Werkschakelaar uit"),
+    bit("IsolatorOff", 8, 5, "Isolator off", "Schakelaar uit"),
     cmd("ManRun", 4, "motor.operate", "Draait", "Manual run", "Hand starten"),
     attr("Hours", "D_INT", 12, "Run hours", "Bedrijfsuren", unit="h"),
     attr("Starts", "D_INT", 16, "Starts", "Starts"),
@@ -173,7 +173,7 @@ PARAMS["Demo_Drive"] = [
 PID = module("Demo_Controller", "PID controller", "PID-regelaar", [
     real("SP", 8, "Setpoint", "Setpunt", ""), real("PV", 12, "Measurement", "Meting", ""),
     real("CV", 16, "Output", "Uitsturing", "%"), bit("Actief", 20, 0, "Active", "Actief"),
-    bit("Remote", 20, 1, "Phase setpoint", "Fasesetpunt", access="read_write",
+    bit("Remote", 20, 1, "From phase", "Setpunt van fase", access="read_write",
         operate={"function": "mode.manual", "confirm": "confirm"}),
     real("PhaseSP", 24, "Phase setpoint", "Fasesetpunt", ""),
     real("OperatorSP", 28, "Local setpoint", "Eigen setpunt", "", "value.write", (0, 150)),

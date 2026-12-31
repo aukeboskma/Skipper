@@ -65,7 +65,7 @@ def unit_plate(group):
               for k, p in phases.items()]
     header = [activity(), val("BatchID", "Batch", "Batch")]
     if group == "Utilities":
-        header = [activity(), val("Trip", "Trip", "Uitval")]
+        header = [activity()]
     elif group == "Tank":
         header.append(val("Quality", "Quality", "Kwaliteit"))
     else:

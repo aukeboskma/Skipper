@@ -224,6 +224,7 @@ TANK_STATUS = [
          alarms=[alarm("MANWAY", 300, "Manway open", "Mangat open")]),
     attr("AnyPhaseRunning", "BOOL", (12, 1), "A phase is running", "Er loopt een fase", historize=True),
     attr("AnyPhaseHeld", "BOOL", (12, 2), "A phase is held", "Er staat een fase in held", historize=True),
+    attr("AlarmCount", "INT", 98, "Active alarms", "Actieve alarmen", historize=True),
     attr("Weight", "REAL", 16, "Weight", "Gewicht", unit="kg", role="analog"),
     attr("LowLevel", "BOOL", (13, 0), "Low level", "Laag niveau", historize=True),
     attr("HighLevel", "BOOL", (13, 1), "High level", "Hoog niveau", historize=True),
@@ -251,7 +252,7 @@ LAB = [
 ]
 SERVICE_TANKS = ("Balance", "Solution", "Water")
 PHASE_ORDER = ("Fill", "Agit", "Cool", "QC", "Empt", "CIP", "Maint")
-BATCH_KEYS = ("BatchID", "WorkID", "StepNo", "Product", "Recipe", "AnyPhaseHeld", "AnyPhaseRunning")
+BATCH_KEYS = ("AlarmCount", "BatchID", "WorkID", "StepNo", "Product", "Recipe", "AnyPhaseHeld", "AnyPhaseRunning")
 UNIT_PHASES = {"Tank": PHASES}
 UNIT_SETTINGS = {"Tank": SETTINGS}
 for group, keys in GROUPS.items():
@@ -320,7 +321,7 @@ def unit_template(group, en, dutch):
 def unit(name, area, group, db, en, dutch, values, steps=None):
     device = plc(AREAS[area][0])
     index = db % 10
-    init = dict(Product="RM", WorkID=db * 10, BatchID=db * 100 + 1, StepNo=20)
+    init = dict(AlarmCount=0, Product="RM", WorkID=db * 10, BatchID=db * 100 + 1, StepNo=20)
     if group == "Tank" and area == "Intake":
         init.update(BatchID=100800 + db - 100, WorkID=10080)
     if "Level" in values:
