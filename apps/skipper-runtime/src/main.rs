@@ -31,6 +31,7 @@ mod collecting;
 mod compress;
 mod config;
 mod dali;
+mod demo_remove;
 mod demo_users;
 mod devices;
 mod dexpi_import;
@@ -147,6 +148,13 @@ struct Cli {
     /// Only for simulated PLCs. What already exists stays as it is.
     #[arg(long)]
     add_demo_users: bool,
+    /// Remove the demo plant of these files, each with its demo-displays.json next to it, deploy
+    /// that and exit. What belongs to the plant itself stays.
+    #[arg(long, value_name = "FILE", num_args = 1..)]
+    remove_demo: Vec<PathBuf>,
+    /// With `--remove-demo`: leave the accounts of the demo.
+    #[arg(long, requires = "remove_demo")]
+    keep_demo_users: bool,
     /// Seconds between status lines in the log.
     #[arg(long, default_value_t = 60)]
     status_every: u64,
@@ -359,6 +367,9 @@ async fn main() -> Result<()> {
     }
     if cli.add_demo_users {
         return demo_users::run(&cfg).await;
+    }
+    if !cli.remove_demo.is_empty() {
+        return demo_remove::run(&cfg, &cli.remove_demo, cli.keep_demo_users).await;
     }
     calc::set_zone(&cfg.calc);
     if !cli.check {

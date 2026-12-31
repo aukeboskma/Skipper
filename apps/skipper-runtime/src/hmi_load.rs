@@ -135,8 +135,9 @@ mod tests {
     use skipper_model::{Instance, Resolver, Template};
     use std::collections::BTreeSet;
 
-    const PLANT: &str = include_str!("../../../deploy/examples/demo-plant/demo-plant.json");
-    const DISPLAYS: &str = include_str!("../../../deploy/examples/demo-plant/demo-displays.json");
+    const PLANT: &str = include_str!("../../../deploy/examples/demo-plant-old/demo-plant.json");
+    const DISPLAYS: &str =
+        include_str!("../../../deploy/examples/demo-plant-old/demo-displays.json");
 
     /// Every string under one of `keys`, at any depth.
     fn strings<'a>(v: &'a Value, keys: &[&str], out: &mut BTreeSet<&'a str>) {
@@ -161,16 +162,15 @@ mod tests {
     }
 
     #[test]
-    fn the_demo_displays_match_the_demo_plant() {
+    fn the_first_demo_plant_can_be_imported() {
         displays_match(PLANT, DISPLAYS);
     }
 
-    /// The draft of the next demo plant, which is not installed anywhere yet.
     #[test]
-    fn the_next_demo_plant_can_be_imported() {
+    fn the_demo_displays_match_the_demo_plant() {
         displays_match(
-            include_str!("../../../deploy/examples/demo-plant-next/demo-plant.json"),
-            include_str!("../../../deploy/examples/demo-plant-next/demo-displays.json"),
+            include_str!("../../../deploy/examples/demo-plant/demo-plant.json"),
+            include_str!("../../../deploy/examples/demo-plant/demo-displays.json"),
         );
     }
 

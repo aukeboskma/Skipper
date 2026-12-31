@@ -452,10 +452,11 @@ def steps(action, names, commit, vm=None, setup=False, vms=(), server=()):
         "apply": lambda: [("apply", fleet("apply"))],
         "backup": lambda: [("backup", fleet("backup"))],
         "demo": lambda: [("demo", fleet("demo"))],
+        "demo-remove": lambda: [("demo-remove", fleet("demo", "--remove"))],
     }[action]()
 
 
-ACTIONS = ("prepare", "update", "rollout", "os-update", "restart", "restart-self", "switch", "apply", "backup", "demo", "create",
+ACTIONS = ("prepare", "update", "rollout", "os-update", "restart", "restart-self", "switch", "apply", "backup", "demo", "demo-remove", "create",
            "connect", "internet", "mirror-check", "mirror-setup")  # fmt: skip
 
 

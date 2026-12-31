@@ -23,8 +23,13 @@ const USERS: &[(&str, Role)] = &[
 
 /// Somebody of one department: operates the intake and looks at the rest of the plant.
 const DEPARTMENT: &str = "ontvangst";
-const DEPARTMENT_ROLE: &str = "Operator ontvangst";
+pub const DEPARTMENT_ROLE: &str = "Operator ontvangst";
 const DEPARTMENT_AREA: &str = "Intake";
+
+/// The accounts that this adds.
+pub fn names() -> impl Iterator<Item = &'static str> {
+    USERS.iter().map(|(n, _)| *n).chain([DEPARTMENT])
+}
 
 pub async fn run(cfg: &Config) -> Result<()> {
     let conn = &cfg

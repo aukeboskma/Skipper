@@ -5,6 +5,7 @@ on the management VM; you do not need to run it by hand.
   skipper-node apply < settings.json    make this VM what the settings say (safe to repeat)
   skipper-node changes < settings.json  whether `apply` would restart Skipper: yes or no
   skipper-node demo                     add what is missing of the demo plant and its displays
+  skipper-node demo-remove              remove the demo plant, and leave everything else
   skipper-node status                   role, version and health as JSON
   skipper-node check                    wait until Skipper on this VM is healthy
   skipper-node release                  hand over to the other server of the pair
@@ -431,12 +432,25 @@ def demo_changes(model, demo):
     return new
 
 
+DEMOS = [SHARE / "demo-plant.json", SHARE / "demo-old" / "demo-plant.json"]
+
+
+def has_old_demo(model):
+    """Whether the first demo plant is in, whose tanks have another template under the same name."""
+    ports = {d["name"] for d in model["devices"] if d.get("address", "").rpartition(":")[2] in map(str, SIM_PORTS)}
+    return any((i["name"], i["template"]) == ("TA100100", "TP_Tank") and i.get("device") in ports for i in model["instances"])
+
+
 def apply_demo(s, only_empty=True):
     """The demo plant on the simulated PLCs, with its displays."""
     env = {**runtime_env(), "SKIPPER_USER": "skipper-fleet"}
     model = json.loads(run("skipper", "export", env=env, stdout=subprocess.PIPE).stdout)
     if only_empty and (model["instances"] or model["devices"]):
         return
+    if has_old_demo(model):
+        print("demo: the first demo plant makes way for the new one")
+        run("skipper-runtime", "--remove-demo", str(DEMOS[1]), "--keep-demo-users", env=env)
+        model = json.loads(run("skipper", "export", env=env, stdout=subprocess.PIPE).stdout)
     demo = json.loads((SHARE / "demo-plant.json").read_text().replace("127.0.0.1:", s["demo_plc"] + ":"))
     new = demo_changes(model, demo)
     if any(new.values()):
@@ -462,6 +476,10 @@ def demo():
     if not s.get("demo_plc") or not s.get("pair"):
         raise Failed("this server does not know the plc-sim yet; first run: sudo skipper-fleet apply")
     apply_demo(s, only_empty=False)
+
+
+def demo_remove():
+    run("skipper-runtime", "--remove-demo", *map(str, DEMOS), env={**runtime_env(), "SKIPPER_USER": "skipper-fleet"})
 
 
 def apply_runtime(s):
@@ -819,7 +837,7 @@ def main():
     commands = {
         "apply": apply, "changes": changes, "status": status, "check": lambda: check(settings()), "release": release,
         "votes": votes, "votes-check": lambda: pair().check_votes(sys.modules[__name__]),
-        "install": install, "rollback": rollback, "backup": backup, "demo": demo,
+        "install": install, "rollback": rollback, "backup": backup, "demo": demo, "demo-remove": demo_remove,
         "restore": restore,
         "git-backup": lambda: git().backup(sys.modules[__name__]),
         "git-restore": lambda: git().restore(sys.modules[__name__], sys.stdin.buffer),

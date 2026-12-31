@@ -43,11 +43,32 @@ install -m 644 deploy/fleet/prepare-template.sh "$ROOT/usr/share/skipper/"
 install -m 644 deploy/fleet/skipper_{create,environments,hosts,mirror,terminal}.py deploy/proxmox/skipper-{vm,host}.sh "$ROOT/usr/share/skipper/"
 install -m 755 deploy/fleet/askpass "$ROOT/usr/share/skipper/"
 install -m 644 deploy/examples/demo-plant/demo-{plant,displays}.json "$ROOT/usr/share/skipper/"
+# The first demo plant, only to take it out of an installation that has it.
+install -d "$ROOT/usr/share/skipper/demo-old"
+install -m 644 deploy/examples/demo-plant-old/demo-{plant,displays}.json "$ROOT/usr/share/skipper/demo-old/"
 for u in skipper-agent.service skipper-runtime.service skipper-dwh.service skipper-test-plc@.service; do
     sed -e 's|/usr/local/bin/|/usr/bin/|' -e 's|/etc/skipper/test-plc.json|/usr/share/skipper/demo-plant.json|' \
         -e 's|/etc/skipper/runtime.env|/etc/skipper/skipper.env|' "deploy/$u" > "$ROOT/usr/lib/systemd/system/$u"
     chmod 644 "$ROOT/usr/lib/systemd/system/$u"
 done
+# The PLCs of the demo share one memory, so one program is both. The second service only says that
+# it runs: a VM that has both keeps working after an update.
+sed 's|0\.0\.0\.0:%i|0.0.0.0:10103 0.0.0.0:10104|' "$ROOT/usr/lib/systemd/system/skipper-test-plc@.service" \
+    > "$ROOT/usr/lib/systemd/system/skipper-test-plc@10103.service"
+cat > "$ROOT/usr/lib/systemd/system/skipper-test-plc@10104.service" <<'UNIT'
+[Unit]
+Description=Skipper gesimuleerde PLC op poort 10104 (draait mee in skipper-test-plc@10103)
+After=skipper-test-plc@10103.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/true
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+chmod 644 "$ROOT"/usr/lib/systemd/system/skipper-test-plc@1010{3,4}.service
 install -m 644 deploy/fleet/skipper-{votes,firewall}.service "$ROOT/usr/lib/systemd/system/"
 install -m 644 deploy/fleet/skipper-manage{,-web}.service "$ROOT/usr/lib/systemd/system/"
 install -m 644 deploy/fleet/skipper-git-copy.service "$ROOT/usr/lib/systemd/system/"

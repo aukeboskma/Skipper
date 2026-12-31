@@ -19,7 +19,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::json;
 use skipper_audit::{AuditEvent, Category};
 use std::sync::Arc;
-use tokio_postgres::{Client, Error, Transaction};
+use tokio_postgres::{Error, GenericClient, Transaction};
 
 type St = Arc<ApiState>;
 
@@ -90,7 +90,7 @@ struct Use {
 }
 
 /// Visuals whose latest version names this one.
-async fn find_uses(c: &Client, d: &Doc) -> Result<Vec<Use>, Error> {
+async fn find_uses(c: &impl GenericClient, d: &Doc) -> Result<Vec<Use>, Error> {
     // The fields that name a visual of each kind.
     let path = match d.kind {
         DocKind::Display => "$.** ? (@.target == $name || @.display == $name || @.start == $name)",
@@ -130,6 +130,31 @@ async fn uses(State(st): State<St>, headers: HeaderMap, Query(d): Query<Doc>) ->
         Ok(u) => Json(json!({ "uses": u })).into_response(),
         Err(e) => db_err(e),
     }
+}
+
+/// The latest versions that name this visual, as kind and name; for `--remove-demo`.
+pub async fn uses_of(
+    c: &impl GenericClient,
+    kind: DocKind,
+    name: &str,
+) -> Result<Vec<(String, String)>, Error> {
+    let d = Doc {
+        kind,
+        name: name.to_string(),
+    };
+    let uses = find_uses(c, &d).await?;
+    Ok(uses.into_iter().map(|u| (u.kind, u.name)).collect())
+}
+
+/// Remove a visual as the screen does; for `--remove-demo`.
+pub async fn remove_visual(
+    tx: &Transaction<'_>,
+    kind: DocKind,
+    name: &str,
+    user: &str,
+) -> Result<bool, Error> {
+    let name = name.to_string();
+    do_remove(tx, &Doc { kind, name }, user).await
 }
 
 /// Lock the names of a kind, so that nobody saves one while it moves.

@@ -46,7 +46,7 @@ test('walk finds colours, not texts', () => {
 
 test('every name used in the code and the demo exists, and has a text', () => {
   const files = fs.readdirSync(web).filter(f => /^hmi.*\.(js|html)$/.test(f)).map(f => path.join(web, f));
-  for (const d of ['demo-plant', 'demo-plant-next']) files.push(path.join(__dirname, `../../deploy/examples/${d}/demo-displays.json`));
+  for (const d of ['demo-plant', 'demo-plant-old']) files.push(path.join(__dirname, `../../deploy/examples/${d}/demo-displays.json`));
   for (const f of files) {
     const s = fs.readFileSync(f, 'utf8');
     for (const [, n] of s.matchAll(/["']@([a-z_]+)["']/g)) assert.ok(n in S.DEFAULTS, `${f}: @${n}`);

@@ -1,7 +1,7 @@
 # Opdracht: de demofabriek uitbreiden
 
 Je ontwerpt en bouwt de nieuwe demofabriek van Skipper, een SCADA-pakket voor de procesindustrie. De huidige demo
-(`deploy/examples/demo-plant`) werkt, maar is te eenvoudig. De nieuwe moet voelen als een echte zuivelfabriek: apparaten met
+(`deploy/examples/demo-plant-old`) werkt, maar is te eenvoudig. De nieuwe moet voelen als een echte zuivelfabriek: apparaten met
 alles wat een operator en een monteur nodig hebben, tanks met fases, vergrendelingen en instellingen, en P&ID's die
 samen één ontwerp vormen.
 
@@ -9,7 +9,7 @@ Jij ontwerpt. Hieronder staat wat de objecten moeten kunnen, niet hoe ze eruitzi
 
 ## 1. Afspraken
 
-- **Aparte map.** Je werkt alleen in `deploy/examples/demo-plant-next/`. De bestaande demo, de code van Skipper en de tests
+- **Aparte map.** Je werkt alleen in `deploy/examples/demo-plant/`. De bestaande demo, de code van Skipper en de tests
   blijven zoals ze zijn. Alleen ronde 4 heeft code buiten deze map nodig; die staat daar beschreven.
 - **Claude controleert alles via git.** Lever per ronde één pull request op `main`, met een branch zoals
   `chatgpt/demo-ronde-1`. Claude importeert het in een lege Skipper, bekijkt elk scherm, bedient de fases en schrijft op
@@ -42,7 +42,7 @@ eerlijk bij: Claude kijkt het dan extra na.
 | Bron | Waarvoor |
 |---|---|
 | `model.py`, `displays.py` in deze map | **Begin hier.** Twee tanks met twee fases die in Skipper geprobeerd zijn: faceplate, fases starten, instellen |
-| `deploy/examples/demo-plant/` | De huidige demo: tags, P&ID's, batches, menu, trends |
+| `deploy/examples/demo-plant-old/` | De huidige demo: tags, P&ID's, batches, menu, trends |
 | `docs/procesbeelden.md` | Formaat van beelden, symbolen, faceplates, animaties |
 | `docs/symbolen.md`, `apps/skipper-runtime/web/hmi-symbols.js` | Ingebouwde symbolen |
 | `docs/theme-colours.md`, `docs/ui-style.md` | Kleuren met een vaste betekenis, stijl van de schermen |
