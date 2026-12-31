@@ -15,9 +15,10 @@ impl Plant {
             let elapsed = ph.elapsed;
             let index = ph.index;
             let setting = |attr: &str| p.get(unit, attr);
-            let carrying = self.routes.iter().any(|r| {
-                r.selected && (r.source == unit || r.dest == unit)
-            });
+            let carrying = self
+                .routes
+                .iter()
+                .any(|r| r.selected && (r.source == unit || r.dest == unit));
             let duration = match ph.key.as_str() {
                 "Maint" | "QC" | "CIP" | "Circuit1" | "Circuit2" => continue,
                 "Fill" if index == 0 => 2.0,
@@ -91,7 +92,8 @@ impl Plant {
         }
         for unit in ["TA400200", "TA400300", "TA400400", "TA150100"] {
             if self.running(unit, "Fill") {
-                let v = (p.get(unit, "Volume") + 30.0 * dt).min(p.get(unit, "Fill_MaxLevel") * 500.0);
+                let v =
+                    (p.get(unit, "Volume") + 30.0 * dt).min(p.get(unit, "Fill_MaxLevel") * 500.0);
                 p.set(unit, "Volume", v);
                 p.set(unit, "Level", v / 500.0);
                 p.set(unit, "Weight", v);

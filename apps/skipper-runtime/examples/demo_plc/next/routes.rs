@@ -131,7 +131,9 @@ impl Route {
 }
 
 pub(super) fn select(routes: &mut [Route]) {
-    let mut order: Vec<_> = (0..routes.len()).filter(|&i| routes[i].ticket > 0).collect();
+    let mut order: Vec<_> = (0..routes.len())
+        .filter(|&i| routes[i].ticket > 0)
+        .collect();
     order.sort_by_key(|&i| routes[i].ticket);
     for i in order {
         if routes[i].selected || !routes[i].il.is_empty() {

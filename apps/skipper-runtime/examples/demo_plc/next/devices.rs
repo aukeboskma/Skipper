@@ -105,7 +105,11 @@ impl Device {
         };
         let hand = p.on(name, "Hand");
         let failed = p.on(name, "Storing") || p.on(name, "IsolatorOff");
-        let wanted = if hand { p.on(name, manual) } else { self.wanted };
+        let wanted = if hand {
+            p.on(name, manual)
+        } else {
+            self.wanted
+        };
         let on = wanted && !failed;
         p.flag(name, auto, self.wanted);
         if !hand {
@@ -159,7 +163,9 @@ impl Device {
         if self.kind == "Demo_Drive" {
             let speed = if hand { "ManualSpeed" } else { "SP" };
             let rpm = if p.on(name, feedback) {
-                p.get(name, speed).min(p.get(name, "MaxSpeed")).max(p.get(name, "MinSpeed"))
+                p.get(name, speed)
+                    .min(p.get(name, "MaxSpeed"))
+                    .max(p.get(name, "MinSpeed"))
             } else {
                 0.0
             };
@@ -176,7 +182,11 @@ impl Device {
     fn update(&mut self, p: &Plc, name: &str, dt: f64) {
         let reserved = self.owner != 1 && !p.on(name, "Hand");
         p.flag(name, "Alloc", reserved);
-        p.set(name, "Owner", f64::from(if reserved { self.owner } else { 1 }));
+        p.set(
+            name,
+            "Owner",
+            f64::from(if reserved { self.owner } else { 1 }),
+        );
         let locked = p.on(name, "IsolatorOff");
         p.flag(name, "IL", locked);
         p.set(name, "Reason", if locked { 313.0 } else { 0.0 });
@@ -233,8 +243,12 @@ impl Plant {
             }
         }
         if self.clock >= self.next_fault {
-            let fault = self.routes.iter().find(|r| r.running() && r.source.starts_with("PL"));
-            let tag = fault.map(|r| part("PV", &r.dest, if r.source == "PL100002" { 12 } else { 1 }));
+            let fault = self
+                .routes
+                .iter()
+                .find(|r| r.running() && r.source.starts_with("PL"));
+            let tag =
+                fault.map(|r| part("PV", &r.dest, if r.source == "PL100002" { 12 } else { 1 }));
             if let Some(tag) = tag {
                 self.fail(p, &tag);
                 self.next_fault += 900.0;
@@ -287,6 +301,7 @@ impl Plant {
                 requests.push((part("PV", source, 2), 3));
                 if r.dest == LINE {
                     requests.push(("PU100050".to_string(), 3));
+                    requests.push(("PV150220".to_string(), 17));
                 } else {
                     requests.push(("PU200010".to_string(), 13));
                     requests.push(("HV200040".to_string(), 13));
@@ -315,9 +330,7 @@ impl Plant {
         {
             self.demand("PU150120", 17);
             self.demand("PU150200", 17);
-            if self.running(LINE, "Prod")
-                && p.get("TT150160", "PV") >= p.get("TIC150160", "SP")
-            {
+            if self.running(LINE, "Prod") && p.get("TT150160", "PV") >= p.get("TIC150160", "SP") {
                 self.demand("PV150190", 17);
             }
         }
@@ -366,8 +379,16 @@ impl Plant {
             };
             p.flag(&motor, "LowSpeed_FB", run && low);
             p.flag(&motor, "HighSpeed_FB", run && !low);
-            let speed = if low { "Agit_LowSpeed" } else { "Agit_HighSpeed" };
-            p.set(&motor, "Toerental", if run { p.get(tank, speed) } else { 0.0 });
+            let speed = if low {
+                "Agit_LowSpeed"
+            } else {
+                "Agit_HighSpeed"
+            };
+            p.set(
+                &motor,
+                "Toerental",
+                if run { p.get(tank, speed) } else { 0.0 },
+            );
         }
         p.flag(LINE, "Diverted", !p.on("PV150190", "IsOpen"));
     }

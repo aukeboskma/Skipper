@@ -52,9 +52,10 @@ impl Plant {
             401 | 409 => self.source_lost(p, route),
             402 | 410 => self.destination_lost(p, route),
             411 => p.get(dest, "Level") >= p.get(dest, "Fill_MaxLevel"),
-            412 => self.routes.iter().any(|other| {
-                other.name != route.name && other.selected && other.shares(route)
-            }),
+            412 => self
+                .routes
+                .iter()
+                .any(|other| other.name != route.name && other.selected && other.shares(route)),
             330 => p.on(&valve, "Storing"),
             329 => p.on(pump, "Storing"),
             403 => route.active() && !p.on(pump, "Fwd_FB") && p.on(pump, "Storing"),
@@ -109,12 +110,16 @@ impl Plant {
             }
             if r.source.starts_with("PL") {
                 let inlet = part("PV", &r.dest, if r.source == "PL100002" { 12 } else { 1 });
-                let bay = if r.source == "PL100002" { "PV100002" } else { "PV100001" };
+                let bay = if r.source == "PL100002" {
+                    "PV100002"
+                } else {
+                    "PV100001"
+                };
                 if p.on(&inlet, "IsOpen")
                     && p.on(bay, "IsOpen")
                     && p.on(super::bay_pump(&r.source), "Fwd_FB")
                     && self.running(&r.dest, "Fill")
-                    && self.programs[&format!("{}_Fill",r.dest)].index >= 2
+                    && self.programs[&format!("{}_Fill", r.dest)].index >= 2
                     && self.running(&r.source, "Unload")
                     && self.programs[&format!("{}_Unload", r.source)].index == 2
                 {
@@ -156,7 +161,10 @@ impl Plant {
                 *rates.entry(LINE).or_insert(0.0) += litres * 3.6 / dt;
             }
         }
-        let changes: Vec<_> = changes.into_iter().map(|(k, v)| (k.to_string(), v)).collect();
+        let changes: Vec<_> = changes
+            .into_iter()
+            .map(|(k, v)| (k.to_string(), v))
+            .collect();
         for (tank, change) in changes {
             self.set_volume(p, &tank, self.volume[&tank] + change);
         }
@@ -186,24 +194,31 @@ impl Plant {
     }
 
     fn pasteur_flow(&self, p: &Plc, dt: f64, amounts: &mut [f64]) {
-        let Some((i, input)) = self.routes.iter().enumerate().find(|(_, r)| {
-            r.dest == LINE && r.running()
-        }) else {
+        let Some((i, input)) = self
+            .routes
+            .iter()
+            .enumerate()
+            .find(|(_, r)| r.dest == LINE && r.running())
+        else {
             return;
         };
-        let Some((j, output)) = self.routes.iter().enumerate().find(|(_, r)| {
-            r.source == LINE && r.running()
-        }) else {
+        let Some((j, output)) = self
+            .routes
+            .iter()
+            .enumerate()
+            .find(|(_, r)| r.source == LINE && r.running())
+        else {
             return;
         };
         if !self.running(LINE, "Prod")
             || self.programs[&format!("{LINE}_Prod")].index < 4
             || !self.running(&input.source, "Empt")
             || !self.running(&output.dest, "Fill")
-            || self.programs[&format!("{}_Fill",output.dest)].index < 2
+            || self.programs[&format!("{}_Fill", output.dest)].index < 2
             || !p.on("PU100050", "Fwd_FB")
             || !p.on("PU150120", "Fwd_FB")
             || !p.on("PV150190", "IsOpen")
+            || !p.on("PV150220", "IsOpen")
             || !p.on(&part("PV", &input.source, 2), "IsOpen")
             || !p.on(&part("PV", &output.dest, 1), "IsOpen")
             || p.get(&input.source, "Quality") != 3.0
@@ -213,9 +228,11 @@ impl Plant {
         }
         let rate = p.get(LINE, "Prod_Flow") * 10.0;
         let mut litres = (rate * dt / 3.6).min(self.remaining(p, input));
-        let cream = self.routes.iter().enumerate().find(|(_, r)| {
-            r.source == SEPARATOR && r.running()
-        });
+        let cream = self
+            .routes
+            .iter()
+            .enumerate()
+            .find(|(_, r)| r.source == SEPARATOR && r.running());
         if let Some((k, r)) = cream {
             if !p.on("PU160130", "Fwd_FB")
                 || !p.on("PV160121", "IsOpen")
@@ -240,7 +257,10 @@ impl Plant {
 
     fn total(&mut self, p: &Plc, object: &str, field: &str, delta: f64) {
         let key = format!("{object}.{field}");
-        let total = self.totals.entry(key).or_insert_with(|| p.get(object, field));
+        let total = self
+            .totals
+            .entry(key)
+            .or_insert_with(|| p.get(object, field));
         *total += delta;
         p.set(object, field, *total);
     }

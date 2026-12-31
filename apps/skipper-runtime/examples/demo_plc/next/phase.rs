@@ -184,6 +184,5 @@ impl Program {
         p.set(name, "StepNo", f64::from(step));
         p.flag(name, "IL", !self.il.is_empty());
         p.flag(name, "RF", !self.rf.is_empty());
-
     }
 }

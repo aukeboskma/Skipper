@@ -92,7 +92,10 @@ impl Plant {
         let routes = routes::routes(instances);
         let conditions = conditions::catalog(
             p,
-            programs.keys().cloned().chain(routes.iter().map(|r| r.name.clone())),
+            programs
+                .keys()
+                .cloned()
+                .chain(routes.iter().map(|r| r.name.clone())),
         );
         let mut plant = Self {
             programs,
@@ -104,8 +107,14 @@ impl Plant {
             next_fault: 900.0,
             circuits: [None, None],
             wash_queue: VecDeque::new(),
-            capacity: TANKS.iter().map(|&t| (t.to_string(), process::capacity(p, t))).collect(),
-            volume: TANKS.iter().map(|&t| (t.to_string(), p.get(t, "Volume"))).collect(),
+            capacity: TANKS
+                .iter()
+                .map(|&t| (t.to_string(), process::capacity(p, t)))
+                .collect(),
+            volume: TANKS
+                .iter()
+                .map(|&t| (t.to_string(), p.get(t, "Volume")))
+                .collect(),
             totals: BTreeMap::new(),
             samples: BTreeMap::new(),
             sample_count: 0,
@@ -113,8 +122,13 @@ impl Plant {
             delivered: 0.0,
             cream_out: 0.0,
             auto: true,
-            areas: instances.iter()
-                .filter_map(|i| i.parent.as_ref().map(|parent| (i.name.clone(), parent.clone())))
+            areas: instances
+                .iter()
+                .filter_map(|i| {
+                    i.parent
+                        .as_ref()
+                        .map(|parent| (i.name.clone(), parent.clone()))
+                })
                 .collect(),
         };
         plant.initialise_volumes(p);
@@ -196,14 +210,32 @@ impl Plant {
                 add(tank, 500);
             }
         }
-        for unit in self.areas.values().collect::<std::collections::BTreeSet<_>>() {
+        for unit in self
+            .areas
+            .values()
+            .collect::<std::collections::BTreeSet<_>>()
+        {
             if p.addr(unit, "AlarmCount").is_none() {
                 continue;
             }
-            p.set(unit, "AlarmCount", f64::from(*count.get(unit.as_str()).unwrap_or(&0)));
-            p.set(unit, "HighestAlarm", f64::from(*priority.get(unit.as_str()).unwrap_or(&0)));
-            let running = self.programs.values().any(|ph| ph.unit == *unit && ph.running());
-            let held = self.programs.values().any(|ph| ph.unit == *unit && ph.state == crate::HELD);
+            p.set(
+                unit,
+                "AlarmCount",
+                f64::from(*count.get(unit.as_str()).unwrap_or(&0)),
+            );
+            p.set(
+                unit,
+                "HighestAlarm",
+                f64::from(*priority.get(unit.as_str()).unwrap_or(&0)),
+            );
+            let running = self
+                .programs
+                .values()
+                .any(|ph| ph.unit == *unit && ph.running());
+            let held = self
+                .programs
+                .values()
+                .any(|ph| ph.unit == *unit && ph.state == crate::HELD);
             p.flag(unit, "AnyPhaseRunning", running);
             p.flag(unit, "AnyPhaseHeld", held);
         }
@@ -317,7 +349,9 @@ mod tests {
         assert_eq!(p.get("TA100200", "Fill_MaxLevel"), 85.0);
         assert_eq!(p.get("TA100100_Empt", "IL4_Text"), 106.0);
         let other = p.s.clone();
-        let addr = p.addr("CI400100", "Circuit1_Target").ok_or("missing target")?;
+        let addr = p
+            .addr("CI400100", "Circuit1_Target")
+            .ok_or("missing target")?;
         p.text("CI400100", "Circuit1_Target", "TA100100");
         assert_eq!(other.read_bytes(addr.db, addr.start + 2, 8), b"TA100100");
         Ok(())
@@ -330,7 +364,8 @@ mod tests {
         ))?;
         assert!(p.addr("PL100001", "Unload_State").is_none());
         let mut phases = Vec::new();
-        let mut plant = crate::plant::start(&p, &instances, &mut phases).ok_or("old demo missing")?;
+        let mut plant =
+            crate::plant::start(&p, &instances, &mut phases).ok_or("old demo missing")?;
         assert_eq!(p.get("TA100100", "Level"), 35.0);
         assert_eq!(p.get("WW150100", "Prod_State"), f64::from(crate::RUNNING));
         plant.tick(&p, 0.5, 0.5);
@@ -351,9 +386,15 @@ mod tests {
             plant.tick(&p, 1.0);
             let stock = plant.volume.values().sum::<f64>();
             let difference = initial + plant.intake - plant.delivered - plant.cream_out - stock;
-            assert!(difference.abs() < 0.001, "balance {difference} at {}", plant.clock);
+            assert!(
+                difference.abs() < 0.001,
+                "balance {difference} at {}",
+                plant.clock
+            );
             parallel |= p.get("PL100001", "Flow") > 0.0 && p.get("PL100002", "Flow") > 0.0;
-            fault |= TANKS.iter().any(|t| p.on(t, "AnyPhaseHeld") && p.on(t, "AlarmCount"));
+            fault |= TANKS
+                .iter()
+                .any(|t| p.on(t, "AnyPhaseHeld") && p.on(t, "AlarmCount"));
             for (i, tank) in TANKS.iter().enumerate() {
                 filled[i] |= plant.running(tank, "Fill");
                 emptied[i] |= plant.volume[*tank] == 0.0;
@@ -361,7 +402,13 @@ mod tests {
             }
         }
         for (i, tank) in TANKS.iter().enumerate() {
-            assert!(filled[i] && emptied[i] && washed[i], "{tank}: fill={} empty={} wash={}", filled[i], emptied[i], washed[i]);
+            assert!(
+                filled[i] && emptied[i] && washed[i],
+                "{tank}: fill={} empty={} wash={}",
+                filled[i],
+                emptied[i],
+                washed[i]
+            );
         }
         assert!(parallel && fault);
         assert!(plant.delivered > initial);

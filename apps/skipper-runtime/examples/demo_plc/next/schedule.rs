@@ -57,14 +57,17 @@ impl Plant {
                 if p.get(tank, "CleanStatus") != 3.0 && self.idle(tank, "Empt") {
                     self.start(tank, "CIP");
                 }
-            } else if self.clock > 1.0 && !self.requested(tank) && !self.active(tank, "Fill") {
-                if p.get(tank, "Quality") != 3.0 && !self.active(tank, "Empt") {
-                    if p.get(tank, "Temp") > p.get(tank, "Cool_SP") + 0.1 {
-                        self.start(tank, "Cool");
-                    }
-                    if !self.active(tank, "Cool") && self.idle(tank, "Fill") {
-                        self.start(tank, "QC");
-                    }
+            } else if self.clock > 1.0
+                && !self.requested(tank)
+                && !self.active(tank, "Fill")
+                && !self.active(tank, "Empt")
+                && p.get(tank, "Quality") != 3.0
+            {
+                if p.get(tank, "Temp") > p.get(tank, "Cool_SP") + 0.1 {
+                    self.start(tank, "Cool");
+                }
+                if !self.active(tank, "Cool") && self.idle(tank, "Fill") {
+                    self.start(tank, "QC");
                 }
             }
         }
@@ -115,7 +118,10 @@ impl Plant {
             }
         }
         if self.routes.iter().any(|r| r.dest == LINE && r.ticket != 0)
-            && !self.routes.iter().any(|r| r.source == LINE && r.ticket != 0)
+            && !self
+                .routes
+                .iter()
+                .any(|r| r.source == LINE && r.ticket != 0)
         {
             let offset = self.serial as usize % STORAGE.len();
             for tank in STORAGE.into_iter().cycle().skip(offset).take(STORAGE.len()) {
@@ -133,7 +139,10 @@ impl Plant {
                 }
             }
         }
-        if self.routes.iter().any(|r| r.source == LINE && r.ticket != 0)
+        if self
+            .routes
+            .iter()
+            .any(|r| r.source == LINE && r.ticket != 0)
             && !self.requested(CREAM)
             && self.idle(CREAM, "Fill")
             && !self.active(CREAM, "QC")
@@ -246,6 +255,13 @@ impl Plant {
             }
             if key == "Fill" {
                 p.set(&name, "StepNo", 20.0);
+            }
+            if key == "Empt" && self.volume[&name] == 0.0 {
+                if let Some(agit) = self.programs.get_mut(&format!("{name}_Agit")) {
+                    if agit.automatic && agit.active() {
+                        agit.go(COMPLETE);
+                    }
+                }
             }
         }
     }

@@ -28,12 +28,25 @@ impl Plant {
             && p.get(CIP, &format!("{key}_Program")) != 2.0
             && phase.elapsed > 15.0;
         match code {
-            503 => washing && p.get(CIP, &format!("Return{}", i + 1)) < p.get(CIP, &format!("{key}_Temp")),
+            503 => {
+                washing
+                    && p.get(CIP, &format!("Return{}", i + 1)) < p.get(CIP, &format!("{key}_Temp"))
+            }
             504 => washing && p.get(&format!("AT400{stem}05"), "PV") < p.get(CIP, "Recover_Min"),
-            505 => phase.elapsed > 5.0 && phase.index > 0 && phase.index < 6
-                && p.get(CIP, &format!("Flow{}", i + 1)) < p.get(CIP, &format!("{key}_Flow")) * 0.8,
-            506 => p.on(&part("PV", target, 4), "Storing") || p.on(&part("PV", target, 5), "Storing"),
-            507 => p.on(&format!("PU400{stem}01"), "Storing") || p.on(&format!("PU400{stem}02"), "Storing"),
+            505 => {
+                phase.elapsed > 5.0
+                    && phase.index > 0
+                    && phase.index < 6
+                    && p.get(CIP, &format!("Flow{}", i + 1))
+                        < p.get(CIP, &format!("{key}_Flow")) * 0.8
+            }
+            506 => {
+                p.on(&part("PV", target, 4), "Storing") || p.on(&part("PV", target, 5), "Storing")
+            }
+            507 => {
+                p.on(&format!("PU400{stem}01"), "Storing")
+                    || p.on(&format!("PU400{stem}02"), "Storing")
+            }
             508 => !self.active(target, "CIP"),
             _ => false,
         }
@@ -41,7 +54,8 @@ impl Plant {
 
     pub fn assign_cip(&mut self, p: &Plc) {
         for ph in self.programs.values() {
-            if ph.key == "CIP" && ph.active()
+            if ph.key == "CIP"
+                && ph.active()
                 && self.circuit_for(&ph.unit, "CIP").is_none()
                 && !self.wash_queue.contains(&ph.unit)
             {

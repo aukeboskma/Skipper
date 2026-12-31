@@ -93,7 +93,9 @@ impl Plant {
             106 => v("Quality") != 3.0,
             107 => v("RemainTimeCleaned") <= 0.0,
             108 => self.routes.iter().any(|r| {
-                r.dest == unit && r.selected && v("Volume") > 0.0
+                r.dest == unit
+                    && r.selected
+                    && v("Volume") > 0.0
                     && p.string(unit, "Product") != p.string(&r.source, "Product")
             }),
             109 => v("Level") < v("Agit_LowLevel"),
@@ -104,28 +106,29 @@ impl Plant {
             202 => busy("Empt"),
             203 => busy("CIP"),
             204 => busy("Maint"),
-            205 => self.programs.values().any(|other| {
-                other.unit == unit && other.key != phase && other.active()
-            }),
+            205 => self
+                .programs
+                .values()
+                .any(|other| other.unit == unit && other.key != phase && other.active()),
             301 if p.addr(unit, "Quality").is_none() => false,
             301 => {
-                let second = self.routes.iter().any(|r| {
-                    r.selected && r.dest == unit && r.source == "PL100002"
-                });
+                let second = self
+                    .routes
+                    .iter()
+                    .any(|r| r.selected && r.dest == unit && r.source == "PL100002");
                 failed(&part("PV", if second { 12 } else { 1 }))
             }
             302 => failed(&part("PV", 2)),
             303 => failed(if raw { "PU100050" } else { "PU200010" }),
-            304 if raw => self.routes.iter().any(|r| {
-                r.selected && r.dest == unit && failed(super::bay_pump(&r.source))
-            }),
+            304 if raw => self
+                .routes
+                .iter()
+                .any(|r| r.selected && r.dest == unit && failed(super::bay_pump(&r.source))),
             304 => failed(pump),
             305 | 306 => failed(&part("RW", 3)) || p.on(&part("RW", 3), "IsolatorOff"),
             307 => {
                 let motor = part("RW", 3);
-                ph.elapsed > 5.0
-                    && matches!(index, 1 | 2)
-                    && p.get(&motor, "Toerental") < 1.0
+                ph.elapsed > 5.0 && matches!(index, 1 | 2) && p.get(&motor, "Toerental") < 1.0
             }
             308 => failed(&part("PV", 9)),
             309 if tank => failed(&part("TT", 11)),
@@ -133,7 +136,11 @@ impl Plant {
             309 => failed("TT150160"),
             310 => failed(&part("LT", 10)),
             312 if unit == "DL200100" => failed("FT200020"),
-            312 => failed(if unit == "PL100002" { "FT100021" } else { "FT100020" }),
+            312 => failed(if unit == "PL100002" {
+                "FT100021"
+            } else {
+                "FT100020"
+            }),
             315 => failed("PU150120"),
             316 => running && index >= 2 && p.get("TT150160", "PV") < p.get("TIC150160", "SP"),
             317 => p.get("PDT150211", "PV") < v("Prod_DP"),
@@ -142,25 +149,37 @@ impl Plant {
             320 => failed(if unit == LINE { "PU150200" } else { "CV400110" }),
             321 => failed("PU400201") || failed("PU400301"),
             322 => failed("AT400505") || failed("AT400605"),
-            323 => running && index > 1 && p.get("MO160101", "Toerental") < p.get("MO160101", "MinSpeed"),
+            323 => {
+                running
+                    && index > 1
+                    && p.get("MO160101", "Toerental") < p.get("MO160101", "MinSpeed")
+            }
             324 => failed("AT160110"),
             325 => failed("PU450101"),
             326 => failed("CV450201"),
             327 => {
-                let pressure = if phase == "Air" { "AirPressure" } else { "SteamPressure" };
+                let pressure = if phase == "Air" {
+                    "AirPressure"
+                } else {
+                    "SteamPressure"
+                };
                 v(pressure) < 3.0
             }
             328 => failed("MO450301"),
             401 if phase == "Deliver" => !routes.any(|r| r.dest == unit),
-            401 if tank => self.routes.iter().any(|r| {
-                r.selected && r.dest == unit && self.source_lost(p, r)
-            }),
+            401 if tank => self
+                .routes
+                .iter()
+                .any(|r| r.selected && r.dest == unit && self.source_lost(p, r)),
             401 if unit == SEPARATOR => !self.active(LINE, "Prod"),
             401 => !routes.any(|r| r.dest == unit),
-            402 if phase == "Unload" => routes.any(|r| r.source == unit && self.destination_lost(p, r)),
-            402 if tank => self.routes.iter().any(|r| {
-                r.selected && r.source == unit && self.destination_lost(p, r)
-            }),
+            402 if phase == "Unload" => {
+                routes.any(|r| r.source == unit && self.destination_lost(p, r))
+            }
+            402 if tank => self
+                .routes
+                .iter()
+                .any(|r| r.selected && r.source == unit && self.destination_lost(p, r)),
             402 if unit == SEPARATOR => p.get(CREAM, "Level") >= p.get(CREAM, "Fill_MaxLevel"),
             402 if unit == CIP => !self.circuits.iter().any(Option::is_some),
             402 => !routes.any(|r| r.source == unit),
@@ -205,6 +224,9 @@ impl Plant {
     }
 }
 
-pub(super) fn catalog(p: &Plc, names: impl Iterator<Item = String>) -> BTreeMap<String, Vec<Condition>> {
+pub(super) fn catalog(
+    p: &Plc,
+    names: impl Iterator<Item = String>,
+) -> BTreeMap<String, Vec<Condition>> {
     names.map(|name| (name.clone(), read(p, &name))).collect()
 }

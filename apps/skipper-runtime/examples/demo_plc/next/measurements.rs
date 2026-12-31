@@ -38,7 +38,9 @@ fn controller(p: &Plc, name: &str, phase_sp: f64, actual: f64, active: bool) -> 
     } else {
         0.0
     };
-    let cv = cv.max(p.get(name, "MinOutput")).min(p.get(name, "MaxOutput"));
+    let cv = cv
+        .max(p.get(name, "MinOutput"))
+        .min(p.get(name, "MaxOutput"));
     p.set(name, "SP", sp);
     p.set(name, "PhaseSP", phase_sp);
     p.set(name, "PV", actual);
@@ -105,13 +107,26 @@ impl Plant {
         meter(p, "PT150210", 3.2 + noise);
         p.set(LINE, "DeltaP", meter(p, "PDT150211", 0.6 + noise));
         p.set(LINE, "HoldTime", p.get(LINE, "Prod_Hold"));
-        let fat = meter(p, "AT160110", p.get(SEPARATOR, "Separate_Fat") + noise * 0.2);
-        let cv = controller(p, "AIC160110", p.get(SEPARATOR, "Separate_Fat"), fat,
-            self.running(SEPARATOR, "Separate"));
+        let fat = meter(
+            p,
+            "AT160110",
+            p.get(SEPARATOR, "Separate_Fat") + noise * 0.2,
+        );
+        let cv = controller(
+            p,
+            "AIC160110",
+            p.get(SEPARATOR, "Separate_Fat"),
+            fat,
+            self.running(SEPARATOR, "Separate"),
+        );
         p.set("CV160111", "SP", cv);
         p.set(SEPARATOR, "Fat", fat);
         p.set(SEPARATOR, "Speed", p.get("MO160101", "Toerental"));
-        p.set(SEPARATOR, "Temp", meter(p, "TT160120", p.get(SEPARATOR, "Separate_Temp") + noise));
+        p.set(
+            SEPARATOR,
+            "Temp",
+            meter(p, "TT160120", p.get(SEPARATOR, "Separate_Temp") + noise),
+        );
         let active = self.circuits.iter().any(Option::is_some);
         let target = p.get(CIP, "Prepare_Temp");
         let temp = approach(p, CIP, "Temp", target + noise, dt, 10.0);

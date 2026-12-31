@@ -56,7 +56,8 @@ impl Plant {
             0 => {
                 let agitator = super::part("RW", tank, 3);
                 next = time >= p.get(tank, "QC_MixTime") / 10.0
-                    && (p.on(&agitator, "Fwd_FB") || p.get(tank, "Level") < p.get(tank, "Agit_LowLevel"));
+                    && (p.on(&agitator, "Fwd_FB")
+                        || p.get(tank, "Level") < p.get(tank, "Agit_LowLevel"));
             }
             1 => next = time >= 5.0,
             2 => {
