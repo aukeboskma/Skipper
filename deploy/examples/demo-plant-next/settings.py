@@ -1,11 +1,11 @@
-"""Tank settings. Byte offsets are fixed, including for the two simpler tanks."""
+"""Tank settings. Byte offsets are fixed, across all product tanks."""
 
 from common import Setting as S
 
 # Manual entry limits are wider than the acceptance window. A bad sample must be recordable.
 # key, EN, NL, unit, entry range, nominal limits, decimals
 SAMPLES = [
-    ("Fat", "Fat", "Vet", "%", 0, 15, 3.2, 5.2, 2),
+    ("Fat", "Fat", "Vet", "%", 0, 60, 3.2, 5.2, 2),
     ("Protein", "Protein", "Eiwit", "%", 0, 10, 2.8, 4.2, 2),
     ("PH", "pH", "pH", "", 0, 14, 6.6, 6.8, 2),
     ("Temp", "Sample temperature", "Monstertemperatuur", "°C", -5, 50, 1, 6, 1),
@@ -27,7 +27,7 @@ SETTINGS = {
         S("Empt_FlushAmount", 112, "Push through line", "Naar de leiding", "l", 150, 0, 1000),
     ],
     "Agit": [
-        S("Agit_Auto", 140, "Auto start (0/1)", "Autostart (0/1)", "", 1, 0, 1, 0, "INT"),
+        S("Agit_Auto", 140, "Auto start", "Autostart", "", 1, 0, 1, 0, "INT"),
         S("Agit_OnTime", 144, "Run time", "Draaitijd", "s", 180, 5, 3600),
         S("Agit_OffTime", 148, "Pause", "Pauze", "s", 600, 0, 7200),
         S("Agit_LowLevel", 152, "Level for low speed", "Niveau voor laag toerental", "%", 12, 5, 60, 1),
@@ -41,7 +41,7 @@ SETTINGS = {
         S("Cool_MaxTime", 176, "Maximum cooling time", "Maximale koeltijd", "min", 90, 1, 360),
     ],
     "CIP": [
-        S("CIP_Program", 180, "Program no.", "Programma", "", 1, 0, 2, 0, "INT", "Demo_Programs"),
+        S("CIP_Program", 180, "CIP program", "CIP-programma", "", 1, 0, 2, 0, "INT", "Demo_Programs"),
         S("CIP_AgitSpeed", 184, "Agitator", "Roerwerk", "rpm", 30, 0, 90),
         S("CIP_ReturnSpeed", 188, "Return pump", "Retourpomp", "rpm", 1450, 300, 2900),
         S("CIP_DripTime", 192, "Drip time", "Uitlektijd", "s", 60, 0, 600),

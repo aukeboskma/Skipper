@@ -2,6 +2,7 @@
 
 from typing import NamedTuple
 
+
 def nl(text):
     return {"nl": text}
 
@@ -36,7 +37,8 @@ class Setting(NamedTuple):
     def attribute(self):
         assert self.low <= self.start <= self.high
         return attr(self.name, self.kind, self.byte, self.en, self.dutch, unit=self.unit, parameter=True,
-                    access="read_write", operate={"function": "parameter.write", "confirm": "confirm"},
+                    access="read_write", operate={"function": "parameter.write", "confirm": "confirm",
+                                                  "limits": {"min": self.low, "max": self.high}},
                     **({"text_list": self.listing} if self.listing else {}))
 
 
@@ -45,3 +47,19 @@ def starts(settings, **values):
 
 
 CONDITIONS = "Demo_Conditions"
+
+
+def condition_fields(name, interlocks, running_faults):
+    conditions = []
+    for kind, bit_at, text_at, numbers, en, nl_text in (
+        ("IL", 20, 32, interlocks, "Interlock", "Vergrendeling"),
+        ("RF", 24, 64, running_faults, "Running fault", "Bedrijfsstoring"),
+    ):
+        assert len(numbers) <= 16, f"{name}: there is room for 16"
+        for n, number in enumerate(numbers):
+            conditions += [
+                attr(f"{kind}{n + 1}", "BOOL", (bit_at + n // 8, n % 8), f"{en} {n + 1}", f"{nl_text} {n + 1}", scan_group="fast", historize=True),
+                attr(f"{kind}{n + 1}_Text", "INT", text_at + 2 * n, f"Text of {en.lower()} {n + 1}", f"Tekst van {nl_text.lower()} {n + 1}",
+                     text_list=CONDITIONS, historize=True, sim_start=str(number)),
+            ]  # fmt: skip
+    return conditions

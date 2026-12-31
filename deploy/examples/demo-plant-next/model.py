@@ -3,8 +3,12 @@
 import json
 from pathlib import Path
 
-from common import CONDITIONS, alarm, attr, nl, starts
-from devices import MODULES, equipment
+from common import CONDITIONS, alarm, attr, condition_fields, nl, starts
+from process import AREAS, GROUPS, PROGRAMS, SETPOINTS, plc
+from units import READINGS, TANKS, UNITS
+from transfers import TRANSFER, transfers
+from devices import MODULES
+from inventory import equipment
 from settings import SAMPLES, SETTINGS
 
 HERE = Path(__file__).parent
@@ -42,10 +46,34 @@ REASONS = {
     312: ("Flow signal unreliable", "Debietmeting onbetrouwbaar"),
     313: ("Local isolator off", "Werkschakelaar uit"),
     314: ("Reserved by a phase", "In gebruik door een fase"),
+    315: ("Product pump fault", "Storing productpomp"),
+    316: ("Holding temperature low", "Houdtemperatuur te laag"),
+    317: ("Pressure difference low", "Drukverschil te laag"),
+    318: ("Diversion valve fault", "Storing omloopklep"),
+    319: ("Bowl drive fault", "Storing trommelaandrijving"),
+    320: ("Heater fault", "Storing verwarmer"),
+    321: ("Dosing pump fault", "Storing doseerpomp"),
+    322: ("Conductivity signal unreliable", "Geleiding onbetrouwbaar"),
+    323: ("Bowl speed too low", "Trommel te langzaam"),
+    324: ("Fat signal unreliable", "Vetmeting onbetrouwbaar"),
+    325: ("Ice water pump fault", "Storing ijswaterpomp"),
+    326: ("Steam valve fault", "Storing stoomklep"),
+    327: ("Pressure too low", "Druk te laag"),
+    328: ("Compressor fault", "Storing compressor"),
+    329: ("Transfer pump fault", "Storing transportpomp"),
+    330: ("Route valve fault", "Storing routeklep"),
     401: ("Source not available", "Bron niet beschikbaar"),
     402: ("Destination not available", "Bestemming niet beschikbaar"),
     403: ("No flow", "Geen debiet"),
     404: ("No ice water", "Geen ijswater"),
+    405: ("No steam", "Geen stoom"),
+    406: ("Hose not connected", "Slang niet aangesloten"),
+    407: ("No water supply", "Geen watertoevoer"),
+    408: ("No compressed air", "Geen perslucht"),
+    409: ("Source lost", "Bron weggevallen"),
+    410: ("Destination lost", "Bestemming weggevallen"),
+    411: ("Destination full", "Bestemming vol"),
+    412: ("Route occupied", "Route bezet"),
     501: ("Select a CIP program", "Kies een CIP-programma"),
     502: ("CIP circuit busy", "CIP-circuit bezet"),
     503: ("CIP return too cold", "CIP-retour te koud"),
@@ -70,6 +98,10 @@ STEPS = {
         ("Fill", "Vullen"), ("Flush the line", "Leiding naspoelen"), ("Drain the line", "Leiding uitlekken")),
     "Demo_Fill_Slow": {1: ("Open the inlet", "Inlaat openen"), 2: ("Fill slowly", "Langzaam vullen"),
                        5: ("Fill", "Vullen"), 8: ("Drain the line", "Leiding uitlekken")},
+    "Demo_Cream_Fill": numbered(("Cool cream line", "Roomleiding koelen"), ("Open inlet", "Inlaat openen"),
+                                 ("Fill gently", "Rustig vullen"), ("Clear line", "Leiding legen")),
+    "Demo_Dispatch_Empty": numbered(("Check hose", "Slang controleren"), ("Start slowly", "Langzaam starten"),
+                                     ("Load", "Laden"), ("Clear hose", "Slang legen")),
     "Demo_Phase_Empty": numbered(
         ("Open the route", "Route openen"), ("Empty", "Legen"), ("Rinse from above", "Van boven naspoelen"),
         ("Push product out", "Leiding leegduwen"), ("Drain the line", "Leiding uitlekken")),
@@ -93,6 +125,8 @@ LISTS = {
                              ("Released", "Vrijgegeven"), ("Rejected", "Afgekeurd")),
     "Demo_Clean": numbered(("Dirty", "Vuil"), ("Cleaning", "In reiniging"), ("Clean", "Schoon"), ("Expired", "Verlopen")),
     "Demo_Programs": numbered(("Full wash", "Volledige reiniging"), ("Water rinse", "Waterspoeling")),
+    "Demo_DriveFault": numbered(("No fault", "Geen storing"), ("Overcurrent", "Overstroom"),
+                                  ("Overheated", "Te warm"), ("Drive link lost", "Verbinding weg")),
     "Demo_Batch": {10: ("Fill", "Vullen"), 20: ("Store", "Bewaren"), 30: ("Empty", "Legen")},
 }
 # ---------------------------------------------------------------- phases
@@ -121,18 +155,7 @@ def phase_template(name, text, dutch, interlocks, running_faults):
     A condition is a bit, true = blocks (`IL1`... from byte 20, `RF1`... from byte 24), and the number of its text
     (`IL1_Text`... from byte 32, `RF1_Text`... from byte 64). `sim_start` is what the simulated PLC sends as number.
     """
-    conditions = []
-    for kind, bit_at, text_at, numbers, en, nl_text in (
-        ("IL", 20, 32, interlocks, "Interlock", "Vergrendeling"),
-        ("RF", 24, 64, running_faults, "Running fault", "Bedrijfsstoring"),
-    ):
-        assert len(numbers) <= 16, f"{name}: there is room for 16"
-        for n, number in enumerate(numbers):
-            conditions += [
-                attr(f"{kind}{n + 1}", "BOOL", (bit_at + n // 8, n % 8), f"{en} {n + 1}", f"{nl_text} {n + 1}", scan_group="fast", historize=True),
-                attr(f"{kind}{n + 1}_Text", "INT", text_at + 2 * n, f"Text of {en.lower()} {n + 1}", f"Tekst van {nl_text.lower()} {n + 1}",
-                     text_list=CONDITIONS, historize=True, sim_start=str(number)),
-            ]  # fmt: skip
+    conditions = condition_fields(name, interlocks, running_faults)
     return {"name": name, "level": "equipment_module", "parent": "Demo_Phase", "description": text,
             "description_i18n": nl(dutch), "attributes": conditions}  # fmt: skip
 
@@ -149,8 +172,22 @@ PHASES = {
                          [103, 201, 202, 203, 306, 601], [602, 603, 305]),
     "Maint": phase_template("Demo_Phase_Maint", "Maintenance", "Onderhoud", [110, 205], []),
 }
-PHASES_AT = {key: 300 + i * PHASE_SIZE for i, key in enumerate(PHASES)}
-LISTS["Demo_Owner"] = numbered(("Free", "Vrij"), *((p["description"], p["description_i18n"]["nl"]) for p in PHASES.values()))
+PROCESS_PHASES = {}
+for key, (en, dutch, il, rf, steps) in PROGRAMS.items():
+    code = "Demo_Phase_" + key
+    PROCESS_PHASES[key] = phase_template(code, en, dutch, il, rf)
+    LISTS[code] = numbered(*steps)
+
+# A service tank supplies a line. It needs no milk release or product flushing.
+SERVICE = {
+    "Fill": phase_template("Demo_Service_Fill", "Fill", "Vullen", [102, 202, 204, 105], [301, 104, 401, 310, 311]),
+    "Empt": phase_template("Demo_Service_Empty", "Empty", "Legen", [103, 201, 204, 402], [302, 403, 311]),
+    "CIP": phase_template("Demo_Line_CIP", "Clean", "Reinigen", [205, 501, 502, 311], [503, 504, 505, 506, 507, 508]),
+}
+LISTS["Demo_Service_Fill"] = numbered(("Check supply", "Aanvoer controleren"), ("Fill", "Vullen"), ("Close inlet", "Inlaat sluiten"))
+LISTS["Demo_Service_Empty"] = numbered(("Open outlet", "Uitlaat openen"), ("Supply line", "Leiding voeden"), ("Close outlet", "Uitlaat sluiten"))
+LISTS["Demo_Line_CIP"] = STEPS["Demo_Phase_CIP"]
+LISTS["Demo_Owner"] = numbered(("Free", "Vrij"), *((p["description"], p["description_i18n"]["nl"]) for p in [*PHASES.values(), *PROCESS_PHASES.values()]))
 TEXT_LISTS = [
     {"name": name, "texts": {str(no): {"en": en, "nl": dutch} for no, (en, dutch) in sorted(texts.items())}}
     for name, texts in LISTS.items()
@@ -161,9 +198,7 @@ BATCH = {"batch_id": "BatchID", "step": "StepNo", "work_id": "WorkID",
          "product": "Product", "recipe": "Recipe", "held": "AnyPhaseHeld"}
 
 
-def aliases(key):
-    base = PHASES_AT[key]
-    phase = PHASES[key]
+def aliases(key, phase, base):
     # The simulator handles a command once, on the tank. Include its two summary bits there too.
     for a, offset in zip(PHASE["attributes"][:3], (0, 2, 4)):
         name = a["name"]
@@ -187,7 +222,7 @@ TANK_STATUS = [
     attr("Temp", "REAL", 8, "Temperature", "Temperatuur", unit="°C", historize=True, log_deadband=0.1, role="analog"),
     attr("ManwayOpen", "BOOL", (12, 0), "Manway open", "Mangat open", historize=True,
          alarms=[alarm("MANWAY", 300, "Manway open", "Mangat open")]),
-    attr("AnyPhaseRunning", "BOOL", (12, 1), "A phase is running", "Er loopt een fase"),
+    attr("AnyPhaseRunning", "BOOL", (12, 1), "A phase is running", "Er loopt een fase", historize=True),
     attr("AnyPhaseHeld", "BOOL", (12, 2), "A phase is held", "Er staat een fase in held", historize=True),
     attr("Weight", "REAL", 16, "Weight", "Gewicht", unit="kg", role="analog"),
     attr("LowLevel", "BOOL", (13, 0), "Low level", "Laag niveau", historize=True),
@@ -214,68 +249,131 @@ LAB = [
          operate={"function": "value.write", "entry": {"min": lo, "max": hi}})
     for i, (key, en, dutch, unit, lo, hi, *_) in enumerate(SAMPLES)
 ]
-BASIC = ("Fill", "Empt")
+SERVICE_TANKS = ("Balance", "Solution", "Water")
+PHASE_ORDER = ("Fill", "Agit", "Cool", "QC", "Empt", "CIP", "Maint")
+BATCH_KEYS = ("BatchID", "WorkID", "StepNo", "Product", "Recipe", "AnyPhaseHeld", "AnyPhaseRunning")
+UNIT_PHASES = {"Tank": PHASES}
+UNIT_SETTINGS = {"Tank": SETTINGS}
+for group, keys in GROUPS.items():
+    UNIT_PHASES[group] = {k: (PROCESS_PHASES.get(k) or SERVICE.get(k) or PHASES[k]) for k in keys}
+    UNIT_SETTINGS[group] = {k: SETPOINTS.get(k, SETTINGS.get(k, [])) for k in keys}
+    if group in SERVICE_TANKS:
+        UNIT_SETTINGS[group]["Storage"] = SETTINGS["Storage"]
+    # Service tanks have no product rinse sequence, lines have no tank agitator.
+    for k, keep in {"Fill": ["Fill_MaxLevel"], "Empt": ["Empt_EmptyDelay"],
+                    "CIP": ["CIP_Program", "CIP_ReturnSpeed", "CIP_DripTime"]}.items():
+        if k in keys:
+            UNIT_SETTINGS[group][k] = [s for s in SETTINGS[k] if s.name in keep]
+
+AREA = {"name": "Demo_Area", "level": "area", "parameters": ["db", "base"], "attributes": [
+    attr("HighestAlarm", "INT", 0, "Highest alarm priority", "Hoogste prioriteit", historize=True),
+    {"name": "AnyPhaseRunning", "data_type": "BOOL", "description": "Phase running",
+     "description_i18n": nl("Fase loopt"), "historize": True},
+    {"name": "AnyPhaseHeld", "data_type": "BOOL", "description": "Phase held",
+     "description_i18n": nl("Fase gepauzeerd"), "historize": True},
+    attr("AlarmCount", "INT", 4, "Active alarms", "Actieve alarmen", historize=True)],
+    "description": "Part of the demo plant", "description_i18n": nl("Deel van de demofabriek")}
+DEVICES = [{"name": f"PLC{n}", "kind": "s7", "address": f"127.0.0.1:{10102+n}", "rack": 0, "slot": 2,
+            "scan_groups": {"default": 1000, "fast": 500}} for n in (1, 2)]
+INSTANCES = []
 
 
-def tank_settings(keys):
-    return [s for group in (*keys, "Storage") for s in SETTINGS.get(group, [])]
+def add(name, template, parent, device, db, base, en, dutch, overrides):
+    obj = {"name": name, "template": template, "device": device, "description": en, "description_i18n": nl(dutch),
+           "overrides": overrides, "parameters": {"db": str(db), "base": str(base)}}
+    if parent:
+        obj["parent"] = parent
+    INSTANCES.append(obj)
 
 
-def tank_template(name, keys, extra):
-    return {"name": name, "level": "unit", "parameters": ["db", "base"], "batch": BATCH,
-            "description": "Raw milk tank", "description_i18n": nl("Rauwemelktank"),
-            "attributes": [*TANK_STATUS, *extra, *(a for key in keys for a in aliases(key)),
-                           *(s.attribute() for s in tank_settings(keys))]}
+for area, (section, en, dutch) in AREAS.items():
+    units = [name for name, parent, *_ in UNITS + TANKS if parent == area]
+    data = starts([], HighestAlarm=0, AlarmCount=0)
+    for field in ("AnyPhaseRunning", "AnyPhaseHeld"):
+        formula = " or ".join(f"{name}.{field}" for name in units)
+        data[field] = {"calc": {"formula": formula, "every_s": 1}}
+    add(area, "Demo_Area", None, plc(section), 90, section * 8, en, dutch, data)
 
 
-TANK = tank_template("Demo_Tank", PHASES, LAB)
-BUFFER = tank_template("Demo_Buffer", BASIC, [])
-AREA = {"name": "Demo_Area", "level": "area", "parameters": [], "attributes": [],
-        "description": "Part of the demo plant", "description_i18n": nl("Deel van de demofabriek")}  # fmt: skip
-DEVICES = [{"name": "PLC1", "kind": "s7", "address": "127.0.0.1:10103", "rack": 0, "slot": 2, "scan_groups": {"default": 1000, "fast": 500}}]
-INSTANCES = [{"name": "Intake", "template": "Demo_Area", "description": "Raw milk intake", "description_i18n": nl("Ontvangst rauwe melk")}]
+def settings(group):
+    return [s for items in UNIT_SETTINGS[group].values() for s in items]
 
 
-def tank(number, level, temp, quality, steps=None, **settings):
-    """Retain the two-phase example for the other bays, including its alternate program."""
-    name = f"TA100{number}00"
-    keys = PHASES if number == 1 else BASIC
-    steps = steps or {}
-
-    def add(obj, template, parent, base, en, dutch, overrides):
-        INSTANCES.append({"name": obj, "template": template, "parent": parent, "device": "PLC1",
-                          "description": en, "description_i18n": nl(dutch), "overrides": overrides,
-                          "parameters": {"db": str(100 + number), "base": str(base)}})
-
-    values = starts(tank_settings(keys), Level=level, Temp=temp, Quality=quality, CleanStatus=3,
-                    RemainTimeCleaned=8, ActualProductTime=60 * number, BatchID=100800 + number,
-                    WorkID=10080, StepNo=20, Product="RM", Recipe="RM01", **settings)
-    for key, own in steps.items():
-        values[key + "_StepNo"] = {"text_list": own}
-    add(name, TANK["name"] if number == 1 else BUFFER["name"], "Intake", 0,
-        f"Raw milk tank {number}", f"Rauwemelktank {number}", values)
-
-    for key in keys:
-        template = PHASES[key]
-        overrides = {"StepNo": {"text_list": steps[key]}} if key in steps else {}
-        # Initial snapshot only. The demo PLC will evaluate these on every scan in round 4.
-        if key == "Empt" and quality != 3:
-            overrides.update(starts([], IL="true", IL4="true"))
-        if key in ("CIP", "Maint"):
-            overrides.update(starts([], IL="true", IL1="true"))
-        add(name + "_" + key, template["name"], name, PHASES_AT[key],
-            template["description"], template["description_i18n"]["nl"], overrides)
+def slots(group):
+    for i, (key, phase) in enumerate(UNIT_PHASES[group].items()):
+        yield key, phase, 300 + i * PHASE_SIZE
 
 
-tank(1, 35, 5.2, 2, SampleFat=4.05, SampleProtein=3.45, SamplePH=6.72, SampleTemp=6.4)
-tank(2, 60, 4.8, 3, steps={"Fill": "Demo_Fill_Slow"}, Fill_MaxLevel=85, Fill_DrainTime=20,
-     Empt_EmptyDelay=30, Empt_FlushAmount=200)
-tank(3, 18, 4.5, 1)
-INSTANCES.extend(equipment({obj["name"]: obj for obj in INSTANCES if obj["template"] in ("Demo_Tank", "Demo_Buffer")}))
+def unit_template(group, en, dutch):
+    if group == "Tank":
+        data = TANK_STATUS + LAB
+    elif group in SERVICE_TANKS:
+        data = [a for a in TANK_STATUS if a["name"] != "Quality"]
+    else:
+        data = [a for a in TANK_STATUS if a["name"] in BATCH_KEYS] + READINGS[group]
+    return {"name": "Demo_" + group, "level": "unit", "parameters": ["db", "base"], "batch": BATCH,
+            "description": en, "description_i18n": nl(dutch),
+            "attributes": [*data, *(a for slot in slots(group) for a in aliases(*slot)),
+                           *(s.attribute() for s in settings(group))]}
+
+
+def unit(name, area, group, db, en, dutch, values, steps=None):
+    device = plc(AREAS[area][0])
+    index = db % 10
+    init = dict(Product="RM", WorkID=db * 10, BatchID=db * 100 + 1, StepNo=20)
+    if group == "Tank" and area == "Intake":
+        init.update(BatchID=100800 + db - 100, WorkID=10080)
+    if "Level" in values:
+        level = values["Level"]
+        init.update(Volume=level * 500, Weight=level * 500, LowLevel=str(level <= 1).lower(),
+                    CleanStatus=3, RemainTimeCleaned=8, ActualProductTime=60 * index)
+    if group == "Tank":
+        init.update(SampleFat=3.5 if area == "Storage" else 4.05, SampleProtein=3.45,
+                    SamplePH=6.72, SampleTemp=values["Temp"])
+    init.update(values)
+    if group == "Utilities":
+        init.update(Product="UT", WorkID=0, BatchID=0, StepNo=0)
+    init["Recipe"] = init["Product"] + "01"
+    overrides = starts(settings(group), **init)
+    add(name, "Demo_" + group, area, device, db, 0, en, dutch, overrides)
+    # Initial snapshot. Use the same reason codes as the phase lists.
+    blocked = set()
+    if "Level" in values:
+        blocked.add(110 if level > 1 else 103)
+    if group == "Tank":
+        if level < float(overrides["Agit_LowLevel"]["sim_start"]):
+            blocked.add(109)
+        blocked.add(601 if values["Quality"] == 3 else 106)
+    for key, phase, base in slots(group):
+        active = {a["name"][:-5]: "true" for a in phase["attributes"] if a["name"].startswith("IL")
+                  and a["name"].endswith("_Text") and int(a["sim_start"]) in blocked}
+        initial = starts([], State=512, IL=str(bool(active)).lower(), **active)
+        overrides[key + "_State"] = initial["State"]
+        overrides[key + "_IL"] = initial["IL"]
+        if steps and key in steps:
+            initial["StepNo"] = overrides[key + "_StepNo"] = {"text_list": steps[key]}
+        add(name + "_" + key, phase["name"], name, device, db, base,
+            phase["description"], phase["description_i18n"]["nl"], initial)
+
+
+UNIT_TYPES = {"Tank": ("Product tank", "Producttank"), "Bay": ("Unloading bay", "Losplaats"),
+              "Solution": ("Cleaning solution tank", "Tank voor reinigingsmiddel")}
+for name, area, group, db, en, dutch, values in UNITS:
+    UNIT_TYPES.setdefault(group, (en, dutch))
+    unit(name, area, group, db, en, dutch, values)
+for name, area, db, en, dutch, product, level, temp, quality, steps, values in TANKS:
+    unit(name, area, "Tank", db, en, dutch, dict(Product=product, Level=level, Temp=temp, Quality=quality, **values), steps)
+
+OBJECTS = {obj["name"]: obj for obj in INSTANCES}
+INSTANCES.extend(equipment(OBJECTS))
+INSTANCES.extend(transfers(OBJECTS))
+TEMPLATES = [AREA, PHASE, *PHASES.values(), *SERVICE.values(), *PROCESS_PHASES.values(),
+             *(unit_template(group, *texts) for group, texts in UNIT_TYPES.items()), *MODULES, TRANSFER]
+
 
 def write(name, value):
     (HERE / name).write_text(json.dumps(value, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":
-    write("demo-plant.json", {"templates": [AREA, PHASE, *PHASES.values(), TANK, BUFFER, *MODULES], "instances": INSTANCES, "devices": DEVICES})
+    write("demo-plant.json", {"templates": TEMPLATES, "instances": INSTANCES, "devices": DEVICES})
