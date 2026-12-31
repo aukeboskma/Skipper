@@ -15,6 +15,7 @@
                                               terug naar internet met: update-server internet,
                                               testen met: update-server check
   skipper-fleet demo                          de demofabriek met zijn beelden toevoegen (met plc-sim)
+  skipper-fleet demo --remove                 de demofabriek weer weghalen; je eigen objecten en beelden blijven
   skipper-fleet switch <paar>                 de reserve actief maken, bijvoorbeeld plc-1
   skipper-fleet backup                        back-up van configuratie en audit trail
   skipper-fleet restore <bestand>             configuratie terugzetten; met --audit ook de audit trail,
@@ -906,6 +907,12 @@ def cmd_update_server(args):
 def cmd_demo(args):
     fleet = load()
     names = order(fleet, by_role(fleet, "plc"))
+    if args.remove:
+        if not names:
+            raise Failed("er is geen PLC-server in de lijst")
+        remote(fleet["vms"][names[0]]["address"], "skipper-node demo-remove")
+        return print("De demofabriek is weg. Ververs de pagina in de browser.\n"
+                     "De VM plc-sim is nu niet meer nodig: sudo skipper-fleet remove <naam>, daarna sudo skipper-fleet apply")
     if not by_role(fleet, "plc-sim") or not names:
         raise Failed("de demo heeft een VM met de rol plc-sim nodig en een PLC-server")
     newest = package_version()
@@ -915,7 +922,7 @@ def cmd_demo(args):
     remote(fleet["vms"][names[0]]["address"], "skipper-node demo")
     print("De demofabriek staat erin. Open Procesbeelden en ververs de pagina.\n"
           "Zijn alle PLC's gesimuleerd, dan kun je inloggen als kijker, operator, ontvangst, onderhoud, teamleider of engineer. Het wachtwoord is de naam.\n"
-          "Had je zelf al beelden, dan blijft je eigen scherm staan. Open de demo dan met /hmi?layout=Demo&d=Demo%20overview")
+          "Had je zelf al beelden, dan blijft je eigen scherm staan. Open de demo dan met /hmi?layout=Demo&d=Demo%20flow")
 
 
 def cmd_reader(args):
@@ -1020,6 +1027,7 @@ def main():
                     ("update-server", cmd_update_server), ("switch", cmd_switch), ("demo", cmd_demo), ("backup", cmd_backup), ("restore", cmd_restore), ("password", cmd_password), ("reader", cmd_reader)]:  # fmt: skip
         commands[name] = add(name, f)
     commands["list"][0].add_argument("--json", action="store_true")
+    commands["demo"][0].add_argument("--remove", action="store_true")
     commands["create"][0].add_argument("host", nargs="?")
     commands["create"][0].add_argument("names", nargs="*")
     commands["create"][0].add_argument("--first")

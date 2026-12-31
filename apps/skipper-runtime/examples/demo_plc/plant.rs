@@ -1,4 +1,4 @@
-//! The demo plant of `deploy/examples/demo-plant`: valves, pumps and measurements that follow
+//! The demo plant of `deploy/examples/demo-plant-old`: valves, pumps and measurements that follow
 //! the phases of the tanks and the pasteuriser, so that its P&ID displays tell one story.
 //!
 //! * A tank that fills opens its inlet, one that empties its outlet; the pumps run along. With

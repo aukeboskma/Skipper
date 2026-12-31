@@ -14,6 +14,7 @@
 #   sudo deploy/setup-demo-screen.sh <import.json> [gebruikersnaam]
 #   sudo deploy/setup-demo-screen.sh --empty [gebruikersnaam]
 #   sudo deploy/setup-demo-screen.sh --demo
+#   sudo deploy/setup-demo-screen.sh --remove-demo
 #
 # Met --empty krijg je een lege Skipper: geen gesimuleerde PLC en geen objecten (stap 2 en 3
 # vervallen). Bedoeld voor een test met een echte PLC, zie docs/test-s7-300.md.
@@ -21,6 +22,7 @@
 # Met --demo krijg je de demofabriek van deploy/examples/demo-plant, zonder vragen: twee
 # gesimuleerde PLC's, de beelden, en een account per rol met de naam als wachtwoord. Opnieuw
 # draaien laat de objecten en beelden staan zoals je ze hebt gemaakt. deploy/demo.sh doet dit.
+# Met --remove-demo gaat de demofabriek weer weg; je eigen objecten en beelden blijven.
 #
 # <import.json> komt van `skipper step7 --units` (zie docs/plc-units.md). Het PLC-adres
 # in dat bestand moet 127.0.0.1:10103 zijn. De gebruikersnaam is standaard wie sudo aanroept.
@@ -31,7 +33,7 @@ say() { printf '\n\033[1m== %s\033[0m\n' "$*"; }
 die() { echo "FOUT: $*" >&2; exit 1; }
 
 case "${1:-}" in
-    ""|-h|--help) sed -n '2,28p' "$0"; exit 0 ;;
+    ""|-h|--help) sed -n '2,30p' "$0"; exit 0 ;;
 esac
 [[ $EUID -eq 0 ]] || die "draai dit met sudo"
 EMPTY=0
@@ -42,6 +44,13 @@ if [[ "$1" == "--empty" ]]; then
 elif [[ "$1" == "--demo" ]]; then
     DEMO=1
     JSON="$REPO/deploy/examples/demo-plant/demo-plant.json"
+elif [[ "$1" == "--remove-demo" ]]; then
+    set -a; . /etc/skipper/skipper.env; set +a
+    RUST_LOG=warn skipper-runtime --remove-demo "$REPO"/deploy/examples/demo-plant{,-old}/demo-plant.json
+    for u in skipper-demo-plc skipper-demo-plc2; do systemctl disable -q --now "$u" 2>/dev/null || true; done
+    rm -f /etc/skipper/demo-plant-ready
+    echo "De demofabriek is weg. Ververs de pagina in de browser."
+    exit 0
 else
     JSON="$(realpath "$1")"
     [[ -f "$JSON" ]] || die "bestand $1 bestaat niet"
@@ -128,16 +137,26 @@ systemctl stop skipper-demo-plc 2>/dev/null || true
 install -m 755 "$REPO/target/release/examples/units_demo_plc" /usr/local/bin/skipper-demo-plc
 install -m 640 -g skipper "$JSON" /etc/skipper/demo-plc.json
 install -m 644 "$REPO/deploy/skipper-demo-plc.service" /etc/systemd/system/
-PLCS=(skipper-demo-plc)
 if [[ $DEMO -eq 1 ]]; then
-    sed 's/10103/10104/g' "$REPO/deploy/skipper-demo-plc.service" > /etc/systemd/system/skipper-demo-plc2.service
-    PLCS+=(skipper-demo-plc2)
+    # Both PLCs in one program, because they share the process. It reads the steps from the displays.
+    install -m 640 -g skipper "${JSON%/*}/demo-displays.json" /etc/skipper/
+    sed -i 's/ 127.0.0.1:10103$/ 127.0.0.1:10103 127.0.0.1:10104/' /etc/systemd/system/skipper-demo-plc.service
+    systemctl disable -q --now skipper-demo-plc2 2>/dev/null || true
+    rm -f /etc/systemd/system/skipper-demo-plc2.service
 fi
 systemctl daemon-reload
-systemctl enable -q "${PLCS[@]}"
-systemctl restart "${PLCS[@]}"
+systemctl enable -q skipper-demo-plc
+systemctl restart skipper-demo-plc
 
 say "3. Objecten importeren en deployen"
+if [[ $DEMO -eq 1 && -f "$READY" && "$(cat "$READY")" != 2 ]]; then
+(
+    echo "De eerste demofabriek maakt plaats voor de nieuwe."
+    set -a; . "$ENV"; set +a
+    RUST_LOG=warn skipper-runtime --keep-demo-users --remove-demo "$REPO/deploy/examples/demo-plant-old/demo-plant.json"
+)
+    rm "$READY"
+fi
 if [[ $DEMO -eq 1 && -f "$READY" ]]; then
     echo "De demofabriek staat er al en blijft zoals hij is."
 else
@@ -147,7 +166,7 @@ else
     skipper import "$JSON" --comment "Demo-PLC"
     skipper deploy --node "$NODE" --comment "Demo-PLC"
 )
-[[ $DEMO -eq 0 ]] || touch "$READY"
+[[ $DEMO -eq 0 ]] || echo 2 > "$READY"
 fi
 if [[ $DEMO -eq 1 ]]; then
 (

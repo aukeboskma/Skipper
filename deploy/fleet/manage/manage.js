@@ -198,6 +198,7 @@ function renderCare() {
     task('backup', 'backup', { date: backupTime(state.backup) }),
     task('apply', 'apply'),
     (state.vms?.vms || []).some(x => x.role === 'plc-sim') && task('demo', 'demo'),
+    task('demo-remove', 'demo-remove'),
     el('p', { class: 'muted small task' }, t('care.terminal')));
 }
 

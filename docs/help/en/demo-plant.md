@@ -9,19 +9,22 @@ reaches a real machine.
 
 | Part | What you see |
 |---|---|
-| Intake | three tanks with raw milk, `TA100100` to `TA100300` |
-| Pasteuriser | `WW150100`: heating to 72.5 °C, a holding tube and cooling |
-| Storage | three tanks with pasteurised milk, `TA200100` to `TA200300` |
+| Intake | two unloading bays, each to any tank, and three tanks of raw milk |
+| Pasteuriser | `WW150100`: heating, a holding tube, cooling, and back to the balance tank when it is too cold |
+| Separation | a separator with a cream tank |
+| Storage and dispatch | three tanks of pasteurised milk and a dispatch bay |
+| Cleaning | a CIP station with two circuits |
+| Utilities | ice water, steam and compressed air |
 
-With valves, pumps, agitators, measurements, alarms, trends and batches. The tanks fill and empty by
-themselves. The two PLCs calculate separately: closing a valve in the intake does not stop the pasteuriser.
+The plant runs by itself: unloading, filling, stirring, cooling, a quality check, pasteurising, storing,
+dispatch and cleaning. Every tank has phases with conditions, faults and settings.
 
 ## Opening it
 
 Open *Process displays* (`/hmi`). A new Skipper starts with the overview. The menu at the top leads to
 the P&ID of each part, and from there to *Trends and alarms*.
 
-Do you see your own displays instead? Then open `/hmi?layout=Demo&d=Demo%20overview`.
+Do you see your own displays instead? Then open `/hmi?layout=Demo&d=Demo%20flow`.
 
 ![P&ID of the pasteuriser](../../images/demo-pasteuriser.png)
 
@@ -32,10 +35,10 @@ There is an account for every role. The password is the same as the name.
 | Name | Role | Try this |
 |---|---|---|
 | `kijker` | viewer | look around; no button works |
-| `operator` | operator | operate valves and phases; the setpoint of `TIC150160` is a parameter, so you only see it |
+| `operator` | operator | operate valves, phases and routes; settings on *Parameters* you only see |
 | `ontvangst` | Operator ontvangst (a role of its own) | operate the intake and acknowledge its alarms; only look at the rest |
 | `onderhoud` | maintenance | reset a fault, suppress the alarms of a valve |
-| `teamleider` | supervisor | change that setpoint, or make a change set under *Recipes* |
+| `teamleider` | supervisor | change a setting, or make a change set under *Recipes* |
 | `engineer` | engineer | everything |
 
 > Everybody can guess these passwords. Delete the accounts on *Users* (`/users`) before you connect a
@@ -43,20 +46,21 @@ There is an account for every role. The password is the same as the name.
 
 ## Try this
 
-Log in as `teamleider` or `engineer`; as `operator` you can do everything except step 2.
+Log in as `operator` or `engineer`.
 
 1. **Operate a valve.** Open the P&ID of the intake and click a valve, such as `PV100101`. On
    the tab *Control*, switch it to **Manual** first, then open or close it. Put it back in **Automatic**
    afterwards.
-2. **Cause an alarm.** Click the controller `TIC150160` in the P&ID of the pasteuriser and set the
-   setpoint to 70 °C. Below 71.5 °C the milk goes back to the balance tank and an alarm appears. Set it
-   back to 72.5 °C.
-3. **Put the pasteuriser on hold.** Click the block `WW150100` and choose **Hold**. Its area gets a
-   yellow frame in the menu. **Restart** makes it go on.
-4. **Reset a fault.** Every 15 minutes a valve, pump or agitator goes into fault. It clears after a
-   minute and a half, or when you reset it in its faceplate.
-5. **Look at a batch.** The pasteuriser starts a batch every 15 minutes. Open *Batches* (`/batches`) for
-   its steps, trends and alarms, also as a PDF.
+2. **Divert the milk.** Click the measurement `TT150160` in the P&ID of the pasteuriser, choose **Manual**
+   and enter 65 °C. The valve `PV150190` sends the milk back to the balance tank and an alarm appears. Put
+   the measurement back in **Automatic**.
+3. **Pause the filling of a tank.** Click a tank, open *Phases* and choose **Hold** at the phase that is
+   running. The unloading bay waits too. **Restart** continues.
+4. **Enter a sample.** When a tank is in *Quality check*, enter a result yourself on *Sample*. Outside the
+   limits the tank is rejected and cannot be emptied. If you do nothing, the demo enters something itself.
+5. **Find a fault.** Every 15 minutes a device fails. The phase goes to *Held* and shows why. The fault
+   disappears after a minute and a half, or when you reset it in the faceplate.
+6. **Look at a batch.** Open *Batches* (`/batches`) for the steps, trends and alarms, also as a PDF.
 
 ![Batch of the pasteuriser](../../images/demo-batch.png)
 
@@ -108,6 +112,26 @@ This is done by whoever manages the servers, on the management VM.
 
   This only adds what is missing. What you made or changed yourself stays as it is. It needs the VM
   `plc-sim`, and it stops without doing anything when there are changes that are not deployed yet.
+  If the first demo plant, with six tanks, is still in, it is replaced. Do this right after an update: the
+  simulated PLCs then already belong to the new plant.
+
+## Removing the demo
+
+- **Management page:** choose **Remove the demo plant** under *Maintenance*.
+- **On the management VM:** `sudo skipper-fleet demo --remove`
+- **Everything on one machine:** `sudo deploy/setup-demo-screen.sh --remove-demo` in the folder of Skipper
+
+The objects, templates, displays and texts of the demo go away, and so do the accounts whose password is
+still their name. This stays:
+
+- your own objects and displays, and what they use of the demo. An object of yours in an area of the demo
+  moves to the top;
+- a display of the demo that you changed;
+- the history, alarms and batches of the demo;
+- the account `engineer`, when there is no other engineer. Give it a new password.
+
+When there are changes that are not deployed yet, it stops without doing anything. You can add the objects
+and displays of the demo again later.
 
 More: [Servers and updates](../../beheer-vm.md#3-inrichten) (Dutch) ·
 [How the demo plant is made, and running it on one machine](../../../deploy/examples/demo-plant/README.md).

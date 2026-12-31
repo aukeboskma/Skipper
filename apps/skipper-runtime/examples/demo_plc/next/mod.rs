@@ -333,10 +333,10 @@ mod tests {
 
     fn demo() -> Result<(Plc, Plant), Box<dyn Error>> {
         let data: serde_json::Value = serde_json::from_str(include_str!(
-            "../../../../../deploy/examples/demo-plant-next/demo-plant.json"
+            "../../../../../deploy/examples/demo-plant/demo-plant.json"
         ))?;
         let display: serde_json::Value = serde_json::from_str(include_str!(
-            "../../../../../deploy/examples/demo-plant-next/demo-displays.json"
+            "../../../../../deploy/examples/demo-plant/demo-displays.json"
         ))?;
         let templates: Vec<Template> = serde_json::from_value(data["templates"].clone())?;
         let instances: Vec<Instance> = serde_json::from_value(data["instances"].clone())?;
@@ -360,7 +360,7 @@ mod tests {
     #[test]
     fn start_values_and_shared_memory() -> Result<(), Box<dyn Error>> {
         let (p, _) = load(include_str!(
-            "../../../../../deploy/examples/demo-plant-next/demo-plant.json"
+            "../../../../../deploy/examples/demo-plant/demo-plant.json"
         ))?;
         assert_eq!(p.get("TA100200", "Fill_MaxLevel"), 85.0);
         assert_eq!(p.get("TA100100_Empt", "IL4_Text"), 106.0);
@@ -376,7 +376,7 @@ mod tests {
     #[test]
     fn old_demo_still_starts() -> Result<(), Box<dyn Error>> {
         let (p, instances) = load(include_str!(
-            "../../../../../deploy/examples/demo-plant/demo-plant.json"
+            "../../../../../deploy/examples/demo-plant-old/demo-plant.json"
         ))?;
         assert!(p.addr("PL100001", "Unload_State").is_none());
         let mut phases = Vec::new();

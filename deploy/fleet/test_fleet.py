@@ -292,7 +292,7 @@ class Demo(unittest.TestCase):
     EXAMPLES = Path(__file__).parent.parent / "examples"
 
     def setUp(self):
-        self.demo = json.loads((self.EXAMPLES / "demo-plant" / "demo-plant.json").read_text())
+        self.demo = json.loads((self.EXAMPLES / "demo-plant-old" / "demo-plant.json").read_text())
         self.old = json.loads((self.EXAMPLES / "redundancy-test.json").read_text())
 
     def test_adds_only_what_is_missing(self):
@@ -337,6 +337,14 @@ class Demo(unittest.TestCase):
         self.assertTrue(node.only_simulated({"devices": []}, "192.0.2.5"))
         model["devices"].append({"name": "PLC9", "address": "192.0.2.50:102"})
         self.assertFalse(node.only_simulated(model, "192.0.2.5"))
+
+    def test_the_first_demo_is_recognised(self):
+        new = json.loads((self.EXAMPLES / "demo-plant" / "demo-plant.json").read_text())
+        self.assertEqual([node.has_old_demo(m) for m in (self.demo, self.old, new)], [True, True, False])
+        # The same names on a real PLC are not the demo.
+        for d in self.demo["devices"]:
+            d["address"] = "192.0.2.5:102"
+        self.assertFalse(node.has_old_demo(self.demo))
 
     def test_empty_configuration(self):
         new = node.demo_changes({"devices": [], "templates": [], "instances": []}, self.demo)

@@ -9,19 +9,23 @@ PLC's, dus niets wat je daar doet komt bij een echte machine.
 
 | Deel | Wat je ziet |
 |---|---|
-| Ontvangst | drie tanks met rauwe melk, `TA100100` tot en met `TA100300` |
-| Pasteur | `WW150100`: verhitten tot 72,5 °C, een houderbuis en koelen |
-| Opslag | drie tanks met gepasteuriseerde melk, `TA200100` tot en met `TA200300` |
+| Ontvangst | twee losplaatsen, die elk naar elke tank kunnen, en drie tanks met rauwe melk |
+| Pasteur | `WW150100`: verhitten, een houderbuis, koelen, en terug naar de voorloopbak als het te koud is |
+| Scheiden | een separator met een roomtank |
+| Opslag en aflevering | drie tanks met gepasteuriseerde melk en een afleverplaats |
+| Reiniging | een CIP-station met twee circuits |
+| Hulpstoffen | ijswater, stoom en perslucht |
 
-Met kleppen, pompen, roerwerken, metingen, alarmen, trends en batches. De tanks vullen en legen vanzelf.
-De twee PLC's rekenen elk voor zich: een klep dichtzetten in de ontvangst houdt de pasteur niet tegen.
+De fabriek draait vanzelf rond: lossen, vullen, roeren, koelen, een kwaliteitscontrole, pasteuriseren,
+opslaan, afleveren en reinigen. Elke tank heeft fases met voorwaarden, storingen en instellingen.
 
 ## Openen
 
-Open *Procesbeelden* (`/hmi`). Een nieuwe Skipper begint met het overzicht. Met het menu bovenaan ga je
-naar de P&ID van elk deel, en van daar naar *Trends en alarmen*.
+Open *Procesbeelden* (`/hmi`). Een nieuwe Skipper begint met het stroomschema. Klik op een unit
+voor de P&ID of op een knooppunt voor de route. Met het menu bovenaan ga je naar elk deel, en van daar
+naar *Trends en alarmen*.
 
-Zie je je eigen beelden? Open dan `/hmi?layout=Demo&d=Demo%20overview`.
+Zie je je eigen beelden? Open dan `/hmi?layout=Demo&d=Demo%20flow`.
 
 ![P&ID van de pasteur](../../images/demo-pasteuriser.png)
 
@@ -32,10 +36,10 @@ Voor elke rol is er een account. Het wachtwoord is hetzelfde als de naam.
 | Naam | Rol | Probeer dit |
 |---|---|---|
 | `kijker` | kijker | rondkijken; geen enkele knop werkt |
-| `operator` | operator | kleppen en fases bedienen; het setpunt van `TIC150160` is een parameter, dus dat zie je alleen |
+| `operator` | operator | kleppen, fases en routes bedienen; instellingen op *Parameters* zie je alleen |
 | `ontvangst` | Operator ontvangst (eigen rol) | de ontvangst bedienen en daar alarmen accepteren; de rest alleen bekijken |
 | `onderhoud` | onderhoud | een storing resetten, de alarmen van een klep onderdrukken |
-| `teamleider` | teamleider | dat setpunt wijzigen, of een wijzigingsset maken onder *Recepten* |
+| `teamleider` | teamleider | een instelling wijzigen, of een wijzigingsset maken onder *Recepten* |
 | `engineer` | engineer | alles |
 
 > Iedereen kan deze wachtwoorden raden. Verwijder de accounts op *Gebruikers* (`/users`) voordat je een
@@ -43,20 +47,21 @@ Voor elke rol is er een account. Het wachtwoord is hetzelfde als de naam.
 
 ## Probeer dit eens
 
-Log in als `teamleider` of `engineer`; als `operator` kun je alles behalve stap 2.
+Log in als `operator` of `engineer`.
 
 1. **Bedien een klep.** Open de P&ID van de ontvangst en klik op een klep, zoals `PV100101`. Zet
    hem op het tabblad *Bediening* eerst op **Hand** en stuur hem daarna open of dicht. Zet hem na afloop
    terug op **Automaat**.
-2. **Maak een alarm.** Klik in de P&ID van de pasteur op de regelaar `TIC150160` en zet het setpunt op
-   70 °C. Onder 71,5 °C gaat de melk terug naar de voorloopbak en komt er een alarm. Zet hem daarna
-   terug op 72,5 °C.
-3. **Pauzeer de pasteur.** Klik op het blok `WW150100` en kies **Hold**. Het gebied krijgt een gele rand
-   in het menu. Met **Restart** gaat hij verder.
-4. **Reset een storing.** Elke 15 minuten gaat er een klep, pomp of roerwerk in storing. Die verdwijnt na
-   anderhalve minuut, of als je hem reset in de faceplate.
-5. **Bekijk een batch.** De pasteur begint elke 15 minuten aan een batch. Open *Batches* (`/batches`) voor
-   de stappen, trends en alarmen, ook als pdf.
+2. **Laat de melk omkeren.** Klik in de P&ID van de pasteur op de meting `TT150160`, kies **Hand** en vul
+   65 °C in. De klep `PV150190` stuurt de melk terug naar de voorloopbak en er komt een alarm. Zet de meting
+   daarna terug op **Automaat**.
+3. **Pauzeer het vullen van een tank.** Klik op een tank, open *Fasen* en kies **Hold** bij de fase die
+   loopt. De losplaats wacht mee. Met **Restart** gaat hij verder.
+4. **Vul een monster in.** Staat een tank op *Kwaliteitscontrole*, vul dan op *Monster* zelf een uitslag in.
+   Buiten de grenzen wordt de tank afgekeurd en mag hij niet leeg. Doe je niets, dan vult de demo zelf iets in.
+5. **Zoek een storing.** Elke 15 minuten valt er een apparaat uit. De fase gaat op *Held* en laat zien
+   waarom. De storing verdwijnt na anderhalve minuut, of als je hem reset in de faceplate.
+6. **Bekijk een batch.** Open *Batches* (`/batches`) voor de stappen, trends en alarmen, ook als pdf.
 
 ![Batch van de pasteur](../../images/demo-batch.png)
 
@@ -108,7 +113,26 @@ Dit doet wie de servers beheert, op de beheer-VM.
 
   Alleen wat er nog niet is, komt erbij. Wat je zelf hebt gemaakt of aangepast, blijft zoals het is. De
   VM `plc-sim` is nodig, en de opdracht stopt zonder iets te doen als er wijzigingen klaarstaan die nog
-  niet gedeployd zijn.
+  niet gedeployd zijn. Staat de eerste demofabriek er nog in, met zes tanks, dan wordt die vervangen. Doe
+  dit na een update meteen: de gesimuleerde PLC's horen dan al bij de nieuwe fabriek.
+
+## De demo weer verwijderen
+
+- **Beheerpagina:** kies bij *Onderhoud* voor **Demofabriek verwijderen**.
+- **Op de beheer-VM:** `sudo skipper-fleet demo --remove`
+- **Alles op één machine:** in de map van Skipper `sudo deploy/setup-demo-screen.sh --remove-demo`
+
+De objecten, templates, beelden en teksten van de demo gaan weg, en ook de accounts waarvan het wachtwoord
+nog de naam is. Dit blijft staan:
+
+- je eigen objecten en beelden, en wat die van de demo gebruiken. Stond een eigen object in een gebied van
+  de demo, dan komt het bovenaan te staan;
+- een demobeeld dat je zelf hebt veranderd;
+- de historie, de alarmen en de batches van de demo;
+- het account `engineer`, als er geen andere engineer is. Geef het dan een nieuw wachtwoord.
+
+Staan er wijzigingen klaar die nog niet gedeployd zijn, dan stopt het zonder iets te doen. De objecten en
+beelden van de demo kun je later opnieuw toevoegen.
 
 Meer: [Servers en updates](../../beheer-vm.md#3-inrichten) ·
 [Hoe de demofabriek is gemaakt, en hem op één machine draaien](../../../deploy/examples/demo-plant/README.md)
