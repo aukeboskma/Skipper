@@ -4,10 +4,11 @@ A larger demo plant that is still being made. Nothing installs it: the demo that
 [`demo-plant`](../demo-plant/README.md) until this one is approved. The assignment, in Dutch, is in
 [OPDRACHT.md](OPDRACHT.md).
 
-Round 1 covers intake. See [ONTWERP.md](ONTWERP.md) for the visual design. Click a vessel or its card to
-open the phase board. TA100100 has all seven phases. TA100200 and TA100300 have Fill and Empt only.
-TA100200 keeps its own filling steps. Off-page arrows identify future sheets by section number.
-Each vessel has its own ice water valve, level transmitter and temperature transmitter.
+Round 2 covers the plant objects. Open them from Operation > Objects. The intake sheet has two
+independent feeds. Click a tank or its card to open the phase board. See [ONTWERP.md](ONTWERP.md).
+All seven product tanks have seven phases. TA100200 and TA160200 have local filling steps.
+TA200100 has local dispatch steps. The balance and cleaning tanks have their own service phases.
+Each product tank has its own ice water valve, level transmitter and temperature transmitter.
 On the first vessel, try PV100109, LT100110 and TT100111. Click a bubble or its value to open the instrument.
 The card and the readings on the sheet use the tank's level and temperature. The transmitters start with
 the same values but have separate PLC addresses. The built-in simulator can vary them independently.
@@ -16,7 +17,9 @@ the same values but have separate PLC addresses. The built-in simulator can vary
 |---|---|
 | `model.py` | Makes `demo-plant.json` (templates, objects, PLCs, start values), and holds the texts of conditions and steps |
 | `common.py`, `devices.py`, `settings.py` | Address helpers, control modules, tank settings and sample limits |
-| `faceplates.py` | Tank, sample and equipment controls |
+| `units.py`, `process.py` | Units, process readings, phase programs and settings |
+| `inventory.py`, `transfers.py` | Equipment and the 16 routes with fixed PLC slots |
+| `faceplates.py`, `device_plates.py`, `controls.py` | Unit, phase, route, sample and equipment controls |
 | `displays.py` | Makes `demo-displays.json` (displays, symbols, faceplates, layout, [text lists](../../../docs/text-lists.md)) |
 | `check.py` | Checks all of it, without Skipper |
 
@@ -46,8 +49,15 @@ Or run `python3 -B check.py --bundle /tmp/demo.json` and import that file with t
   The built-in simulator uses step 1 and the shared state, step, command, IL and RF addresses.
 - Try manual operation of a free pump or valve. Check the output against the delayed feedback.
   A shared alarm reports a device fault. Diagnostics lists the causes.
-- In Parameters, try the buttons below Auto start, Invert or Program. Each button writes to the same
-  backed-up parameter as the numeric field above it.
+- In Parameters, use the buttons for Auto start, Invert and CIP program. Try a value outside the
+  range of a numeric setting. The template supplies the server limits.
+- On PL100001 choose Routes and request TA100100. Open PL100001_TA100100_Xfer to see the request,
+  selection, queue position and target. Start the selected transfer and check the amount. The simulator
+  selects routes independently. Destination arbitration and equipment feedback belong to round 4.
+- On WW150100 choose Routes to see the available sources and destinations. On CI400100, set each
+  circuit separately. Try the two seat controls of PV200101 in manual with the valve closed.
+- The area running and held flags and the transfer running and held flags use calculated tags.
+  They update from history every second. Area alarm counts and priorities are PLC values.
 
 The initial blocks on Empty, Clean and Maintenance are snapshots. The built-in simulator honours summary bits
 but does not recalculate conditions. It also generates generic analogue waves. The demo PLC in round 4 will

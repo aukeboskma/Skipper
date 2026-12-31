@@ -1,6 +1,6 @@
-"""Control modules. Common signals at 0–7, process data at 8–39, settings at 40–79."""
+"""Control modules. Common signals at 0–7, process data at 8–39, settings and drive speed at 40–83."""
 
-from common import CONDITIONS, Setting as S, alarm, attr, nl, starts
+from common import CONDITIONS, Setting as S, alarm, attr, nl
 
 
 def bit(name, byte, n, en, dutch, **extra):
@@ -61,7 +61,7 @@ PARAMS = {
     "Demo_Switch": [
         S("OnDelay", 40, "On delay", "Aan na", "s", 0.5, 0, 60, 1),
         S("OffDelay", 44, "Off delay", "Uit na", "s", 0.5, 0, 60, 1),
-        S("Invert", 48, "Invert (0/1)", "Omkeren (0/1)", "", 0, 0, 1, 0, "INT"),
+        S("Invert", 48, "Invert", "Omkeren", "", 0, 0, 1, 0, "INT"),
     ],
 }
 
@@ -102,7 +102,7 @@ METER = module("Demo_Measurement", "Analogue input", "Analoge meting", [
     bit("OutOfRange", 14, 0, "Out of range", "Buiten bereik"),
     bit("WireBreak", 14, 1, "Wire break", "Draadbreuk"),
     attr("ManualValue", "REAL", 16, "Manual value", "Handwaarde", access="read_write",
-         operate={"function": "mode.manual", "confirm": "confirm"}),
+         operate={"function": "mode.manual", "confirm": "confirm", "limits": {"min": -50, "max": 200}}),
 ])
 FLOW = module("Demo_Flow", "Intake flow meter", "Debietmeter ontvangst", [
     attr("Totaal", "REAL", 20, "Total", "Totaal", unit="m³", role="counter", historize=True),
@@ -114,47 +114,91 @@ SWITCH = module("Demo_Switch", "Digital input", "Digitale melding", [
     attr("ManualValue", "BOOL", (8, 2), "Manual value", "Handwaarde", access="read_write",
          operate={"function": "mode.manual", "confirm": "confirm"}),
 ])
-MODULES = [DEVICE, VALVE, MOTOR, MIXER, METER, FLOW, SWITCH]
+MIXPROOF = module("Demo_Mixproof", "Double seat valve", "Dubbelzittingsklep", [
+    cmd("ManMain2UppSeat", 5, "valve.operate", "UppSeat", "Lift upper seat", "Boven lichten"),
+    cmd("ManLowSeat", 6, "valve.operate", "LowSeat", "Lift lower seat", "Onder lichten"),
+], "Demo_Valve")
+PARAMS["Demo_Mixproof"] = []
+for i, (k, en, dutch) in enumerate((("UppSeat", "Upper", "Boven"), ("LowSeat", "Lower", "Onder"))):
+    MIXPROOF["attributes"].extend([
+        bit(k, 9, 3*i, en + " output", dutch + " uitgang"),
+        bit(k + "_FB", 9, 3*i+1, en + " lifted", dutch + " gelicht"),
+        bit(k + "_Fault", 9, 3*i+2, en + " seat fault", dutch + " storing"),
+        attr(k + "_Cycles", "D_INT", 20+4*i, en + " cycles", dutch + " cycli"),
+    ])
+    PARAMS["Demo_Mixproof"].extend([
+        S(k + "_LiftTime", 60+12*i, en + " lift time", dutch + " lichttijd", "s", 2, 0.1, 15, 1),
+        S(k + "_Timeout", 64+12*i, en + " timeout", dutch + " storing na", "s", 4, 0.5, 30, 1),
+        S(k + "_CloseTime", 68+12*i, en + " close time", dutch + " sluit na", "s", 1, 0.1, 15, 1),
+    ])
+
+
+def real(name, byte, en, dutch, unit, function=None, limits=(0, 100)):
+    control = {}
+    if function:
+        control = {"access": "read_write", "operate": {"function": function, "confirm": "confirm",
+                                                        "limits": {"min": limits[0], "max": limits[1]}}}
+    return attr(name, "REAL", byte, en, dutch, unit=unit, historize=True, **control)
+
+
+MODULATING = module("Demo_ControlValve", "Control valve", "Regelklep", [
+    real("SP", 8, "Requested", "Gevraagd", "%"), real("PV", 12, "Position", "Stand", "%"),
+    real("Deviation", 16, "Deviation", "Afwijking", "%"),
+    real("ManualValue", 20, "Manual position", "Handstand", "%", "valve.operate"),
+    bit("DeviationFault", 24, 0, "Position error", "Standfout"),
+])
+PARAMS["Demo_ControlValve"] = [
+    S("RangeMin", 40, "Lower limit", "Ondergrens", "%", 0, 0, 99),
+    S("RangeMax", 44, "Upper limit", "Bovengrens", "%", 100, 1, 100),
+    S("MaxDeviation", 48, "Max. error", "Max. afwijking", "%", 5, 0.1, 50, 1),
+    S("DeviationTime", 52, "Delay", "Storing na", "s", 5, 0.1, 60, 1),
+]
+HANDVALVE = module("Demo_HandValve", "Monitored hand valve", "Handklep met melding", [
+    bit("IsOpen", 8, 0, "Open", "Open"), bit("IsDicht", 8, 1, "Closed", "Dicht"),
+    bit("ExpectedOpen", 8, 2, "Open required", "Open vereist"),
+    bit("Mismatch", 8, 3, "Wrong position", "Verkeerde stand"),
+])
+DRIVE = module("Demo_Drive", "Variable speed drive", "Geregelde motor", [
+    real("SP", 20, "Speed request", "Gevraagd", "rpm"),
+    real("Toerental", 24, "Speed", "Toerental", "rpm"),
+    real("Current", 28, "Current", "Stroom", "A"), real("Power", 32, "Power", "Vermogen", "kW"),
+    attr("FaultCode", "INT", 36, "Drive fault", "Foutcode", text_list="Demo_DriveFault", historize=True, sim_start="1"),
+    real("ManualSpeed", 56, "Manual speed", "Handtoerental", "rpm", "motor.operate", (0, 6500)),
+], "Demo_Motor")
+PARAMS["Demo_Drive"] = [
+    S("MinSpeed", 60, "Minimum", "Minimum", "rpm", 300, 0, 6500),
+    S("MaxSpeed", 64, "Maximum", "Maximum", "rpm", 2900, 100, 6500),
+    S("RampTime", 68, "Ramp time", "Aanlooptijd", "s", 8, 0.5, 300, 1),
+]
+PID = module("Demo_Controller", "PID controller", "PID-regelaar", [
+    real("SP", 8, "Setpoint", "Setpunt", ""), real("PV", 12, "Measurement", "Meting", ""),
+    real("CV", 16, "Output", "Uitsturing", "%"), bit("Actief", 20, 0, "Active", "Actief"),
+    bit("Remote", 20, 1, "Phase setpoint", "Fasesetpunt", access="read_write",
+        operate={"function": "mode.manual", "confirm": "confirm"}),
+    real("PhaseSP", 24, "Phase setpoint", "Fasesetpunt", ""),
+    real("OperatorSP", 28, "Local setpoint", "Eigen setpunt", "", "value.write", (0, 150)),
+    real("ManualValue", 32, "Manual output", "Handwaarde", "%", "mode.manual"),
+    bit("SignalFault", 20, 2, "Signal fault", "Signaalfout"),
+])
+PARAMS["Demo_Controller"] = [
+    S("Gain", 40, "Gain P", "Versterking P", "", 2, 0, 100, 2),
+    S("Integral", 44, "Integral I", "I-tijd", "s", 30, 0, 600, 1),
+    S("Derivative", 48, "Derivative D", "D-tijd", "s", 0, 0, 120, 1),
+    S("MinOutput", 52, "Output min.", "Uitgang min.", "%", 0, 0, 100),
+    S("MaxOutput", 56, "Output max.", "Uitgang max.", "%", 100, 0, 100),
+]
+COUNTER = module("Demo_Counter", "Totaliser", "Teller", [
+    real("Totaal", 8, "Total", "Totaal", "l") | {"role": "counter"},
+    real("BatchTotal", 12, "Batch total", "Batchtotaal", "l") | {"role": "counter"},
+    real("Flow", 16, "Flow", "Debiet", "m³/h"), bit("PulseFault", 20, 0, "Pulse loss", "Pulsverlies"),
+    cmd("BatchReset", 4, "value.write", "BatchTotal", "Reset batch", "Batch wissen"),
+    cmd("TotalReset", 5, "value.write", "Totaal", "Reset total", "Totaal wissen"),
+])
+PARAMS["Demo_Counter"] = [S("PerPulse", 40, "Per pulse", "Per puls", "l", 1, 0.01, 100, 2)]
+MODULES = [DEVICE, VALVE, MOTOR, MIXER, METER, FLOW, SWITCH, MIXPROOF, MODULATING, HANDVALVE, DRIVE, PID, COUNTER]
 for template in MODULES:
     template["attributes"].extend(s.attribute() for s in PARAMS.get(template["name"], []))
 
 
-def equipment(tanks):
-    def add(tag, template, slot, en, dutch, parent="Intake", unit=None, **values):
-        key = template["name"]
-        settings = PARAMS[key if key in PARAMS else template["parent"]]
-        overrides = starts(settings, **values)
-        if unit:
-            for field in ["PV", "ManualValue", *(s.name for s in settings if not s.unit)]:
-                overrides.setdefault(field, {})["unit"] = unit
-        return {"name": tag, "template": key, "description": en, "description_i18n": nl(dutch), "device": "PLC1",
-                "parent": parent, "parameters": {"db": "110", "base": str(slot * 96)}, "overrides": overrides}
-
-    yield add("PU100010", MOTOR, 0, "Intake pump", "Ontvangstpomp", Hours=932, Starts=302)
-    yield add("FT100020", FLOW, 1, "Intake flow", "Debiet ontvangst", unit="m³/h",
-              PV=32, Totaal=8240, LimitL=5, LimitH=55, LimitHH=65)
-    yield add("TT100030", METER, 2, "Intake temperature", "Temperatuur ontvangst", unit="°C", PV=4.8)
-    yield add("PU100050", MOTOR, 3, "Pump to pasteuriser", "Pomp naar pasteur")
-    yield add("PV100031", VALVE, 4, "Ice water inlet", "Inlaat ijswater")
-    yield add("PV100040", VALVE, 5, "First product to drain", "Eerste product naar riool")
-    yield add("TS100031", SWITCH, 8, "Cooling demand", "Koelvraag")
-    for n in (1, 2):
-        yield add(f"PV10000{n}", VALVE, 5 + n, f"Bay {n}", f"Losplaats {n}")
-    for n in (1, 2, 3):
-        stem, slot = f"100{n}", n * 10
-        tank = "TA" + stem + "00"
-        for no, en, dutch in ((1, "Inlet", "Inlaat"), (2, "Outlet", "Uitlaat"),
-                              (4, "CIP supply", "CIP-aanvoer"), (5, "CIP return", "CIP-retour")):
-            yield add(f"PV{stem}0{no}", VALVE, slot + no, f"{en} {tank}", f"{dutch} {tank}", tank,
-                      Cycles=800 + slot + no, FaultCount=2)
-        yield add(f"RW{stem}03", MIXER, slot + 3, f"Agitator {tank}", f"Roerwerk {tank}", tank)
-        yield add(f"PV{stem}09", VALVE, slot + 9, f"Jacket inlet {tank}", f"Koelklep {tank}", tank)
-        # New slots beyond the existing tank groups. Each instrument has its own PLC address.
-        initial = tanks[tank]["overrides"]
-        yield add(f"LT{stem}10", METER, 40 + 2 * n, f"Level {tank}", f"Niveau {tank}", tank, "%",
-                  PV=initial["Level"]["sim_start"], LimitLL=2, LimitL=10, LimitH=92, LimitHH=95)
-        yield add(f"TT{stem}11", METER, 41 + 2 * n, f"Temperature {tank}", f"Temperatuur {tank}", tank, "°C",
-                  PV=initial["Temp"]["sim_start"], RangeMin=-10, LimitL=2, LimitH=6, LimitHH=8)
-        for no, prefix, en, dutch in ((6, "LSHH", "High-high", "Hoog-hoog"), (7, "LSH", "High", "Hoog"),
-                                      (8, "LSL", "Low", "Laag")):
-            yield add(f"{prefix}{stem}0{no}", SWITCH, slot + no, f"{en} {tank}", f"{dutch} {tank}", tank)
+def parameters(template):
+    return PARAMS.get(template.get("parent"), []) + PARAMS.get(template["name"], [])

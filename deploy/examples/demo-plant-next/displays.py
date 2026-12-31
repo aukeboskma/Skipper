@@ -1,8 +1,9 @@
 """Generate demo-displays.json. All positions are in sheet coordinates, in pixels."""
 
 from common import nl
-from faceplates import PLATES, caption, label
-from model import BASIC, INSTANCES, PHASES, TEXT_LISTS, write
+from faceplates import PLATES
+from controls import caption, label
+from model import INSTANCES, PHASES, TEXT_LISTS, write
 
 OBJECTS = {obj["name"]: obj for obj in INSTANCES}
 FACEPLATE = {t: name for name, doc in PLATES.items() for t in doc["appliesTo"]}
@@ -12,7 +13,7 @@ LAYERS = [("back", "Sheet", "Blad"), ("pipes", "Pipes", "Leidingen"), ("live", "
 RAW, CIP, WATER = "@product", "@cip", "@water"
 AXES = (920, 1296, 1672)
 CIP_RETURN_OFFSET = 84
-INLET, OUTLET = "PU100010.Fwd_FB", "PU100050.Fwd_FB"
+INLET, SECOND, OUTLET = "PU100010.Fwd_FB", "PU100011.Fwd_FB", "PU100050.Fwd_FB"
 ELEMENTS = []
 
 
@@ -80,7 +81,7 @@ def valve(obj, x, y, vertical=False, left=False):
 def pump(obj, x, y):
     sym(obj, "Centrifugaalpomp", x - 6, y - 26, 48, 50, obj)
     tag(obj, x + 18, y + 44)
-    if obj == "PU100010":
+    if obj in ("PU100010", "PU100011"):
         modes(obj, x - 10, y - 50)
     else:
         modes(obj, x - 76, y + 29)
@@ -113,9 +114,9 @@ def instrument(panel=False):
         {"name": "normal", "when": [], "fill": "@inactive"}]}
 
 
-def card(name, x, full):
+def card(name, x):
     # Phase is a separate expression because card rows take attributes. Held wins over running.
-    keys = list(PHASES if full else BASIC)
+    keys = list(PHASES)
     expr = "0"
     for status in (1152, 4224):
         for i, key in reversed(list(enumerate(keys, 1))):
@@ -126,7 +127,7 @@ def card(name, x, full):
         states.append(caption(p["description"], p["description_i18n"]["nl"], value=i))
     left = x - 104
     add(name + "_card", "card", "val", x=left, y=24, w=336, object=name,
-        faceplate="Demo tank" if full else "Demo buffer", title="{object}   {description}", size=14, rowH=25,
+        faceplate="Demo tank", title="{object}   {description}", size=14, rowH=25,
         headValue={"attr": "Level", "decimals": 1}, statusAttr="AnyPhaseRunning",
         statusMap=[caption("Running", "Loopt", value=True, color="@active")],
         rows=[label("Batch", "Batch", attr="BatchID", decimals=0, split=0.36),
@@ -179,12 +180,18 @@ def tank(n, x):
     stem = f"100{n}"
     name = "TA" + stem + "00"
     inlet, outlet, mixer, feed, drain = [f"{kind}{stem}0{i}" for i, kind in enumerate(("PV", "PV", "RW", "PV", "PV"), 1)]
-    card(name, x, n == 1)
+    card(name, x)
     # Product and spray ball enter on opposite sides of the drive.
-    pipe(inlet + "_line", [(x - 44, 240), (x - 44, 368)], RAW, INLET, inlet + ".IsOpen")
-    pipe(feed + "_line", [(x + 44, 192), (x + 44, 316), (x + 24, 316), (x + 24, 362)], CIP, feed + ".IsOpen", sw=3)
-    valve(inlet, x - 44, 288, True, True)
-    valve(feed, x + 44, 288, True)
+    other = f"PV{stem}12"
+    pipe(inlet + "_line", [(x - 24, 224), (x - 24, 304)], RAW, INLET, inlet + ".IsOpen")
+    pipe(other + "_line", [(x - 144, 196), (x - 144, 304), (x - 24, 304)], RAW, SECOND, other + ".IsOpen")
+    for obj, pump_tag in ((inlet, INLET), (other, SECOND)):
+        pipe(obj + "_socket", [(x - 24, 304), (x - 24, 362)], RAW, pump_tag, obj + ".IsOpen")
+    pipe(feed + "_line", [(x + 36, 168), (x + 36, 316), (x + 24, 316), (x + 24, 362)],
+         CIP, feed + ".IsOpen", sw=3)
+    valve(other, x - 144, 268, True, True)
+    valve(inlet, x - 24, 268, True, True)
+    valve(feed, x + 36, 268, True)
     sym(f"e{2*n-1}", "Tank met mantel", x - 68, 360, 136, 252, name, attrMap={"Niveau": "Level"})
     sym(feed + "_ball", "Sproeibol", x + 4, 362, 40, 44)
     sym(mixer, "Propellerroerwerk", x - 24, 328, 48, 168, mixer)
@@ -207,21 +214,34 @@ def reception():
     text("title", 32, 52, "10    Raw milk intake", "10    Ontvangst rauwe melk", 24, bold=True)
     text("subtitle", 32, 82, "Unloading   /   cooling   /   storage", "Lossen   /   koelen   /   opslag", 15, color="@muted")
     line("title_rule", (32, 104), (728, 104), stroke="@border")
-    text("total_label", 496, 40, "Intake total", "Totaal ontvangen", 14, color="@muted")
-    value("total", 496, 52, 200, "FT100020.Totaal", 1, 18, bold=True)
+    text("total_label", 336, 40, "Bay 1 total", "Totaal losplaats 1", 14, color="@muted")
+    text("total_label_2", 548, 40, "Bay 2 total", "Totaal losplaats 2", 14, color="@muted")
+    value("total_2", 548, 52, 180, "FT100021.Totaal", 1, 18, bold=True)
+    value("total", 336, 52, 180, "FT100020.Totaal", 1, 18, bold=True)
     for n, y in enumerate((192, 336), 1):
         key = f"bay{n}"
         obj = f"PV10000{n}"
         text(key + "_title", 32, y - 56, f"Bay 0{n}", f"Losplaats 0{n}", 15, bold=True)
         sym(key + "_truck", "Tankwagen", 32, y - 44, 144, 59.4, flip=True)
-        pipe(key, [(176, y), (352, y), (352, 264)], RAW, INLET, obj + ".IsOpen")
+        if n == 1:
+            pipe(key, [(176, y), (352, y), (352, 264)], RAW, INLET, obj + ".IsOpen")
+        else:
+            pipe(key, [(176, y), (368, y), (368, 157.5), (468, 157.5)], RAW, SECOND, obj + ".IsOpen")
         sym(key + "_hand", "Handklep", 196, y - 27, 40, 40)
         valve(obj, 272, y)
         sym(key + "_check", "Terugslagklep", 304, y - 13, 40, 26)
+    # Independent second lane crosses the first lane without a junction.
+    pump("PU100011", 468, 157.5)
+    pipe("lane2", [(510, 144), (612, 144), (612, 196),
+                   (AXES[0] - 144, 196)], RAW, SECOND)
+    line("flow_tap_2", (572, 144), (572, 168))
+    sym("FT100021", "Demo field", 540, 168, 64, 64, "FT100021")
+    modes("FT100021", 548, 240)
+    value("flow_2", 460, 216, 76, "FT100021.PV")
     pipe("collect", [(352, 264), (392, 264)], RAW, INLET)
     sym("air", "Ontluchter", 392, 224, 60, 110)
-    line("vent", (422, 226), (422, 194), (438, 194), sw=3, stroke="@level")
-    text("air_label", 422, 174, "Deaerator", "Ontluchter", anchor="middle")
+    line("vent", (422, 226), (422, 202), (438, 202), sw=3, stroke="@level")
+    text("air_label", 412, 188, "Deaerator", "Ontluchter", anchor="middle")
     pipe("suction", [(422, 334), (422, 400), (456, 400)], RAW, INLET)
     pump("PU100010", 456, 400)
     pipe("filter_pipe", [(498, 386.5), (592, 386.5)], RAW, INLET)
@@ -230,17 +250,17 @@ def reception():
     sym("cooler", "Platenwarmtewisselaar", 592, 350.5, 72, 72)
     text("cooler_name", 628, 336, "Cooler", "Koeler", anchor="middle")
     pipe("cold", [(664, 386.5), (720, 386.5)], RAW, INLET)
-    pipe("riser", [(720, 386.5), (720, 240), (AXES[0] - 44, 240)], RAW, INLET, "not PV100040.IsOpen")
+    pipe("riser", [(720, 386.5), (720, 312), (664, 312), (664, 224), (AXES[0] - 24, 224)], RAW, INLET, "not PV100040.IsOpen")
     pipe("drain", [(720, 386.5), (720, 600)], RAW, INLET, "PV100040.IsOpen", 3)
-    sym("PV100040", "Klep pneumatisch", 709, 450, 40, 44, "PV100040", rot=90)
+    sym("PV100040", "Klep pneumatisch", 709, 418, 40, 44, "PV100040", rot=90)
     tag("PV100040", 736, 514, "start")
     modes("PV100040", 736, 526)
     sym("sewer", "Afvoer", 705, 600, 30, 28)
     text("sewer_label", 720, 650, "Drain", "Riool", anchor="middle")
-    line("flow_tap", (560, 386.5), (560, 304))
-    sym("FT100020", "Demo field", 528, 240, 64, 64, "FT100020")
-    modes("FT100020", 600, 256)
-    value("flow", 488, 192, 128, "FT100020.PV")
+    line("flow_tap", (572, 386.5), (572, 340))
+    sym("FT100020", "Demo field", 540, 276, 64, 64, "FT100020")
+    modes("FT100020", 472, 272)
+    value("flow", 460, 296, 76, "FT100020.PV")
     line("temp_tap", (680, 386.5), (680, 480))
     sym("TT100030", "Demo field", 648, 480, 64, 64, "TT100030")
     modes("TT100030", 584, 528)
@@ -264,16 +284,18 @@ def opened(indices, no):
 
 
 def headers():
-    port("cip_from", 632, 192, 160, "40   CIP in", "40   CIP aanvoer", True)
+    port("cip_from", 632, 168, 160, "40   CIP in", "40   CIP aanvoer", True)
     for i, x in enumerate(AXES):
         later = range(i + 1, 4)
         earlier = range(1, i + 2)
         if i:
-            pipe(f"feed_{i}", [(AXES[i-1] - 44, 240), (x - 44, 240)], RAW, INLET, opened(later, 1))
+            pipe(f"feed_{i}", [(AXES[i-1] - 24, 224), (x - 24, 224)], RAW, INLET, opened(later, 1))
+            pipe(f"lane2_{i}", [(AXES[i-1] - 144, 196), (x - 144, 196)], RAW, SECOND,
+                 " or ".join(f"PV100{n}12.IsOpen" for n in later))
         end = AXES[i + 1] if i < 2 else 1696
         pipe(f"out_{i}", [(x, 712), (end, 712)], RAW, OUTLET, opened(earlier, 2))
         for n in later:
-            pipe(f"cip_in_{i}_{n}", [(AXES[i-1] + 44 if i else 792, 192), (x + 44, 192)],
+            pipe(f"cip_in_{i}_{n}", [(AXES[i-1] + 36 if i else 792, 168), (x + 36, 168)],
                  CIP, f"PV100{n}04.IsOpen", sw=3)
         for n in earlier:
             pipe(f"cip_out_{i}_{n}", [(x + CIP_RETURN_OFFSET, 768), (end + CIP_RETURN_OFFSET if i < 2 else 1776, 768)],
