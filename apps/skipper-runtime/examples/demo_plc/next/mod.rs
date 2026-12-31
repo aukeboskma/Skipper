@@ -70,43 +70,42 @@ mod tests {
     use super::*;
     use skipper_model::{Resolver, Template};
 
-    fn load(json: &str) -> (Plc, Vec<Instance>) {
-        let data: serde_json::Value = serde_json::from_str(json).unwrap();
-        let templates: Vec<Template> = serde_json::from_value(data["templates"].clone()).unwrap();
-        let instances: Vec<Instance> = serde_json::from_value(data["instances"].clone()).unwrap();
-        let tags = Resolver::new(&templates, &instances)
-            .unwrap()
-            .all_tags()
-            .unwrap();
+    fn load(json: &str) -> Result<(Plc, Vec<Instance>), Box<dyn Error>> {
+        let data: serde_json::Value = serde_json::from_str(json)?;
+        let templates: Vec<Template> = serde_json::from_value(data["templates"].clone())?;
+        let instances: Vec<Instance> = serde_json::from_value(data["instances"].clone())?;
+        let tags = Resolver::new(&templates, &instances)?.all_tags()?;
         let p = memory(&tags);
         initialise(&p, &tags);
-        (p, instances)
+        Ok((p, instances))
     }
 
     #[test]
-    fn start_values_and_shared_memory() {
+    fn start_values_and_shared_memory() -> Result<(), Box<dyn Error>> {
         let (p, _) = load(include_str!(
             "../../../../../deploy/examples/demo-plant-next/demo-plant.json"
-        ));
+        ))?;
         assert_eq!(p.get("TA100200", "Fill_MaxLevel"), 85.0);
         assert_eq!(p.get("TA100100_Empt", "IL4_Text"), 106.0);
         let other = p.s.clone();
-        let addr = p.addr("CI400100", "Circuit1_Target").unwrap();
+        let addr = p.addr("CI400100", "Circuit1_Target").ok_or("missing target")?;
         p.text("CI400100", "Circuit1_Target", "TA100100");
         assert_eq!(other.read_bytes(addr.db, addr.start + 2, 8), b"TA100100");
+        Ok(())
     }
 
     #[test]
-    fn old_demo_still_starts() {
+    fn old_demo_still_starts() -> Result<(), Box<dyn Error>> {
         let (p, instances) = load(include_str!(
             "../../../../../deploy/examples/demo-plant/demo-plant.json"
-        ));
+        ))?;
         assert!(p.addr("PL100001", "Unload_State").is_none());
         let mut phases = Vec::new();
-        let mut plant = crate::plant::start(&p, &instances, &mut phases).unwrap();
+        let mut plant = crate::plant::start(&p, &instances, &mut phases).ok_or("old demo missing")?;
         assert_eq!(p.get("TA100100", "Level"), 35.0);
         assert_eq!(p.get("WW150100", "Prod_State"), f64::from(crate::RUNNING));
         plant.tick(&p, 0.5, 0.5);
         assert_eq!(p.get("PU100010", "Fwd_FB"), 1.0);
+        Ok(())
     }
 }
