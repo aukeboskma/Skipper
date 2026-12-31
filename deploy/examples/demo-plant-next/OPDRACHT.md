@@ -59,7 +59,7 @@ zonder streepje; de eerste twee cijfers zijn de sectie.
 
 | Sectie | Inhoud |
 |---|---|
-| 10 Ontvangst | Twee losplaatsen, ontluchter, filter, koeler, debietmeting met teller, drie rauwemelktanks |
+| 10 Ontvangst | Twee losplaatsen met elk een eigen leiding, pomp en debietmeting met teller; filter en koeler bij losplaats 1, drie rauwemelktanks |
 | 15 Pasteur | Voorloopbak, regeneratie, verhitting, houderbuis, omloopklep, koeling, heetwaterkring, drukverschilbewaking |
 | 16 Scheiden | Separator, vetstandaardisatie met regelklep, roomkoeler, roomtank |
 | 20 Opslag | Drie tanks gepasteuriseerde melk, aflevering |
