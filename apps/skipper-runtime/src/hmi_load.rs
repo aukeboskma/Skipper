@@ -215,7 +215,7 @@ mod tests {
             strings(&d.doc, &["target", "display"], &mut targets);
             strings(&d.doc, &["faceplate"], &mut plates);
             // Other targets are a page of Skipper or what an animation changes.
-            let other = |t: &str| t.starts_with('/') || t == "fill";
+            let other = |t: &str| t.starts_with('/') || ["fill", "stroke", "color"].contains(&t);
             for t in targets.iter().filter(|t| !other(t)) {
                 assert!(names.contains(t), "{}: {t}", d.name);
             }
