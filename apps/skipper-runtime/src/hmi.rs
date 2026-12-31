@@ -24,6 +24,7 @@
 //! | Route                     | Role     | What                                          |
 //! |---------------------------|----------|-----------------------------------------------|
 //! | `GET /hmi`                | viewer   | Process display viewer                        |
+//! | `GET /hmi/info.js`        | viewer   | Steps of a unit: the window behind the button i |
 //! | `GET /hmi/nav.js`         | viewer   | Viewer navigation: area tabs, history, popups |
 //! | `GET /hmi/edit`           | engineer | Display, symbol and faceplate editor          |
 //! | `GET /hmi/edit-assist.js` | engineer | Editor guides while dragging, automatic draft |
@@ -554,6 +555,7 @@ async fn released(
 pub fn routes() -> Router<St> {
     Router::new()
         .route("/hmi", get(viewer))
+        .route("/hmi/info.js", get(info_js))
         .route("/hmi/nav.js", get(nav_js))
         .route("/hmi/edit-assist.js", get(editor_assist_js))
         .route("/hmi/edit-load.js", get(editor_load_js))
@@ -616,6 +618,17 @@ async fn viewer(State(st): State<St>, headers: HeaderMap) -> Response {
         return r;
     }
     Html(include_str!("../web/hmi.html")).into_response()
+}
+
+async fn info_js(State(st): State<St>, headers: HeaderMap) -> Response {
+    if let Err(r) = require(&st, &headers, Role::Viewer) {
+        return r;
+    }
+    (
+        [(header::CONTENT_TYPE, "text/javascript; charset=utf-8")],
+        include_str!("../web/hmi-info.js"),
+    )
+        .into_response()
 }
 
 async fn nav_js(State(st): State<St>, headers: HeaderMap) -> Response {

@@ -1,6 +1,6 @@
 """Process sheets. Coordinates are centres of instrument bubbles and pipe connections."""
 
-from drawing import (SHEETS, RAW, WATER, CIP, add, legend, line, modes, pipe,
+from drawing import (SHEETS, RAW, WATER, CIP, add, info, legend, line, modes, pipe,
                      port, pump, signal, sym, tag, tank, text, value, valve)
 from controls import caption, label
 
@@ -28,6 +28,7 @@ def unit(name, x, fields):
         rows.append(row)
     add(name+"_card","card","val",x=x,y=24,w=336,object=name,title="{object}   {description}",size=14,rowH=25,
         statusAttr="AnyPhaseRunning",statusMap=[caption("Running","Loopt",value=True,color="@active")],rows=rows)
+    info(name,x+342,24)
 
 
 def meter(obj, x, y, field="PV", panel=False, left=False):
@@ -50,6 +51,7 @@ def modulating(obj,x,y):
 def vessel(name,x,y):
     sym(name,"Tank bolle bodem",x-60,y-108,120,216,name,attrMap={"Niveau":"Level"})
     tag(name,x,y-124)
+    info(name,x+40,y-141)
     value(name+"_level",x+76,y-36,112,name+".Level",1,15,action={"type":"faceplate","object":name})
     value(name+"_temp",x+76,y+4,112,name+".Temp",1,15,action={"type":"faceplate","object":name})
 

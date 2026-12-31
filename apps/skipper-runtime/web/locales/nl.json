@@ -1575,6 +1575,17 @@
       "with": "{machine} meereinigen",
       "without": "{machine} niet meereinigen"
     },
+    "info": {
+      "steps": "Stappen",
+      "open": "Stappen van deze unit",
+      "number": "Nr.",
+      "step": "Stap",
+      "now": "nu",
+      "unit": "Unit",
+      "none": "Deze unit heeft geen stappen.",
+      "no_texts": "De stappen van dit programma hebben nog geen tekst.",
+      "unknown": "De huidige stap is nu niet bekend."
+    },
     "unit": {
       "add_note": "Notitie toevoegen",
       "all": "alles",
@@ -1634,6 +1645,7 @@
     "act": {
       "display": "ander procesbeeld openen",
       "faceplate": "faceplate openen",
+      "info": "stappen van een unit openen",
       "write": "waarde schrijven",
       "help": "Wat een klik op dit element doet. Zonder actie openen objecten hun faceplate.",
       "none": "geen (faceplate van het object)",

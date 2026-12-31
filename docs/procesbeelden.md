@@ -216,7 +216,7 @@ templates.
 ### Klikacties
 
 Elk element (niet alleen een knop) kan een `action` hebben: `display` (`target`),
-`faceplate` (`object`), `write` (`tag`, `value`, `confirm`) of `toggle` (`tag`,
+`faceplate` (`object`), `info` (`object`: de [stappen van een unit](units-and-phases.md#the-steps-of-a-unit)), `write` (`tag`, `value`, `confirm`) of `toggle` (`tag`,
 `confirm`: zet een bit om). Een actie gaat voor de faceplate van het object. Schrijven
 gaat zoals altijd via `/api/write` en komt in de audit trail.
 `set` (`var`, `value`, of `values` met meer namen) zet een schermvariabele: een waarde die

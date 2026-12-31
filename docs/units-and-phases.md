@@ -104,6 +104,20 @@ phase and, for `Prod`, of the unit. The texts of `Reason` are in the same catalo
 the scope `TextID`. They are in the import file as `step_texts`. The import in `/ide` stores
 them; `skipper import` loads only the templates and objects.
 
+## The steps of a unit
+
+The button **i** opens a window with every program of a unit and all its steps, from the same texts. The current step is
+marked. It is there without any setting:
+
+- in the title of the faceplate of every object that has steps with a text;
+- in the menu of the right mouse button, as *Steps*;
+- on a display: put the symbol *Information button* (`Info`, group *General*) next to the unit and give it the click action
+  *open the steps of a unit* (`{"type": "info", "object": "WW200500"}`).
+
+A program is an attribute `<name>_StepNo` of the unit, or `StepNo` of an object `<unit>_<name>` below it. When both exist
+they are one program. The steps are the numbers in its [text list](text-lists.md). A step without a text only shows while
+the PLC is in it. The code is `web/hmi-info.js`.
+
 ## Faceplate *TP Unit*
 
 Above the tabs: running batch, queue and the batch after that, with batch id, recipe,

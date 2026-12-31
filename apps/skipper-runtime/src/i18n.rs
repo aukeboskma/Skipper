@@ -401,6 +401,7 @@ mod tests {
                 "hmi-faceplates-cm.js",
                 include_str!("../web/hmi-faceplates-cm.js"),
             ),
+            ("hmi-info.js", include_str!("../web/hmi-info.js")),
             ("hmi-layout.html", include_str!("../web/hmi-layout.html")),
             ("hmi-layout.js", include_str!("../web/hmi-layout.js")),
             ("hmi-menu.js", include_str!("../web/hmi-menu.js")),

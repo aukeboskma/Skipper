@@ -1578,6 +1578,17 @@
       "with": "clean {machine} too",
       "without": "do not clean {machine}"
     },
+    "info": {
+      "steps": "Steps",
+      "open": "Steps of this unit",
+      "number": "No.",
+      "step": "Step",
+      "now": "now",
+      "unit": "Unit",
+      "none": "This unit has no steps.",
+      "no_texts": "The steps of this program have no texts yet.",
+      "unknown": "The current step is not known now."
+    },
     "unit": {
       "add_note": "Add note",
       "all": "all",
@@ -1637,6 +1648,7 @@
     "act": {
       "display": "open another process display",
       "faceplate": "open faceplate",
+      "info": "open the steps of a unit",
       "write": "write value",
       "help": "What a click on this element does. Without an action, objects open their faceplate.",
       "none": "none (faceplate of the object)",

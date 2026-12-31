@@ -1264,14 +1264,14 @@ function renderProps() {
 
 // Click action: on a button always, on other elements optional (then it wins over the faceplate).
 function actionFields(e, add, optional) {
-  const opts = [['display', T('hmie.act.display')], ['popup', T('hmie.act.popup')], ['back', T('hmie.act.back')], ['forward', T('hmie.act.forward')], ['home', T('hmie.act.home')], ['close', T('hmie.act.close')], ['faceplate', T('hmie.act.faceplate')], ['write', T('hmie.act.write')], ['toggle', T('hmie.act.toggle')], ['set', T('hmie.act.set')], ['script', T('hmie.act.script')], ['procedure', T('procedures.action')], ['url', T('hmie.act.url')], ['area', T('hmie.act.area')]];
+  const opts = [['display', T('hmie.act.display')], ['popup', T('hmie.act.popup')], ['back', T('hmie.act.back')], ['forward', T('hmie.act.forward')], ['home', T('hmie.act.home')], ['close', T('hmie.act.close')], ['faceplate', T('hmie.act.faceplate')], ['info', T('hmie.act.info')], ['write', T('hmie.act.write')], ['toggle', T('hmie.act.toggle')], ['set', T('hmie.act.set')], ['script', T('hmie.act.script')], ['procedure', T('procedures.action')], ['url', T('hmie.act.url')], ['area', T('hmie.act.area')]];
   add(['action.type', T('hmie.action'), 'select', optional ? [['', T('hmie.act.none')]].concat(opts) : opts], optional ? T('hmie.act.help') : undefined);
   const t = e.action?.type || (optional ? '' : 'display');
   if (t === 'display') add(['action.target', T('hmie.display'), 'text', { list: 'dl-disp' }]);
   if (t === 'popup') { add(['action.target', T('hmie.display'), 'text', { list: 'dl-disp' }]); add(['action.title', T('hmie.title'), 'text'], T('hmie.act.popup_help')); add(['action.object', T('eng.col.object'), 'text', { list: 'dl-obj' }], T('hmie.tpl.help_popup')); }
   if (t === 'url') add(['action.target', T('hmie.act.screen'), 'select', [['', '–'], ['/alarms', T('nav.alarms')], ['/trend', T('nav.trend')], ['/', T('nav.live')]]]);
   if (t === 'area') { add(['action.target', T('hmie.display'), 'text', { list: 'dl-disp' }]); add(['action.area', T('hmie.act.fixed_area'), 'select', [['', T('layout.side.bottom')], ['top', T('layout.side.top')], ['left', T('layout.side.left')], ['right', T('layout.side.right')]]], T('hmie.act.area_help')); }
-  if (t === 'faceplate') { add(['action.object', T('eng.col.object'), 'text', { list: 'dl-obj' }]); }
+  if (t === 'faceplate' || t === 'info') { add(['action.object', T('eng.col.object'), 'text', { list: 'dl-obj' }]); }
   if (t === 'write' || t === 'toggle') { add(['action.tag', T('eng.col.tag'), 'text', { list: 'dl-tag' }]); if (t === 'write') add(['action.value', T('hmie.t.value'), 'value']); add(['action.confirm', T('hmie.confirm'), 'check', { defaultOn: true }]); }
   if (t === 'set') { add(['action.var', T('hmie.act.set_var'), 'text'], T('hmie.act.set_help')); add(['action.value', T('hmie.t.value'), 'value']); }
   if (t === 'script') { add(['action.script', T('hmie.script.label'), 'script']); add(['action.confirm', T('hmie.confirm'), 'check', { defaultOn: true }], T('hmie.script.confirm_help')); }
