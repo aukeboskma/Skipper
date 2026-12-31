@@ -784,14 +784,51 @@ mod tests {
     }
 
     #[test]
+    fn restart_each_bay_to_each_tank() -> Result<(), Box<dyn Error>> {
+        for bay in ["PL100001", "PL100002"] {
+            for tank in RAW {
+                let (p, mut plant) = demo()?;
+                plant.auto = false;
+                let route = format!("{bay}_{tank}_Xfer");
+                p.set(&route, "Doel", 2000.0);
+                p.set(&route, "Commando", f64::from(crate::ACQUIRE));
+                plant.tick(&p, 0.5);
+                p.set(&route, "Commando", 65536.0);
+                for _ in 0..80 {
+                    plant.tick(&p, 0.5);
+                }
+                let before = p.get(&route, "Hoeveelheid");
+                assert!(before > 0.0, "{route}");
+                hold_then_restart(&p, &mut plant, &route);
+                assert_eq!(p.get(&route, "Hoeveelheid"), before);
+                for _ in 0..320 {
+                    plant.tick(&p, 0.5);
+                    if plant.programs.values().all(|ph| !ph.active()) {
+                        break;
+                    }
+                }
+                assert_eq!(p.get(&route, "Hoeveelheid"), 2000.0, "{route}");
+                assert!(plant.programs.values().all(|ph| !ph.active()), "{route}");
+            }
+        }
+        Ok(())
+    }
+
+    #[test]
     fn restart_each_side_of_a_wash() -> Result<(), Box<dyn Error>> {
-        for name in ["TA200200_CIP", "CI400100_Circuit1"] {
+        for name in ["TA200200_CIP", "CI400100_Circuit1", "CI400100_Circuit2"] {
             let (p, mut plant) = demo()?;
+            let circuit = if name.ends_with('2') {
+                plant.set_volume(&p, RAW[0], 0.0);
+                "Circuit2_Target"
+            } else {
+                "Circuit1_Target"
+            };
             plant.set_volume(&p, STORAGE[1], 0.0);
             for _ in 0..80 {
                 plant.tick(&p, 0.5);
             }
-            assert_eq!(p.string(CIP, "Circuit1_Target"), STORAGE[1]);
+            assert_eq!(p.string(CIP, circuit), STORAGE[1]);
             hold_then_restart(&p, &mut plant, name);
             for _ in 0..400 {
                 plant.tick(&p, 0.5);
@@ -800,7 +837,7 @@ mod tests {
                 }
             }
             assert_eq!(p.get(STORAGE[1], "CleanStatus"), 3.0, "{name}");
-            assert!(p.string(CIP, "Circuit1_Target").is_empty());
+            assert!(p.string(CIP, circuit).is_empty());
         }
         Ok(())
     }
@@ -846,6 +883,7 @@ mod tests {
             plant.tick(&p, 1.0);
         }
         assert!(p.on(LINE, "Diverted"));
+        assert!(plant.programs["WW150100_Prod"].rf.contains(&316));
         assert_eq!(p.get(LINE, "Flow"), 0.0);
         assert_eq!(before, plant.volume[STORAGE[1]] + plant.volume[STORAGE[2]]);
         Ok(())

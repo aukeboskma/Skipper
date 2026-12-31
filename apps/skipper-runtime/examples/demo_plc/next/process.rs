@@ -134,7 +134,7 @@ impl Plant {
                     && self.running(&r.source, "Unload")
                     && self.programs[&format!("{}_Unload", r.source)].index == 2
                 {
-                    let rate = p.get(&r.source, "Unload_Flow") * 5.0;
+                    let rate = p.get(&r.source, "Unload_Flow") * 4.0;
                     amounts[i] = self.remaining(p, r).min(rate * dt / 3.6);
                 }
             } else if r.dest == "DL200100"
