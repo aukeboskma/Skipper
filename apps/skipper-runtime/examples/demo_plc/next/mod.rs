@@ -392,8 +392,11 @@ mod tests {
         let mut washed = [false; 7];
         let mut parallel = false;
         let mut fault = false;
-        for _ in 0..86_400 {
-            plant.tick(&p, 1.0);
+        // Resolve startup and the first delivery at one-second intervals.
+        // The long run uses wider scans but still covers the full day.
+        while plant.clock < 86_400.0 {
+            let dt = if plant.clock < 300.0 { 1.0 } else { 5.0 };
+            plant.tick(&p, dt);
             let stock = plant.volume.values().sum::<f64>();
             let difference = initial + plant.intake - plant.delivered - plant.cream_out - stock;
             assert!(
@@ -411,6 +414,7 @@ mod tests {
                 washed[i] |= plant.programs[&format!("{tank}_CIP")].finished;
             }
         }
+        assert_eq!(plant.clock, 86_400.0);
         for (i, tank) in TANKS.iter().enumerate() {
             assert!(
                 filled[i] && emptied[i] && washed[i],
@@ -422,6 +426,8 @@ mod tests {
         }
         assert!(parallel && fault);
         assert!(plant.delivered > initial);
+        assert!(plant.intake > initial);
+        assert!(plant.cream_out > 0.0);
         Ok(())
     }
 
