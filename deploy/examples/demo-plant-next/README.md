@@ -42,26 +42,28 @@ In an empty environment of the kind *simulation* (`/environments`):
 
 Or run `python3 -B check.py --bundle /tmp/demo.json` and import that file with the import button of `/ide`.
 
+## Run the demo PLC
+
+From the repository root, with both generated JSON files in the same directory, run
+
+```sh
+cargo run -p skipper-runtime --example units_demo_plc -- deploy/examples/demo-plant-next/demo-plant.json 0.0.0.0:10103 0.0.0.0:10104
+```
+
+Connect PLC1 to `127.0.0.1:10103` and PLC2 to `127.0.0.1:10104`. Both listeners share one process image.
+For a local-only demo use `127.0.0.1` for both bind addresses. A single address still works for the original demo.
+The PLC reads initial values from the plant file and step numbers from the companion display file.
+
 ## Review in simulation
 
-- On TA100100 choose Phases → Empty. Condition 4 (106) blocks starting until release. In Sample, click a result
-  for manual entry. The example temperature of 6.4 °C exceeds the 6.0 °C limit. Try 5.0 °C. Only the displayed
-  comparison changes. The example values and limits serve this fictional demonstration only.
-- Try Fill on TA100100 or Empty on the released TA100200. Check Hold, Restart and the level.
-  The built-in simulator uses step 1 and the shared state, step, command, IL and RF addresses.
-- Try manual operation of a free pump or valve. Check the output against the delayed feedback.
-  A shared alarm reports a device fault. Diagnostics lists the causes.
-- In Parameters, use the buttons for Auto start, Invert and CIP program. Try a value outside the
-  range of a numeric setting. The template supplies the server limits.
-- On PL100001 choose Routes and request TA100100. Open PL100001_TA100100_Xfer to see the request,
-  selection, queue position and target. Start the selected transfer and check the amount. The simulator
-  selects routes independently. Destination arbitration and equipment feedback belong to round 4.
-- On WW150100 choose Routes to see the available sources and destinations. On CI400100, set each
-  circuit separately. Try the two seat controls of PV200101 in manual with the valve closed.
-- The area running and held flags and the transfer running and held flags use calculated tags.
-  They update from history every second. Area alarm counts and priorities are PLC values.
+- Watch the two bays on the overview. Open a transfer to see its queue position and amount.
+  A selected route reserves the endpoints until completion, including during Hold.
+- On a tank, check the sample during QC. A manual entry takes priority over the automatic result.
+  Release is required before emptying. A new fill invalidates the previous result.
+- During production, lower the measured holding temperature in manual mode. Check the diversion valve
+  and the flow to storage. Return the measurement to automatic to resume.
+- On CI400100, watch the two targets and the return temperatures. A third request waits for a free circuit.
+- Hold a phase and use Restart to resume the same step. Stop requires Reset before automatic operation
+  can resume. A simulated equipment fault clears on reset or after 90 seconds.
 
-The initial blocks on Empty, Clean and Maintenance are snapshots. The built-in simulator honours summary bits
-but does not recalculate conditions. It also generates generic analogue waves. The demo PLC in round 4 will
-drive routes, switches, input modes, batch changes, QC mixing via Agit, release and invalidation on a new fill.
-Until then an entry cannot release a batch and a level change cannot clear a block. No physical PLC is required.
+Run `cargo test -p skipper-runtime --example units_demo_plc` to exercise the in-memory simulation.

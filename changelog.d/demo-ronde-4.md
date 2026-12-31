@@ -1,2 +1,2 @@
 ### Toegevoegd
-- De demo-PLC kan de nieuwe demofabriek op twee adressen bedienen met één gedeeld procesgeheugen.
+- De demo-PLC simuleert ontvangst, verwerking, kwaliteitscontrole, aflevering en reiniging in de nieuwe demofabriek. Beide PLC-adressen delen hetzelfde procesgeheugen.

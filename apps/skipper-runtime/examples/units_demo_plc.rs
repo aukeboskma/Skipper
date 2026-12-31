@@ -220,7 +220,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let p = next::memory(&resolved);
     if p.addr("PL100001", "Unload_State").is_some() {
         next::initialise(&p, &resolved);
-        return next::run(p, &instances, &file, bind, args).await;
+        return next::run(p, &instances, &resolved, &file, bind, args).await;
     }
     let of =
         |tpl: &str| -> Vec<&Instance> { instances.iter().filter(|i| i.template == tpl).collect() };

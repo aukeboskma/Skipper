@@ -7,6 +7,209 @@ use snap7_server::{DataStore, S7Server, ServerConfig};
 use std::error::Error;
 use std::net::SocketAddr;
 
+mod cip;
+mod conditions;
+mod devices;
+mod measurements;
+mod phase;
+mod process;
+mod quality;
+mod routes;
+mod schedule;
+mod steps;
+
+use std::collections::{BTreeMap, VecDeque};
+
+const RAW: [&str; 3] = ["TA100100", "TA100200", "TA100300"];
+const STORAGE: [&str; 3] = ["TA200100", "TA200200", "TA200300"];
+const CREAM: &str = "TA160200";
+const TANKS: [&str; 7] = [
+    RAW[0], RAW[1], RAW[2], STORAGE[0], STORAGE[1], STORAGE[2], CREAM,
+];
+const LINE: &str = "WW150100";
+const SEPARATOR: &str = "SE160100";
+const UTILITY: &str = "UT450100";
+const CIP: &str = "CI400100";
+const CIRCUITS: [&str; 2] = ["Circuit1", "Circuit2"];
+
+fn part(kind: &str, unit: &str, number: u8) -> String {
+    format!("{kind}{}{number:02}", &unit[2..6])
+}
+
+fn bay_pump(unit: &str) -> &'static str {
+    if unit == "PL100002" {
+        "PU100011"
+    } else {
+        "PU100010"
+    }
+}
+
+impl Plc {
+    fn on(&self, name: &str, field: &str) -> bool {
+        self.get(name, field) != 0.0
+    }
+
+    fn string(&self, name: &str, field: &str) -> String {
+        let Some(addr) = self.addr(name, field) else {
+            return String::new();
+        };
+        let bytes = self.s.read_bytes(addr.db, addr.start, addr.byte_len());
+        let n = usize::from(bytes[1]).min(bytes.len() - 2);
+        String::from_utf8_lossy(&bytes[2..2 + n]).into_owned()
+    }
+}
+
+struct Plant {
+    programs: phase::Programs,
+    conditions: BTreeMap<String, Vec<conditions::Condition>>,
+    devices: BTreeMap<String, devices::Device>,
+    routes: Vec<routes::Route>,
+    serial: u64,
+    clock: f64,
+    next_fault: f64,
+    circuits: [Option<String>; 2],
+    wash_queue: VecDeque<String>,
+    capacity: BTreeMap<String, f64>,
+    volume: BTreeMap<String, f64>,
+    totals: BTreeMap<String, f64>,
+    samples: BTreeMap<String, quality::Sample>,
+    sample_count: u64,
+    intake: f64,
+    delivered: f64,
+    cream_out: f64,
+    auto: bool,
+    areas: BTreeMap<String, String>,
+}
+
+impl Plant {
+    fn new(
+        p: &Plc,
+        instances: &[Instance],
+        tags: &[ResolvedTag],
+        lists: &serde_json::Value,
+    ) -> Result<Self, String> {
+        let programs = phase::programs(instances, tags, lists)?;
+        let routes = routes::routes(instances);
+        let conditions = conditions::catalog(
+            p,
+            programs.keys().cloned().chain(routes.iter().map(|r| r.name.clone())),
+        );
+        let mut plant = Self {
+            programs,
+            conditions,
+            devices: devices::devices(instances),
+            routes,
+            serial: 0,
+            clock: 0.0,
+            next_fault: 900.0,
+            circuits: [None, None],
+            wash_queue: VecDeque::new(),
+            capacity: TANKS.iter().map(|&t| (t.to_string(), process::capacity(p, t))).collect(),
+            volume: TANKS.iter().map(|&t| (t.to_string(), p.get(t, "Volume"))).collect(),
+            totals: BTreeMap::new(),
+            samples: BTreeMap::new(),
+            sample_count: 0,
+            intake: 0.0,
+            delivered: 0.0,
+            cream_out: 0.0,
+            auto: true,
+            areas: instances.iter()
+                .filter_map(|i| i.parent.as_ref().map(|parent| (i.name.clone(), parent.clone())))
+                .collect(),
+        };
+        plant.initialise_volumes(p);
+        Ok(plant)
+    }
+
+    fn tick(&mut self, p: &Plc, dt: f64) {
+        self.clock += dt;
+        self.inputs(p, dt);
+        self.evaluate(p);
+        for (name, ph) in &mut self.programs {
+            ph.scan(p, name, dt);
+        }
+        for r in &mut self.routes {
+            r.scan(p, &mut self.serial);
+        }
+        if self.auto {
+            self.auto(p);
+        }
+        routes::select(&mut self.routes);
+        self.evaluate(p);
+        self.connect(p);
+        self.assign_cip(p);
+        self.outputs(p, dt);
+        self.measurements(p, dt);
+        self.flow(p, dt);
+        self.finish_routes(p);
+        self.complete_transports(p);
+        self.wash(p, dt);
+        self.assign_cip(p);
+        self.steps(p, dt);
+        self.evaluate(p);
+        for (name, ph) in &self.programs {
+            ph.publish(p, name);
+        }
+        routes::publish(&self.routes, p);
+        self.alarms(p);
+    }
+
+    fn alarms(&self, p: &Plc) {
+        let mut count = BTreeMap::new();
+        let mut priority = BTreeMap::new();
+        let mut add = |name: &str, prio: u16| {
+            let mut item = name;
+            while let Some(parent) = self.areas.get(item) {
+                *count.entry(parent.as_str()).or_insert(0_u32) += 1;
+                let top = priority.entry(parent.as_str()).or_insert(prio);
+                *top = (*top).min(prio);
+                item = parent;
+            }
+        };
+        for name in self.devices.keys() {
+            if p.on(name, "Storing") && !p.on(name, "Onderdrukt") {
+                add(name, 300);
+            }
+        }
+        for (name, ph) in &self.programs {
+            if !ph.rf.is_empty() {
+                add(name, 300);
+            }
+        }
+        for r in &self.routes {
+            if !r.rf.is_empty() {
+                add(&r.name, 300);
+            }
+        }
+        for tank in TANKS {
+            for (field, prio) in [
+                ("ManwayOpen", 300),
+                ("HighHighLevel", 100),
+                ("AgeWarningActive", 600),
+                ("AgeLimitActive", 300),
+            ] {
+                if p.on(tank, field) {
+                    add(tank, prio);
+                }
+            }
+            if p.get(tank, "Level") > 92.0 {
+                add(tank, 500);
+            }
+        }
+        for unit in self.areas.values().collect::<std::collections::BTreeSet<_>>() {
+            if p.addr(unit, "AlarmCount").is_none() {
+                continue;
+            }
+            p.set(unit, "AlarmCount", f64::from(*count.get(unit.as_str()).unwrap_or(&0)));
+            p.set(unit, "HighestAlarm", f64::from(*priority.get(unit.as_str()).unwrap_or(&0)));
+            let running = self.programs.values().any(|ph| ph.unit == *unit && ph.running());
+            let held = self.programs.values().any(|ph| ph.unit == *unit && ph.state == crate::HELD);
+            p.flag(unit, "AnyPhaseRunning", running);
+            p.flag(unit, "AnyPhaseHeld", held);
+        }
+    }
+}
+
 pub(super) fn memory(tags: &[ResolvedTag]) -> Plc {
     Plc {
         s: DataStore::new(),
@@ -56,19 +259,45 @@ pub(super) async fn serve(
 
 pub(super) async fn run(
     p: Plc,
-    _instances: &[Instance],
-    _file: &str,
+    instances: &[Instance],
+    tags: &[ResolvedTag],
+    file: &str,
     bind: String,
     extra: impl Iterator<Item = String>,
 ) -> Result<(), Box<dyn Error>> {
+    let path = std::path::Path::new(file).with_file_name("demo-displays.json");
+    let display: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(path)?)?;
+    let mut plant = Plant::new(&p, instances, tags, &display["text_lists"])?;
+    plant.tick(&p, 0.5);
     serve(&p, bind, extra).await?;
-    std::future::pending().await
+    let mut timer = tokio::time::interval(std::time::Duration::from_millis(500));
+    timer.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+    loop {
+        timer.tick().await;
+        plant.tick(&p, 0.5);
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use skipper_model::{Resolver, Template};
+
+    fn demo() -> Result<(Plc, Plant), Box<dyn Error>> {
+        let data: serde_json::Value = serde_json::from_str(include_str!(
+            "../../../../../deploy/examples/demo-plant-next/demo-plant.json"
+        ))?;
+        let display: serde_json::Value = serde_json::from_str(include_str!(
+            "../../../../../deploy/examples/demo-plant-next/demo-displays.json"
+        ))?;
+        let templates: Vec<Template> = serde_json::from_value(data["templates"].clone())?;
+        let instances: Vec<Instance> = serde_json::from_value(data["instances"].clone())?;
+        let tags = Resolver::new(&templates, &instances)?.all_tags()?;
+        let p = memory(&tags);
+        initialise(&p, &tags);
+        let plant = Plant::new(&p, &instances, &tags, &display["text_lists"])?;
+        Ok((p, plant))
+    }
 
     fn load(json: &str) -> Result<(Plc, Vec<Instance>), Box<dyn Error>> {
         let data: serde_json::Value = serde_json::from_str(json)?;
@@ -105,7 +334,139 @@ mod tests {
         assert_eq!(p.get("TA100100", "Level"), 35.0);
         assert_eq!(p.get("WW150100", "Prod_State"), f64::from(crate::RUNNING));
         plant.tick(&p, 0.5, 0.5);
-        assert_eq!(p.get("PU100010", "Fwd_FB"), 1.0);
+        assert_eq!(p.get("PU100010", "Draait"), 1.0);
         Ok(())
+    }
+
+    #[test]
+    fn one_day() -> Result<(), Box<dyn Error>> {
+        let (p, mut plant) = demo()?;
+        let initial = plant.volume.values().sum::<f64>();
+        let mut filled = [false; 7];
+        let mut emptied = [false; 7];
+        let mut washed = [false; 7];
+        let mut parallel = false;
+        let mut fault = false;
+        for _ in 0..86_400 {
+            plant.tick(&p, 1.0);
+            let stock = plant.volume.values().sum::<f64>();
+            let difference = initial + plant.intake - plant.delivered - plant.cream_out - stock;
+            assert!(difference.abs() < 0.001, "balance {difference} at {}", plant.clock);
+            parallel |= p.get("PL100001", "Flow") > 0.0 && p.get("PL100002", "Flow") > 0.0;
+            fault |= TANKS.iter().any(|t| p.on(t, "AnyPhaseHeld") && p.on(t, "AlarmCount"));
+            for (i, tank) in TANKS.iter().enumerate() {
+                filled[i] |= plant.running(tank, "Fill");
+                emptied[i] |= plant.volume[*tank] == 0.0;
+                washed[i] |= plant.programs[&format!("{tank}_CIP")].finished;
+            }
+        }
+        for (i, tank) in TANKS.iter().enumerate() {
+            assert!(filled[i] && emptied[i] && washed[i], "{tank}: fill={} empty={} wash={}", filled[i], emptied[i], washed[i]);
+        }
+        assert!(parallel && fault);
+        assert!(plant.delivered > initial);
+        Ok(())
+    }
+
+    #[test]
+    fn intake_matrix() -> Result<(), Box<dyn Error>> {
+        for bay in ["PL100001", "PL100002"] {
+            for tank in RAW {
+                let (p, mut plant) = demo()?;
+                plant.auto = false;
+                let name = format!("{bay}_{tank}_Xfer");
+                let before = plant.volume[tank];
+                p.set(&name, "Commando", f64::from(crate::ACQUIRE));
+                plant.tick(&p, 0.5);
+                assert!(p.on(&name, "Geselecteerd"), "{name}");
+                p.set(&name, "Commando", 65536.0);
+                for _ in 0..80 {
+                    plant.tick(&p, 0.5);
+                }
+                assert!(plant.volume[tank] > before, "{name}");
+                assert!((plant.volume[tank] - before - p.get(&name, "Hoeveelheid")).abs() < 0.01);
+            }
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn release_required() -> Result<(), Box<dyn Error>> {
+        let (p, mut plant) = demo()?;
+        plant.auto = false;
+        p.set("TA100100_Empt", "C", 65536.0);
+        plant.tick(&p, 0.5);
+        assert!(p.on("TA100100_Empt", "IL4"));
+        assert!(!plant.running("TA100100", "Empt"));
+        Ok(())
+    }
+
+    #[test]
+    fn reset_and_restart() -> Result<(), Box<dyn Error>> {
+        let (p, mut plant) = demo()?;
+        let fill = "TA100100_Fill";
+        for _ in 0..60 {
+            plant.tick(&p, 1.0);
+        }
+        let step = p.get(fill, "StepNo");
+        assert!(step > 0.0);
+        plant.fail(&p, "PV100101");
+        plant.tick(&p, 1.0);
+        assert_eq!(p.get(fill, "State"), f64::from(crate::HELD));
+        assert!(p.on(fill, "RF1"));
+        assert!(p.on("TA100100", "AlarmCount"));
+        p.set(fill, "C", 262144.0);
+        p.flag("PV100101", "AlarmReset", true);
+        plant.tick(&p, 1.0);
+        p.set(fill, "C", 524288.0);
+        plant.tick(&p, 1.0);
+        assert_eq!(p.get(fill, "StepNo"), step);
+        assert!(plant.running("TA100100", "Fill"));
+        for _ in 0..400 {
+            plant.tick(&p, 1.0);
+            if plant.programs[fill].finished {
+                return Ok(());
+            }
+        }
+        Err("fill did not complete".into())
+    }
+
+    #[test]
+    fn diversion() -> Result<(), Box<dyn Error>> {
+        let (p, mut plant) = demo()?;
+        for _ in 0..90 {
+            plant.tick(&p, 1.0);
+        }
+        assert!(p.get(LINE, "Flow") > 0.0);
+        let before = plant.volume[STORAGE[1]] + plant.volume[STORAGE[2]];
+        p.flag("TT150160", "Hand", true);
+        p.set("TT150160", "ManualValue", 65.0);
+        for _ in 0..20 {
+            plant.tick(&p, 1.0);
+        }
+        assert!(p.on(LINE, "Diverted"));
+        assert_eq!(p.get(LINE, "Flow"), 0.0);
+        assert_eq!(before, plant.volume[STORAGE[1]] + plant.volume[STORAGE[2]]);
+        Ok(())
+    }
+
+    #[test]
+    fn two_circuits_and_waiting_tank() -> Result<(), Box<dyn Error>> {
+        let (p, mut plant) = demo()?;
+        for tank in RAW {
+            plant.set_volume(&p, tank, 0.0);
+        }
+        plant.tick(&p, 0.5);
+        assert_eq!(p.string(CIP, "Circuit1_Target"), RAW[0]);
+        assert_eq!(p.string(CIP, "Circuit2_Target"), RAW[1]);
+        assert!(p.on("TA100300_CIP", "IL4"));
+        for _ in 0..400 {
+            plant.tick(&p, 1.0);
+            if plant.circuit_for(RAW[2], "CIP").is_some() {
+                assert_eq!(p.get(RAW[0], "CleanStatus"), 3.0);
+                return Ok(());
+            }
+        }
+        Err("third wash did not start".into())
     }
 }
