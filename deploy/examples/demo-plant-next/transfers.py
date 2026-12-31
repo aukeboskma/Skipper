@@ -6,11 +6,11 @@ RAW = ("TA100100", "TA100200", "TA100300")
 STORE = ("TA200100", "TA200200", "TA200300")
 # (source, destination, initial target in litres). Preserve the order for DB offsets.
 ROUTES = [
-    *((bay, tank, 12000) for bay in ("PL100001", "PL100002") for tank in RAW),
-    *((tank, "WW150100", 8000) for tank in RAW),
-    *(("WW150100", tank, 5000) for tank in STORE),
-    ("SE160100", "TA160200", 1200),
-    *((tank, "DL200100", 4000) for tank in STORE),
+    *((bay, tank, 20000) for bay in ("PL100001", "PL100002") for tank in RAW),
+    *((tank, "WW150100", 50000) for tank in RAW),
+    *(("WW150100", tank, 40000) for tank in STORE),
+    ("SE160100", "TA160200", 40000),
+    *((tank, "DL200100", 50000) for tank in STORE),
 ]
 TARGET = Setting("Doel", 28, "Target", "Doel", "l", 5000, 1, 50000)
 INTERLOCKS = [401, 402, 412, 311]
