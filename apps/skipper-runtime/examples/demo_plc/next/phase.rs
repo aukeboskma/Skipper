@@ -14,6 +14,9 @@ pub(super) struct Program {
     pub steps: Vec<u16>,
     pub index: usize,
     pub elapsed: f64,
+    pub no_flow: f64,
+    pub run_time: f64,
+    pub forwarded: bool,
     pub age: f64,
     pub automatic: bool,
     pub stopped: bool,
@@ -68,6 +71,9 @@ pub(super) fn programs(
                 steps,
                 index: 0,
                 elapsed: 0.0,
+                no_flow: 0.0,
+                run_time: 0.0,
+                forwarded: false,
                 age: 0.0,
                 automatic: false,
                 stopped: false,
@@ -118,8 +124,11 @@ impl Program {
             return;
         }
         self.finished = state == COMPLETE;
+        self.no_flow = 0.0;
+        self.run_time = 0.0;
         if state == IDLE || self.state == IDLE {
             self.index = 0;
+            self.forwarded = false;
             self.elapsed = 0.0;
             self.age = 0.0;
         }
@@ -161,12 +170,14 @@ impl Program {
         }
         if self.running() {
             self.elapsed += dt;
+            self.run_time += dt;
             self.age += dt;
         }
     }
 
     pub fn advance(&mut self) {
         self.elapsed = 0.0;
+        self.no_flow = 0.0;
         if self.index + 1 == self.steps.len() {
             self.go(COMPLETE);
         } else {

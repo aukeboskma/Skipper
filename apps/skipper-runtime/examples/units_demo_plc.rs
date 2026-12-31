@@ -63,12 +63,12 @@ fn hash(s: &str) -> u64 {
 
 struct Plc {
     s: DataStore,
-    tags: HashMap<(String, String), S7Address>,
+    tags: HashMap<String, HashMap<String, S7Address>>,
 }
 
 impl Plc {
     fn addr(&self, obj: &str, attr: &str) -> Option<&S7Address> {
-        self.tags.get(&(obj.to_string(), attr.to_string()))
+        self.tags.get(obj)?.get(attr)
     }
     fn get(&self, obj: &str, attr: &str) -> f64 {
         let Some(a) = self.addr(obj, attr) else {
@@ -329,7 +329,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         lines.len(),
         xfers.len(),
         cms.len(),
-        p.tags.len()
+        p.tags.values().map(HashMap::len).sum::<usize>()
     );
 
     let dt = 0.5;

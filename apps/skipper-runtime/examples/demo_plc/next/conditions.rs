@@ -133,7 +133,7 @@ impl Plant {
             307 => {
                 let motor = part("RW", 3);
                 ph.running()
-                    && ph.elapsed > 5.0
+                    && ph.run_time >= 5.0
                     && matches!(index, 1 | 2)
                     && p.get(&motor, "Toerental") < 1.0
             }
@@ -149,7 +149,7 @@ impl Plant {
                 "FT100020"
             }),
             315 => failed("PU150120"),
-            316 => running && index >= 2 && p.get("TT150160", "PV") < p.get("TIC150160", "SP"),
+            316 => ph.forwarded && p.get("TT150160", "PV") < p.get("TIC150160", "SP"),
             317 => p.get("PDT150211", "PV") < v("Prod_DP"),
             318 => failed("PV150190"),
             319 => failed("MO160101"),
@@ -157,9 +157,13 @@ impl Plant {
             321 => failed("PU400201") || failed("PU400301"),
             322 => failed("AT400505") || failed("AT400605"),
             323 => {
+                let minimum = p.get("MO160101", "MinSpeed");
+                let ramp = p.get("MO160101", "RampTime");
+                let spin_up = ramp * minimum / p.get("MO160101", "MaxSpeed").max(1.0);
                 ph.running()
                     && index > 1
-                    && p.get("MO160101", "Toerental") < p.get("MO160101", "MinSpeed")
+                    && ph.run_time > spin_up + 2.0
+                    && p.get("MO160101", "Toerental") < minimum
             }
             324 => failed("AT160110"),
             325 => failed("PU450101"),
@@ -190,7 +194,7 @@ impl Plant {
             402 if unit == SEPARATOR => p.get(CREAM, "Level") >= p.get(CREAM, "Fill_MaxLevel"),
             402 if unit == CIP => !self.circuits.iter().any(Option::is_some),
             402 => !routes.any(|r| r.source == unit),
-            403 => ph.running() && self.no_flow(p, unit, phase, index, ph.elapsed),
+            403 => ph.running() && ph.no_flow >= 10.0,
             404 => !p.on("PU450101", "Fwd_FB"),
             405 => p.get(UTILITY, "SteamPressure") < 3.0,
             406 => !p.on(unit, "Connected"),
@@ -210,32 +214,62 @@ impl Plant {
         }
     }
 
-    fn no_flow(&self, p: &Plc, unit: &str, phase: &str, index: usize, elapsed: f64) -> bool {
-        if elapsed < 10.0 {
-            return false;
+    // A held peer or a valve still being sequenced is not a request for flow.
+    // Count only consecutive missing feedback scans, once per PLC cycle.
+    pub fn watch_flow(&mut self, p: &Plc, dt: f64) {
+        let forwarding = self.forwarding_ready(p);
+        let mut counters = Vec::new();
+        for (name, ph) in &self.programs {
+            if !ph.running() {
+                continue;
+            }
+            let unit = ph.unit.as_str();
+            let missing = match ph.key.as_str() {
+                "Unload" | "Deliver" if ph.index == 2 => {
+                    self.routes.iter().any(|r| {
+                        if !r.running() {
+                            return false;
+                        }
+                        if r.source == unit {
+                            let fill = &self.programs[&format!("{}_Fill", r.dest)];
+                            fill.running() && fill.index >= 2
+                        } else if r.dest == unit {
+                            self.programs[&format!("{}_Empt", r.source)].running()
+                        } else {
+                            false
+                        }
+                    }) && p.get(unit, "Flow") == 0.0
+                }
+                "Empt" if ph.index == 1 => {
+                    self.routes.iter().any(|r| {
+                        r.source == unit
+                            && r.running()
+                            && if r.dest == LINE {
+                                forwarding
+                            } else {
+                                let delivery = &self.programs["DL200100_Deliver"];
+                                delivery.running() && delivery.index == 2
+                            }
+                    }) && !p.on(&super::part("PV", unit, 2), "IsOpen")
+                }
+                "Prod" if ph.index == 4 => forwarding && p.get(unit, "Flow") == 0.0,
+                "Separate" => {
+                    self.routes.iter().any(|r| r.source == SEPARATOR && r.running())
+                        && self.running(CREAM, "Fill")
+                        && !p.on("PU160130", "Fwd_FB")
+                }
+                "Ice" => !p.on("PU450101", "Fwd_FB"),
+                "Water" | "Start" | "Ster" => !p.on("PU150120", "Fwd_FB"),
+                "Flush" => !p.on("MO160101", "Fwd_FB"),
+                _ => false,
+            };
+            counters.push((name.clone(), missing));
         }
-        match phase {
-            "Empt" if index == 1 => {
-                p.get(unit, "Volume") > 0.0
-                    && self.routes.iter().any(|r| r.source == unit && r.running())
-                    && !p.on(&super::part("PV", unit, 2), "IsOpen")
+        for (name, missing) in counters {
+            if let Some(ph) = self.programs.get_mut(&name) {
+                ph.no_flow = if missing { ph.no_flow + dt } else { 0.0 };
+                ph.forwarded |= ph.key == "Prod" && p.get(LINE, "Flow") > 0.0;
             }
-            "Unload" | "Deliver" if index == 2 => {
-                self.routes
-                    .iter()
-                    .any(|r| r.running() && (r.source == unit || r.dest == unit))
-                    && p.get(unit, "Flow") == 0.0
-            }
-            "Prod" if index == 4 => {
-                self.routes.iter().any(|r| r.source == LINE && r.running())
-                    && p.get(unit, "Flow") == 0.0
-                    && p.on("PV150190", "IsOpen")
-            }
-            "Separate" => !p.on("PU160130", "Fwd_FB"),
-            "Ice" => !p.on("PU450101", "Fwd_FB"),
-            "Water" | "Start" | "Ster" => !p.on("PU150120", "Fwd_FB"),
-            "Flush" => !p.on("MO160101", "Fwd_FB"),
-            _ => false,
         }
     }
 }

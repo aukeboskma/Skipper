@@ -57,7 +57,7 @@ impl Plant {
                 if p.get(tank, "CleanStatus") != 3.0 && self.idle(tank, "Empt") {
                     self.start(tank, "CIP");
                 }
-            } else if self.clock > 1.0
+            } else if p.get(tank, "Level") >= Self::batch_level(p, tank)
                 && !self.requested(tank)
                 && !self.active(tank, "Fill")
                 && !self.active(tank, "Empt")
@@ -85,7 +85,7 @@ impl Plant {
                     || self.active(tank, "Cool")
                     || p.get(tank, "CleanStatus") != 3.0
                     || p.get(tank, "Quality") == 3.0
-                    || p.get(tank, "Level") >= p.get(tank, "Fill_MaxLevel")
+                    || p.get(tank, "Level") >= Self::batch_level(p, tank)
                 {
                     continue;
                 }
@@ -123,8 +123,9 @@ impl Plant {
                 .iter()
                 .any(|r| r.source == LINE && r.ticket != 0)
         {
-            let offset = self.serial as usize % STORAGE.len();
-            for tank in STORAGE.into_iter().cycle().skip(offset).take(STORAGE.len()) {
+            let mut candidates = STORAGE;
+            candidates.sort_by(|a, b| self.volume[*b].total_cmp(&self.volume[*a]));
+            for tank in candidates {
                 if !self.requested(tank)
                     && self.idle(tank, "Fill")
                     && self.idle(tank, "Empt")
@@ -132,7 +133,7 @@ impl Plant {
                     && p.get(tank, "Quality") != 3.0
                     && !self.active(tank, "QC")
                     && !self.active(tank, "Cool")
-                    && p.get(tank, "Level") < p.get(tank, "Fill_MaxLevel")
+                    && p.get(tank, "Level") < Self::batch_level(p, tank)
                 {
                     self.request(LINE, tank);
                     break;
@@ -149,6 +150,7 @@ impl Plant {
             && !self.active(CREAM, "Cool")
             && p.get(CREAM, "Quality") != 3.0
             && p.get(CREAM, "CleanStatus") == 3.0
+            && p.get(CREAM, "Level") < Self::batch_level(p, CREAM)
         {
             self.request(SEPARATOR, CREAM);
         }

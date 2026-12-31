@@ -341,7 +341,7 @@ impl Plant {
                 self.demand("PV150190", 17);
             }
         }
-        if self.active(SEPARATOR, "Separate")
+        if self.running(SEPARATOR, "Separate")
             || self.running(SEPARATOR, "Spin")
             || self.running(SEPARATOR, "Flush")
         {
@@ -375,7 +375,11 @@ impl Plant {
             self.demand("PV160202", 3);
         }
         for i in 0..2 {
-            if self.circuits[i].is_some() && self.running(CIP, super::CIRCUITS[i]) {
+            if self.circuits[i]
+                .as_deref()
+                .is_some_and(|target| self.running(target, "CIP"))
+                && self.running(CIP, super::CIRCUITS[i])
+            {
                 let stem = 5 + i;
                 self.demand(&format!("PU400{stem}01"), 22 + i as u16);
                 self.demand(&format!("PU400{stem}02"), 22 + i as u16);

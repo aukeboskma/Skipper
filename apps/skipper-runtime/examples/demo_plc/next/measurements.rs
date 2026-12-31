@@ -14,6 +14,7 @@ fn meter(p: &Plc, tag: &str, value: f64) -> f64 {
     let value = if p.on(tag, "Hand") {
         p.get(tag, "ManualValue")
     } else {
+        p.set(tag, "ManualValue", value);
         value
     };
     let min = p.get(tag, "RangeMin");

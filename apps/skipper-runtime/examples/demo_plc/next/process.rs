@@ -92,10 +92,19 @@ impl Plant {
         }
     }
 
+    pub fn batch_level(p: &Plc, tank: &str) -> f64 {
+        p.get(tank, "Fill_MaxLevel").min(80.0)
+    }
+
     fn remaining(&self, p: &Plc, r: &Route) -> f64 {
         let target = p.get(&r.name, "Doel") - r.amount;
         let limit = if r.dest.starts_with("TA") {
-            self.capacity[&r.dest] * p.get(&r.dest, "Fill_MaxLevel") / 100.0 - self.volume[&r.dest]
+            let level = if r.manual {
+                p.get(&r.dest, "Fill_MaxLevel")
+            } else {
+                Self::batch_level(p, &r.dest)
+            };
+            self.capacity[&r.dest] * level / 100.0 - self.volume[&r.dest]
         } else {
             self.volume[&r.source]
         };
@@ -195,7 +204,32 @@ impl Plant {
         }
     }
 
+    pub fn forwarding_ready(&self, p: &Plc) -> bool {
+        self.running(LINE, "Prod")
+            && self.programs["WW150100_Prod"].index == 4
+            && p.get("TT150160", "PV") >= p.get("TIC150160", "SP")
+            && self
+                .routes
+                .iter()
+                .any(|r| r.dest == LINE && r.running() && self.running(&r.source, "Empt"))
+            && self.routes.iter().any(|r| {
+                r.source == LINE
+                    && r.running()
+                    && self.running(&r.dest, "Fill")
+                    && self.programs[&format!("{}_Fill", r.dest)].index >= 2
+            })
+            && self.routes.iter().any(|r| {
+                r.source == SEPARATOR
+                    && r.running()
+                    && self.running(SEPARATOR, "Separate")
+                    && self.running(CREAM, "Fill")
+            })
+    }
+
     fn pasteur_flow(&self, p: &Plc, dt: f64, amounts: &mut [f64]) {
+        if !self.forwarding_ready(p) {
+            return;
+        }
         let Some((i, input)) = self
             .routes
             .iter()
@@ -212,48 +246,38 @@ impl Plant {
         else {
             return;
         };
-        if !self.running(LINE, "Prod")
-            || self.programs[&format!("{LINE}_Prod")].index < 4
-            || !self.running(&input.source, "Empt")
-            || !self.running(&output.dest, "Fill")
-            || self.programs[&format!("{}_Fill", output.dest)].index < 2
-            || !p.on("PU100050", "Fwd_FB")
+        if !p.on("PU100050", "Fwd_FB")
             || !p.on("PU150120", "Fwd_FB")
             || !p.on("PV150190", "IsOpen")
             || !p.on("PV150220", "IsOpen")
             || !p.on(&part("PV", &input.source, 2), "IsOpen")
             || !p.on(&part("PV", &output.dest, 1), "IsOpen")
             || p.get(&input.source, "Quality") != 3.0
-            || p.get("TT150160", "PV") < p.get("TIC150160", "SP")
         {
             return;
         }
         let rate = p.get(LINE, "Prod_Flow") * 10.0;
         let mut litres = (rate * dt / 3.6).min(self.remaining(p, input));
-        let cream = self
+        let Some((k, r)) = self
             .routes
             .iter()
             .enumerate()
-            .find(|(_, r)| r.source == SEPARATOR && r.running());
-        if let Some((k, r)) = cream {
-            if !p.on("PU160130", "Fwd_FB")
-                || !p.on("PV160121", "IsOpen")
-                || !p.on("MO160101", "Fwd_FB")
-                || !p.on("PV160201", "IsOpen")
-                || !self.running(CREAM, "Fill")
-                || !self.running(SEPARATOR, "Separate")
-            {
-                return;
-            }
-            let fraction = (p.get("CV160111", "PV") / 1000.0).clamp(0.01, 0.08);
-            litres = litres.min(self.remaining(p, r) / fraction);
-            litres = litres.min(self.remaining(p, output) / (1.0 - fraction));
-            amounts[k] = litres * fraction;
-            amounts[j] = litres - amounts[k];
-        } else {
-            amounts[j] = litres.min(self.remaining(p, output));
-            litres = amounts[j];
+            .find(|(_, r)| r.source == SEPARATOR && r.running())
+        else {
+            return;
+        };
+        if !p.on("PU160130", "Fwd_FB")
+            || !p.on("PV160121", "IsOpen")
+            || !p.on("MO160101", "Fwd_FB")
+            || !p.on("PV160201", "IsOpen")
+        {
+            return;
         }
+        let fraction = (p.get("CV160111", "PV") / 1000.0).clamp(0.01, 0.08);
+        litres = litres.min(self.remaining(p, r) / fraction);
+        litres = litres.min(self.remaining(p, output) / (1.0 - fraction));
+        amounts[k] = litres * fraction;
+        amounts[j] = litres - amounts[k];
         amounts[i] = litres;
     }
 

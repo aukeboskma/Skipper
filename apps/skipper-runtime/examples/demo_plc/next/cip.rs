@@ -26,7 +26,8 @@ impl Plant {
         let washing = matches!(phase.index, 2 | 4)
             && p.get(target, "CIP_Program") != 2.0
             && p.get(CIP, &format!("{key}_Program")) != 2.0
-            && phase.elapsed > 15.0;
+            && phase.elapsed > 15.0
+            && self.circulation[i] > 15.0;
         match code {
             503 => {
                 washing
@@ -34,7 +35,7 @@ impl Plant {
             }
             504 => washing && p.get(&format!("AT400{stem}05"), "PV") < p.get(CIP, "Recover_Min"),
             505 => {
-                phase.elapsed > 5.0
+                self.circulation[i] > 5.0
                     && phase.index > 0
                     && phase.index < 6
                     && p.get(CIP, &format!("Flow{}", i + 1))
@@ -118,9 +119,10 @@ impl Plant {
             let mut flow = 0.0;
             let mut temp = 20.0;
             let mut conductivity = 0.0;
+            let mut active = false;
             if let Some(target) = &self.circuits[i] {
                 let tank = format!("{target}_CIP");
-                let active = self.running(target, "CIP") && self.running(CIP, key);
+                active = self.running(target, "CIP") && self.running(CIP, key);
                 if active && p.on(&name, "Fwd_FB") && p.on(&back, "Fwd_FB") {
                     flow = p.get(CIP, &format!("{key}_Flow"));
                     let step = self.programs[&code].index;
@@ -149,6 +151,11 @@ impl Plant {
                     }
                 }
             }
+            self.circulation[i] = if active {
+                self.circulation[i] + dt
+            } else {
+                0.0
+            };
             let old = p.get(CIP, &format!("Return{}", i + 1));
             let reading = old + (temp - old) * (dt / 3.0).min(1.0);
             p.set(CIP, &format!("Return{}", i + 1), reading);

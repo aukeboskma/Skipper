@@ -50,7 +50,12 @@ impl Plant {
                 }
                 "Cool" => 10.0,
                 "Unload" | "Deliver" if index == 2 && carrying => continue,
-                "Prod" if index == 2 => setting("Prod_Hold"),
+                "Prod" if index == 2 => {
+                    if p.get("TT150160", "PV") < p.get("TIC150160", "SP") {
+                        continue;
+                    }
+                    setting("Prod_Hold")
+                }
                 "Prod" if index == 4 && carrying => continue,
                 "Separate" if index == 1 && setting("Speed") < p.get("MO160101", "MinSpeed") => {
                     continue;

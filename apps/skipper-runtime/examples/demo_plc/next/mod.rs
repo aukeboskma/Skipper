@@ -68,6 +68,7 @@ struct Plant {
     clock: f64,
     next_fault: f64,
     circuits: [Option<String>; 2],
+    circulation: [f64; 2],
     wash_queue: VecDeque<String>,
     capacity: BTreeMap<String, f64>,
     volume: BTreeMap<String, f64>,
@@ -106,6 +107,7 @@ impl Plant {
             clock: 0.0,
             next_fault: 900.0,
             circuits: [None, None],
+            circulation: [0.0; 2],
             wash_queue: VecDeque::new(),
             capacity: TANKS
                 .iter()
@@ -155,6 +157,7 @@ impl Plant {
         self.outputs(p, dt);
         self.measurements(p, dt);
         self.flow(p, dt);
+        self.watch_flow(p, dt);
         self.finish_routes(p);
         self.complete_transports(p);
         self.wash(p, dt);
@@ -253,15 +256,18 @@ impl Plant {
 }
 
 pub(super) fn memory(tags: &[ResolvedTag]) -> Plc {
+    let mut objects = std::collections::HashMap::new();
+    for tag in tags {
+        if let Some(addr) = tag.address.as_ref().and_then(|a| a.s7()) {
+            objects
+                .entry(tag.instance.clone())
+                .or_insert_with(std::collections::HashMap::new)
+                .insert(tag.attribute.clone(), addr.clone());
+        }
+    }
     Plc {
         s: DataStore::new(),
-        tags: tags
-            .iter()
-            .filter_map(|t| {
-                let addr = t.address.as_ref()?.s7()?;
-                Some(((t.instance.clone(), t.attribute.clone()), addr.clone()))
-            })
-            .collect(),
+        tags: objects,
     }
 }
 
@@ -418,6 +424,70 @@ mod tests {
             ));
         }
         report
+    }
+
+    #[test]
+    fn three_hours_at_plc_rate() -> Result<(), Box<dyn Error>> {
+        let (p, mut plant) = demo()?;
+        let mut holds = BTreeMap::new();
+        let mut previous = BTreeMap::new();
+        let mut simultaneous = 0;
+        let mut stalled = 0;
+        let mut peak = [0.0_f64; 7];
+        let mut samples = [0; 7];
+        for _ in 0..21_600 {
+            let before = plant.intake + plant.delivered + plant.cream_out;
+            let stock = plant.volume[RAW[0]] + plant.volume[RAW[1]] + plant.volume[RAW[2]];
+            plant.tick(&p, 0.5);
+            let after = plant.intake + plant.delivered + plant.cream_out;
+            let raw = plant.volume[RAW[0]] + plant.volume[RAW[1]] + plant.volume[RAW[2]];
+            stalled = if before == after && stock == raw {
+                stalled + 1
+            } else {
+                0
+            };
+            assert!(
+                stalled <= 600,
+                "no product movement at {}: {}",
+                plant.clock,
+                diagnostic(&p, &plant)
+            );
+            if p.on("PL100001", "Flow") && p.on("PL100002", "Flow") {
+                simultaneous += 1;
+            }
+            for (name, phase) in &plant.programs {
+                let old = previous.insert(name.clone(), phase.state);
+                if old == Some(crate::RUNNING) && phase.state == crate::HELD {
+                    let count = holds.entry(name.clone()).or_insert(0);
+                    *count += 1;
+                    assert!(*count <= 12, "{name} oscillates at {}", plant.clock);
+                }
+                assert!(
+                    !phase.rf.contains(&403) && !phase.rf.contains(&316),
+                    "{name} at {}: {:?}",
+                    plant.clock,
+                    phase.rf
+                );
+            }
+            for (i, tank) in TANKS.iter().enumerate() {
+                peak[i] = peak[i].max(p.get(tank, "Level"));
+                if plant.programs[&format!("{tank}_QC")].finished {
+                    samples[i] += 1;
+                    assert!(p.get(tank, "Level") >= 70.0, "early sample {tank}");
+                }
+            }
+        }
+        assert!(
+            simultaneous >= 5400,
+            "parallel time {} s, peaks {peak:?}, samples {samples:?}",
+            simultaneous / 2
+        );
+        assert!(
+            peak[..6].iter().all(|level| *level >= 70.0),
+            "peaks {peak:?}, samples {samples:?}"
+        );
+        assert!(peak[6] > 45.0, "cream level {}", peak[6]);
+        Ok(())
     }
 
     #[test]
@@ -613,13 +683,37 @@ mod tests {
         plant.tick(&p, 1.0);
         assert_eq!(p.get(fill, "StepNo"), step);
         assert!(plant.running("TA100100", "Fill"));
-        for _ in 0..400 {
+        for _ in 0..800 {
             plant.tick(&p, 1.0);
             if plant.programs[fill].finished {
                 return Ok(());
             }
         }
         Err("fill did not complete".into())
+    }
+
+    #[test]
+    fn cold_start_and_bumpless_manual() -> Result<(), Box<dyn Error>> {
+        let (p, mut plant) = demo()?;
+        p.set(LINE, "Temp", 24.0);
+        p.set("TT150160", "PV", 24.0);
+        let mut heating = false;
+        for _ in 0..300 {
+            plant.tick(&p, 0.5);
+            let prod = &plant.programs["WW150100_Prod"];
+            assert!(!prod.rf.contains(&316) && !prod.rf.contains(&403));
+            if prod.index == 2 && p.get("TT150160", "PV") < p.get("TIC150160", "SP") {
+                heating = true;
+                assert_eq!(p.get(LINE, "Flow"), 0.0);
+            }
+        }
+        assert!(heating && p.get(LINE, "Flow") > 0.0);
+        let before = p.get("TT150160", "PV");
+        p.flag("TT150160", "ManMode", true);
+        plant.tick(&p, 0.5);
+        assert_eq!(p.get("TT150160", "PV"), before);
+        assert!(p.get(LINE, "Flow") > 0.0);
+        Ok(())
     }
 
     #[test]
