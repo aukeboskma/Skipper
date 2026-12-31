@@ -52,7 +52,11 @@ impl Plant {
                 "Prod" if index == 2 => setting("Prod_Hold"),
                 "Prod" if index == 4 && carrying => continue,
                 "Separate" if index == 2 && carrying => continue,
+                "Ster" if index == 0 && setting("Temp") < setting("Ster_SP") => continue,
                 "Ster" if index == 1 => setting("Ster_Time") * 2.0,
+                "Prepare" if index == 1 && setting("Temp") < setting("Prepare_Temp") - 0.5 => {
+                    continue;
+                }
                 "Flush" => setting("Flush_Time") / 3.0,
                 "Ice" | "Steam" | "Air" if index + 1 == ph.steps.len() => continue,
                 "Heat" if index == 1 && setting("Temp") < setting("Heat_SP") => continue,

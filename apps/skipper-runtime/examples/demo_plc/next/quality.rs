@@ -27,6 +27,13 @@ impl Plant {
             self.samples.remove(tank);
             return;
         }
+        if phase.running() && phase.index == 0 {
+            p.set(tank, "Quality", 2.0);
+            if !self.active(tank, "Agit") {
+                self.start(tank, "Agit");
+            }
+        }
+        let phase = &self.programs[&name];
         let current = readings(p, tank);
         let sample = self.samples.entry(tank.to_string()).or_insert(Sample {
             values: current,
@@ -42,13 +49,6 @@ impl Plant {
             return;
         }
         let entered = sample.entered;
-        if phase.index == 0 {
-            p.set(tank, "Quality", 2.0);
-            if !self.active(tank, "Agit") {
-                self.start(tank, "Agit");
-            }
-        }
-        let phase = &self.programs[&name];
         let time = phase.elapsed;
         let step = phase.index;
         let mut next = false;

@@ -341,8 +341,16 @@ impl Plant {
                 self.demand("PV150190", 17);
             }
         }
-        if self.running(SEPARATOR, "Separate") || self.running(SEPARATOR, "Spin") {
+        if self.running(SEPARATOR, "Separate")
+            || self.running(SEPARATOR, "Spin")
+            || self.running(SEPARATOR, "Flush")
+        {
             self.demand("MO160101", 19);
+        }
+        for (unit, pump) in [("TA400200", "PU400201"), ("TA400300", "PU400301")] {
+            if self.running(unit, "Dose") || self.running(CIP, "Prepare") {
+                self.demand(pump, 10);
+            }
         }
         for tank in TANKS {
             if self.running(tank, "Cool") {

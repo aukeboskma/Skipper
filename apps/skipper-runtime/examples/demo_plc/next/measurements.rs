@@ -90,7 +90,11 @@ impl Plant {
             }
         }
         let heat = p.on("PU150200", "Fwd_FB");
-        let sp = p.get(LINE, "Prod_SP");
+        let sp = if self.running(LINE, "Ster") {
+            p.get(LINE, "Ster_SP")
+        } else {
+            p.get(LINE, "Prod_SP")
+        };
         let measured = p.get("TT150160", "PV");
         let output = controller(p, "TIC150160", sp, measured, heat);
         p.set("CV150180", "SP", output);
@@ -132,6 +136,12 @@ impl Plant {
         let temp = approach(p, CIP, "Temp", target + noise, dt, 10.0);
         let cv = controller(p, "TIC400110", target, temp, active);
         p.set("CV400110", "SP", cv);
+        p.flag(
+            CIP,
+            "Ready",
+            temp >= target - 0.5 && p.get(CIP, "Conductivity") > 0.0,
+        );
+        p.set("MO160101", "SP", p.get(SEPARATOR, "Spin_Speed"));
         meter(p, "TT200030", 4.2 + noise);
         for unit in ["PL100001", "PL100002", "DL200100"] {
             p.set(unit, "Temp", 4.8 + noise);

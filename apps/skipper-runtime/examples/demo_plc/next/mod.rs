@@ -190,6 +190,16 @@ impl Plant {
                 add(name, 300);
             }
         }
+        for unit in [LINE, SEPARATOR, CIP, UTILITY] {
+            let tripped = self
+                .programs
+                .values()
+                .any(|ph| ph.unit == unit && ph.active() && !ph.rf.is_empty());
+            p.flag(unit, "Trip", tripped);
+            if tripped {
+                add(unit, 300);
+            }
+        }
         for r in &self.routes {
             if !r.rf.is_empty() {
                 add(&r.name, 300);
