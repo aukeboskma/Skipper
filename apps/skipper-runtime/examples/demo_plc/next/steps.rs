@@ -87,6 +87,8 @@ impl Plant {
             }
             if self.running(tank, "Empt") {
                 p.set(tank, "StepNo", 30.0);
+            } else if !self.active(tank, "Fill") && !self.active(tank, "Empt") {
+                p.set(tank, "StepNo", 20.0);
             }
         }
         if self.running(CREAM, "Empt")

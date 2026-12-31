@@ -513,6 +513,28 @@ mod tests {
     }
 
     #[test]
+    fn operator_stop_requires_reset() -> Result<(), Box<dyn Error>> {
+        let (p, mut plant) = demo()?;
+        let fill = "TA100100_Fill";
+        for _ in 0..50 {
+            plant.tick(&p, 1.0);
+        }
+        let before = plant.volume[RAW[0]];
+        p.set(fill, "C", 4194304.0);
+        for _ in 0..20 {
+            plant.tick(&p, 1.0);
+        }
+        assert_eq!(p.get(fill, "State"), f64::from(crate::STOPPED));
+        assert_eq!(plant.volume[RAW[0]], before);
+        p.set(fill, "C", 131072.0);
+        for _ in 0..40 {
+            plant.tick(&p, 1.0);
+        }
+        assert!(plant.volume[RAW[0]] > before);
+        Ok(())
+    }
+
+    #[test]
     fn reset_and_restart() -> Result<(), Box<dyn Error>> {
         let (p, mut plant) = demo()?;
         let fill = "TA100100_Fill";
@@ -549,6 +571,9 @@ mod tests {
             plant.tick(&p, 1.0);
         }
         assert!(p.get(LINE, "Flow") > 0.0);
+        for tank in TANKS {
+            assert_eq!(p.get(tank, "AlarmCount"), 0.0, "{tank}");
+        }
         let before = plant.volume[STORAGE[1]] + plant.volume[STORAGE[2]];
         p.flag("TT150160", "Hand", true);
         p.set("TT150160", "ManualValue", 65.0);

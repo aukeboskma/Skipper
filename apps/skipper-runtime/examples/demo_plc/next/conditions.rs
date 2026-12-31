@@ -47,6 +47,10 @@ impl Plant {
                 } else {
                     false
                 };
+                let active = active
+                    && (!condition.fault
+                        || program.is_some_and(|ph| ph.active())
+                        || route.is_some_and(|r| r.active()));
                 p.flag(name, &condition.bit, active);
                 if active {
                     if condition.fault {
@@ -128,7 +132,10 @@ impl Plant {
             305 | 306 => failed(&part("RW", 3)) || p.on(&part("RW", 3), "IsolatorOff"),
             307 => {
                 let motor = part("RW", 3);
-                ph.elapsed > 5.0 && matches!(index, 1 | 2) && p.get(&motor, "Toerental") < 1.0
+                ph.running()
+                    && ph.elapsed > 5.0
+                    && matches!(index, 1 | 2)
+                    && p.get(&motor, "Toerental") < 1.0
             }
             308 => failed(&part("PV", 9)),
             309 if tank => failed(&part("TT", 11)),
@@ -150,7 +157,7 @@ impl Plant {
             321 => failed("PU400201") || failed("PU400301"),
             322 => failed("AT400505") || failed("AT400605"),
             323 => {
-                running
+                ph.running()
                     && index > 1
                     && p.get("MO160101", "Toerental") < p.get("MO160101", "MinSpeed")
             }
@@ -183,7 +190,7 @@ impl Plant {
             402 if unit == SEPARATOR => p.get(CREAM, "Level") >= p.get(CREAM, "Fill_MaxLevel"),
             402 if unit == CIP => !self.circuits.iter().any(Option::is_some),
             402 => !routes.any(|r| r.source == unit),
-            403 => running && self.no_flow(p, unit, phase, index, ph.elapsed),
+            403 => ph.running() && self.no_flow(p, unit, phase, index, ph.elapsed),
             404 => !p.on("PU450101", "Fwd_FB"),
             405 => p.get(UTILITY, "SteamPressure") < 3.0,
             406 => !p.on(unit, "Connected"),
