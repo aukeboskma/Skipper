@@ -14,8 +14,9 @@ tankkolom van boven naar beneden, van batch en fase via inhoud naar bestemming.
 | 4 · Diagnose | Wat veranderde er eerst? | Vergelijk PLC-opdracht, uitgang en veldsignaal. Leg in de trend stap en meting naast elkaar. Op het sectieblad delen trend en alarmhistorie één tijdvak. |
 
 De sectienummers blijven 10, 15, 16, 20, 40 en 45. Het menu van 144 px blijft boven
-het werkvlak van 1920 × 856. In ronde 2 opent alleen de ontvangst. Bladpijlen tonen
-sectienummer en bestemming. Ze worden pas klikbaar zodra het doelblad bestaat.
+het werkvlak van 1920 × 856. Het stroomschema opent als eerste. Bladpijlen tonen
+sectienummer en bestemming en openen het doelblad. De tijdkiezer op het diagnoseblad
+stuurt de trend en de alarmhistorie van de sectie.
 
 ## Blad en leesrichting
 

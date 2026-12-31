@@ -69,7 +69,9 @@ READINGS = {
         reading("Flow1", 82, "Flow 1", "Debiet 1", "m³/h"), reading("Return1", 86, "Return 1", "Retour 1", "°C"),
         flag("Selected1", 1, "Circuit 1", "Circuit 1"),
         reading("Flow2", 90, "Flow 2", "Debiet 2", "m³/h"), reading("Return2", 94, "Return 2", "Retour 2", "°C"),
-        flag("Selected2", 2, "Circuit 2", "Circuit 2")],
+        flag("Selected2", 2, "Circuit 2", "Circuit 2"),
+        *(attr(f"Circuit{n}_Target", {"STRING": 10}, 200 + 12*n, f"Target {n}", f"Bestemming {n}",
+               sim_start="", historize=True) for n in (1, 2))],
     "Utilities": [reading("Temp", 0, "Ice water", "IJswater", "°C"), reading("SteamPressure", 4, "Steam", "Stoom", "bar"),
                   reading("AirPressure", 8, "Air", "Perslucht", "bar")],
 }

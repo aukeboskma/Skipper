@@ -5516,6 +5516,16 @@
      "historize": true
     },
     {
+     "name": "AlarmCount",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+98}",
+     "description": "Active alarms",
+     "description_i18n": {
+      "nl": "Actieve alarmen"
+     },
+     "historize": true
+    },
+    {
      "name": "Weight",
      "data_type": "REAL",
      "io": "DB{db}.DBD{base+16}",
@@ -6976,6 +6986,16 @@
      "historize": true
     },
     {
+     "name": "AlarmCount",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+98}",
+     "description": "Active alarms",
+     "description_i18n": {
+      "nl": "Actieve alarmen"
+     },
+     "historize": true
+    },
+    {
      "name": "BatchID",
      "data_type": "D_INT",
      "io": "DB{db}.DBD{base+28}",
@@ -7262,6 +7282,16 @@
      "description": "A phase is held",
      "description_i18n": {
       "nl": "Er staat een fase in held"
+     },
+     "historize": true
+    },
+    {
+     "name": "AlarmCount",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+98}",
+     "description": "Active alarms",
+     "description_i18n": {
+      "nl": "Actieve alarmen"
      },
      "historize": true
     },
@@ -7993,6 +8023,16 @@
      "historize": true
     },
     {
+     "name": "AlarmCount",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+98}",
+     "description": "Active alarms",
+     "description_i18n": {
+      "nl": "Actieve alarmen"
+     },
+     "historize": true
+    },
+    {
      "name": "Weight",
      "data_type": "REAL",
      "io": "DB{db}.DBD{base+16}",
@@ -8602,6 +8642,16 @@
      "description": "A phase is held",
      "description_i18n": {
       "nl": "Er staat een fase in held"
+     },
+     "historize": true
+    },
+    {
+     "name": "AlarmCount",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+98}",
+     "description": "Active alarms",
+     "description_i18n": {
+      "nl": "Actieve alarmen"
      },
      "historize": true
     },
@@ -9338,6 +9388,16 @@
      "historize": true
     },
     {
+     "name": "AlarmCount",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+98}",
+     "description": "Active alarms",
+     "description_i18n": {
+      "nl": "Actieve alarmen"
+     },
+     "historize": true
+    },
+    {
      "name": "BatchID",
      "data_type": "D_INT",
      "io": "DB{db}.DBD{base+28}",
@@ -9881,6 +9941,16 @@
      "historize": true
     },
     {
+     "name": "AlarmCount",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+98}",
+     "description": "Active alarms",
+     "description_i18n": {
+      "nl": "Actieve alarmen"
+     },
+     "historize": true
+    },
+    {
      "name": "BatchID",
      "data_type": "D_INT",
      "io": "DB{db}.DBD{base+28}",
@@ -10096,6 +10166,16 @@
      "historize": true
     },
     {
+     "name": "AlarmCount",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+98}",
+     "description": "Active alarms",
+     "description_i18n": {
+      "nl": "Actieve alarmen"
+     },
+     "historize": true
+    },
+    {
      "name": "BatchID",
      "data_type": "D_INT",
      "io": "DB{db}.DBD{base+28}",
@@ -10258,6 +10338,32 @@
      "description_i18n": {
       "nl": "Circuit 2"
      },
+     "historize": true
+    },
+    {
+     "name": "Circuit1_Target",
+     "data_type": {
+      "STRING": 10
+     },
+     "io": "DB{db}.DBB{base+212}",
+     "description": "Target 1",
+     "description_i18n": {
+      "nl": "Bestemming 1"
+     },
+     "sim_start": "",
+     "historize": true
+    },
+    {
+     "name": "Circuit2_Target",
+     "data_type": {
+      "STRING": 10
+     },
+     "io": "DB{db}.DBB{base+224}",
+     "description": "Target 2",
+     "description_i18n": {
+      "nl": "Bestemming 2"
+     },
+     "sim_start": "",
      "historize": true
     },
     {
@@ -10844,6 +10950,16 @@
      "historize": true
     },
     {
+     "name": "AlarmCount",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+98}",
+     "description": "Active alarms",
+     "description_i18n": {
+      "nl": "Actieve alarmen"
+     },
+     "historize": true
+    },
+    {
      "name": "Weight",
      "data_type": "REAL",
      "io": "DB{db}.DBD{base+16}",
@@ -11332,6 +11448,16 @@
      "description": "A phase is held",
      "description_i18n": {
       "nl": "Er staat een fase in held"
+     },
+     "historize": true
+    },
+    {
+     "name": "AlarmCount",
+     "data_type": "INT",
+     "io": "DB{db}.DBW{base+98}",
+     "description": "Active alarms",
+     "description_i18n": {
+      "nl": "Actieve alarmen"
      },
      "historize": true
     },
@@ -12200,9 +12326,9 @@
      "name": "IsolatorOff",
      "data_type": "BOOL",
      "io": "DB{db}.DBX{base+8}.5",
-     "description": "Local isolator off",
+     "description": "Isolator off",
      "description_i18n": {
-      "nl": "Werkschakelaar uit"
+      "nl": "Schakelaar uit"
      },
      "scan_group": "fast",
      "historize": true
@@ -13407,9 +13533,9 @@
      "name": "Remote",
      "data_type": "BOOL",
      "io": "DB{db}.DBX{base+20}.1",
-     "description": "Phase setpoint",
+     "description": "From phase",
      "description_i18n": {
-      "nl": "Fasesetpunt"
+      "nl": "Setpunt van fase"
      },
      "scan_group": "fast",
      "historize": true,
@@ -14362,6 +14488,9 @@
     "Unload_Flow": {
      "sim_start": "30"
     },
+    "AlarmCount": {
+     "sim_start": "0"
+    },
     "Product": {
      "sim_start": "RM"
     },
@@ -14432,6 +14561,9 @@
    "overrides": {
     "Unload_Flow": {
      "sim_start": "28"
+    },
+    "AlarmCount": {
+     "sim_start": "0"
     },
     "Product": {
      "sim_start": "RM"
@@ -14521,6 +14653,9 @@
     },
     "AgeLimit": {
      "sim_start": "1440"
+    },
+    "AlarmCount": {
+     "sim_start": "0"
     },
     "Product": {
      "sim_start": "RM"
@@ -14724,6 +14859,9 @@
     },
     "CIP_DripTime": {
      "sim_start": "60"
+    },
+    "AlarmCount": {
+     "sim_start": "0"
     },
     "Product": {
      "sim_start": "PM"
@@ -14938,6 +15076,9 @@
     "CIP_DripTime": {
      "sim_start": "60"
     },
+    "AlarmCount": {
+     "sim_start": "0"
+    },
     "Product": {
      "sim_start": "CR"
     },
@@ -15093,6 +15234,9 @@
     "Deliver_Flow": {
      "sim_start": "22"
     },
+    "AlarmCount": {
+     "sim_start": "0"
+    },
     "Product": {
      "sim_start": "PM"
     },
@@ -15190,6 +15334,9 @@
     },
     "Recover_Min": {
      "sim_start": "20"
+    },
+    "AlarmCount": {
+     "sim_start": "0"
     },
     "Product": {
      "sim_start": "CIP"
@@ -15372,6 +15519,9 @@
     },
     "AgeLimit": {
      "sim_start": "1440"
+    },
+    "AlarmCount": {
+     "sim_start": "0"
     },
     "Product": {
      "sim_start": "NaOH"
@@ -15589,6 +15739,9 @@
     "AgeLimit": {
      "sim_start": "1440"
     },
+    "AlarmCount": {
+     "sim_start": "0"
+    },
     "Product": {
      "sim_start": "Acid"
     },
@@ -15799,6 +15952,9 @@
     "AgeLimit": {
      "sim_start": "1440"
     },
+    "AlarmCount": {
+     "sim_start": "0"
+    },
     "Product": {
      "sim_start": "H2O"
     },
@@ -15949,6 +16105,9 @@
     },
     "Air_SP": {
      "sim_start": "6.8"
+    },
+    "AlarmCount": {
+     "sim_start": "0"
     },
     "Product": {
      "sim_start": "UT"
@@ -16181,6 +16340,9 @@
     },
     "AgeLimit": {
      "sim_start": "1440"
+    },
+    "AlarmCount": {
+     "sim_start": "0"
     },
     "Product": {
      "sim_start": "RM"
@@ -16564,6 +16726,9 @@
     },
     "AgeLimit": {
      "sim_start": "1440"
+    },
+    "AlarmCount": {
+     "sim_start": "0"
     },
     "Product": {
      "sim_start": "RM"
@@ -16954,6 +17119,9 @@
     "AgeLimit": {
      "sim_start": "1440"
     },
+    "AlarmCount": {
+     "sim_start": "0"
+    },
     "Product": {
      "sim_start": "RM"
     },
@@ -17336,6 +17504,9 @@
     },
     "AgeLimit": {
      "sim_start": "1440"
+    },
+    "AlarmCount": {
+     "sim_start": "0"
     },
     "Product": {
      "sim_start": "CR"
@@ -17726,6 +17897,9 @@
     "AgeLimit": {
      "sim_start": "1440"
     },
+    "AlarmCount": {
+     "sim_start": "0"
+    },
     "Product": {
      "sim_start": "PM"
     },
@@ -18115,6 +18289,9 @@
     "AgeLimit": {
      "sim_start": "1440"
     },
+    "AlarmCount": {
+     "sim_start": "0"
+    },
     "Product": {
      "sim_start": "PM"
     },
@@ -18497,6 +18674,9 @@
     },
     "AgeLimit": {
      "sim_start": "1440"
+    },
+    "AlarmCount": {
+     "sim_start": "0"
     },
     "Product": {
      "sim_start": "PM"
