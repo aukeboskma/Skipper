@@ -722,6 +722,7 @@ mod tests {
             "PL100001_Unload",
             "PL100002_Unload",
             "TA100100_Fill",
+            "TA100200_Fill",
             "TA100300_Fill",
             "TA100200_Empt",
             "WW150100_Prod",
@@ -740,6 +741,10 @@ mod tests {
             "TA200200_DL200100_Xfer",
         ] {
             let (p, mut plant) = demo()?;
+            if name == "TA100200_Fill" {
+                p.set(RAW[0], "Quality", 3.0);
+                p.set(RAW[1], "Quality", 1.0);
+            }
             if name.starts_with("TA200200_Empt") || name == "TA200200_DL200100_Xfer" {
                 p.set("TA200100", "Quality", 1.0);
                 p.set("TA200200", "Quality", 3.0);
@@ -784,6 +789,60 @@ mod tests {
     }
 
     #[test]
+    fn restart_remaining_product_paths() -> Result<(), Box<dyn Error>> {
+        for name in [
+            "TA100100_Empt",
+            "TA100300_Empt",
+            "TA100100_WW150100_Xfer",
+            "TA100300_WW150100_Xfer",
+            "TA200100_Fill",
+            "TA200300_Fill",
+            "WW150100_TA200100_Xfer",
+            "WW150100_TA200300_Xfer",
+            "TA200300_Empt",
+            "TA200300_DL200100_Xfer",
+        ] {
+            let (p, mut plant) = demo()?;
+            if name.starts_with("TA10") {
+                p.set(RAW[1], "Quality", 1.0);
+                p.set(&name[..8], "Quality", 3.0);
+            } else if name.contains("TA200300_Empt") || name.ends_with("DL200100_Xfer") {
+                p.set(STORAGE[0], "Quality", 1.0);
+                p.set(STORAGE[2], "Quality", 3.0);
+                plant.set_volume(&p, STORAGE[2], 10000.0);
+            } else {
+                let tank = if name.contains(STORAGE[0]) {
+                    STORAGE[0]
+                } else {
+                    STORAGE[2]
+                };
+                p.set(STORAGE[1], "Quality", 3.0);
+                p.set(tank, "Quality", 1.0);
+                plant.set_volume(&p, tank, 10000.0);
+            }
+            for route in &plant.routes {
+                p.set(&route.name, "Doel", 4000.0);
+            }
+            for _ in 0..120 {
+                plant.tick(&p, 0.5);
+            }
+            hold_then_restart(&p, &mut plant, name);
+            let mut completed = false;
+            for _ in 0..400 {
+                plant.tick(&p, 0.5);
+                if p.get(name, "Status") == f64::from(crate::COMPLETE)
+                    || p.get(name, "State") == f64::from(crate::COMPLETE)
+                {
+                    completed = true;
+                    break;
+                }
+            }
+            assert!(completed, "{name}: {}", diagnostic(&p, &plant));
+        }
+        Ok(())
+    }
+
+    #[test]
     fn restart_each_bay_to_each_tank() -> Result<(), Box<dyn Error>> {
         for bay in ["PL100001", "PL100002"] {
             for tank in RAW {
@@ -809,6 +868,58 @@ mod tests {
                 }
                 assert_eq!(p.get(&route, "Hoeveelheid"), 2000.0, "{route}");
                 assert!(plant.programs.values().all(|ph| !ph.active()), "{route}");
+            }
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn restart_cream_dispatch_and_utilities() -> Result<(), Box<dyn Error>> {
+        let (p, mut plant) = demo()?;
+        p.set(CREAM, "Quality", 3.0);
+        plant.set_volume(&p, CREAM, 2500.0);
+        for _ in 0..40 {
+            plant.tick(&p, 0.5);
+        }
+        hold_then_restart(&p, &mut plant, "TA160200_Empt");
+        for _ in 0..240 {
+            plant.tick(&p, 0.5);
+        }
+        assert_eq!(plant.volume[CREAM], 0.0);
+        for key in ["Air", "Steam", "Ice"] {
+            hold_then_restart(&p, &mut plant, &format!("{UTILITY}_{key}"));
+            for _ in 0..60 {
+                plant.tick(&p, 0.5);
+            }
+            assert!(plant.running(UTILITY, key));
+        }
+        assert!(p.get(LINE, "Flow") > 0.0, "{}", diagnostic(&p, &plant));
+        Ok(())
+    }
+
+    #[test]
+    fn restart_tank_programs() -> Result<(), Box<dyn Error>> {
+        for tank in TANKS {
+            for key in ["Agit", "Cool", "QC", "CIP"] {
+                let (p, mut plant) = demo()?;
+                plant.auto = false;
+                p.set(tank, "Quality", 1.0);
+                p.set(tank, "Temp", 5.2);
+                let volume = if key == "CIP" { 0.0 } else { 35000.0 };
+                plant.set_volume(&p, tank, volume);
+                let name = format!("{tank}_{key}");
+                plant.start(tank, key);
+                for _ in 0..20 {
+                    plant.tick(&p, 0.5);
+                }
+                hold_then_restart(&p, &mut plant, &name);
+                for _ in 0..400 {
+                    plant.tick(&p, 0.5);
+                    if plant.programs[&name].finished {
+                        break;
+                    }
+                }
+                assert!(plant.programs[&name].finished, "{name}");
             }
         }
         Ok(())
