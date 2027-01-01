@@ -59,7 +59,8 @@ Log in als `operator` of `engineer`.
    loopt. De losplaats wacht mee. Met **Restart** gaat hij verder.
 4. **Vul een monster in.** Staat een tank op *Kwaliteitscontrole*, vul dan op *Monster* zelf een uitslag in.
    Buiten de grenzen wordt de tank afgekeurd en mag hij niet leeg. Doe je niets, dan vult de demo zelf iets in.
-5. **Bekijk de stappen.** Klik op de **i** bij een tank of andere unit. Je ziet alle stappen per fase, en welke nu loopt.
+5. **Bekijk de stappen.** Klik op de **i** bij een tank of andere unit. Je ziet alle stappen per fase, en welke nu loopt, met de
+   kleppen en motoren die per stap aan zijn.
 6. **Zoek een storing.** Elke 15 minuten valt er een apparaat uit. De fase gaat op *Held* en laat zien
    waarom. De storing verdwijnt na anderhalve minuut, of als je hem reset in de faceplate.
 7. **Bekijk een batch.** Open *Batches* (`/batches`) voor de stappen, trends en alarmen, ook als pdf.

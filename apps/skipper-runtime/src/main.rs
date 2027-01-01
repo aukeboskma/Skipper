@@ -272,6 +272,7 @@ async fn plan_from_db(
                 level: t.map(|t| t.level.to_string()).unwrap_or_default(),
                 description: i.description.clone(),
                 description_i18n: i.description_i18n.clone(),
+                activation: i.activation.clone(),
                 step_list: step_lists.get(&i.name).cloned(),
             }
         })

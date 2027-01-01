@@ -16,6 +16,7 @@
 //! * [`operate`] is the security class of an attribute: right, confirmation, allowed values.
 //! * [`procedure`] is what goes along with a request to a database, and what starts it.
 //! * [`calc`] is an attribute with a formula instead of a PLC address.
+//! * [`activation`] says which valves and motors are on in which step.
 //! * [`resolve`] turns instances into concrete tags (name + S7 address).
 //! * [`check`] says whether a model is right, and after a change looks only at what it touches.
 //! * [`deploy`] compares what runs with what is configured and produces a
@@ -25,6 +26,7 @@
 //! * [`bulk`] creates many instances at once from CSV or JSON, so a script or
 //!   spreadsheet can generate them.
 
+pub mod activation;
 pub mod address;
 pub mod bulk;
 pub mod calc;

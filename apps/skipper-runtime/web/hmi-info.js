@@ -7,6 +7,9 @@
 // Nothing has to be filled in per unit. A program is an attribute `<name>_StepNo` of the unit,
 // or `StepNo` of an object `<unit>_<name>` below it. The texts are the text lists of /texts, the
 // same ones as everywhere else (texts.js), so a changed text shows here by itself.
+//
+// With an activation matrix (`activation` of the object, filled in on /eng) every valve and motor
+// is a column next to the steps, with above it whether the PLC says that it is on now.
 'use strict';
 (root => {
   const STEP = 'StepNo';
@@ -37,13 +40,28 @@
     return out.sort((a, b) => place(a) - place(b) || a.key.localeCompare(b.key, undefined, { numeric: true }));
   }
 
-  if (typeof module === 'object') { module.exports = { programs, steps }; return; }
+  // The columns of the matrix of a program: [{ tag, on, sometimes }], the steps as sets.
+  function matrix(p, objects) {
+    const rows = objects.get(p.object)?.activation?.[p.tag.slice(p.object.length + 1)] || [];
+    return rows.map(r => ({ tag: r.tag, on: new Set(r.on), sometimes: new Set(r.sometimes) }));
+  }
+  // The steps that are only in the matrix show as well, without a text.
+  function withMatrix(steps, columns) {
+    const have = new Set(steps.map(([n]) => n)), more = new Set(columns.flatMap(c => [...c.on, ...c.sometimes]));
+    return [...steps, ...[...more].filter(n => !have.has(n)).map(n => [n, null])].sort((a, b) => a[0] - b[0]);
+  }
+  // The tag that says whether a valve or motor is on: a BOOL tag itself, or that of the object.
+  const FEEDBACK = ['IsOpen', 'Fwd_FB', 'Open', 'Running', 'Draait'];
+  const feedback = (name, tags) => [name, ...FEEDBACK.map(a => `${name}.${a}`)].find(t => tags.has(t)) || null;
+
+  if (typeof module === 'object') { module.exports = { programs, steps, matrix, withMatrix, feedback }; return; }
 
   // ---------------------------------------------------------------- the window
   const RUNNING = 1152, HELD = 4224;
   const mk = (name, cls, text) => { const n = document.createElement(name); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
   document.head.append(Object.assign(mk('style'), { textContent: `
   .fp.info { width:520px; }
+  .fp.info.wide { width:min(760px, calc(100% - 20px)); }
   .fp-head button.fp-info { width:22px; height:22px; flex:none; border:1.5px solid var(--accent); border-radius:50%; color:var(--accent); font:italic 700 14px/1 Georgia, serif; padding:0; }
   .info .fp-content { display:flex; padding:0; min-height:160px; }
   .info-list { flex:0 0 190px; border-right:1px solid var(--line); padding:6px; display:flex; flex-direction:column; gap:2px; overflow:auto; }
@@ -58,7 +76,18 @@
   .info-steps .n { width:1%; text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; }
   .info-steps .now { width:1%; white-space:nowrap; font-size:12px; }
   .info-steps tr.on td { background:color-mix(in srgb, var(--hmi-active) 22%, var(--panel)); font-weight:600; }
-  @media (max-width:600px) { .fp.info { width:calc(100vw - 40px); } .info-list { flex-basis:120px; } }
+  .info-steps .dev { width:1%; text-align:center; padding:2px 4px; }
+  .info-steps td.dev { border-left:1px solid var(--line); }
+  .info-steps th.dev { vertical-align:bottom; }
+  .info-steps th.dev button { writing-mode:vertical-rl; transform:rotate(180deg); font:inherit; color:var(--text); background:none; border:0; border-radius:4px; padding:4px 2px; cursor:pointer; }
+  .info-steps th.dev button:hover { background:var(--bg); }
+  .info-steps .real td { font-size:12px; color:var(--muted); }
+  .info-dot { display:inline-block; box-sizing:border-box; width:12px; height:12px; border-radius:50%; border:2px solid var(--text); vertical-align:middle; }
+  .info-dot.on { background:var(--text); }
+  .info-dot.real { border-radius:3px; border-color:var(--muted); }
+  .info-dot.real.on { border-color:var(--hmi-active); background:var(--hmi-active); }
+  .info-legend { font-size:12px; color:var(--muted); margin:8px 0 0; display:flex; flex-wrap:wrap; gap:4px 14px; }
+  @media (max-width:600px) { .fp.info, .fp.info.wide { width:calc(100vw - 40px); } .info-list { flex-basis:120px; } }
   ` }));
 
   const of = unit => programs(unit, { tags, objects, numbers: SkipperTexts.numbers });
@@ -88,6 +117,7 @@
     const value = tag => { if (!tag) return null; live.read(tag); const s = values.get(tag); return s?.good && s.v !== null && s.v !== undefined ? Number(s.v) : null; };
     let all = of(unit), texts = SkipperTexts.version(), drawn = '';
     const active = p => { const s = value(p.state); return s === null ? !!value(p.tag) : s === RUNNING || s === HELD; };
+    const dot = (cls, key) => { const d = mk('span', 'info-dot ' + cls); d.setAttribute('role', 'img'); d.title = T('hmi.info.' + key); d.setAttribute('aria-label', d.title); return d; };
     // Starts at the program that runs. After that it stays where it is, also when another one starts.
     let picked = all.find(p => p.steps.length)?.tag || all[0]?.tag, settled = false;
 
@@ -98,7 +128,8 @@
       if (!settled && known.every(v => v !== null)) { settled = true; picked = all.find(x => x.key && active(x))?.tag || picked; }
       const p = all.find(x => x.tag === picked), now = p ? value(p.tag) : null;
       const line = x => { const s = value(x.state); return s !== null ? stateText(s) : ''; };
-      const key = JSON.stringify([texts, picked, now, all.map(line)]);
+      const columns = p ? matrix(p, objects) : [], real = columns.map(c => value(feedback(c.tag, tags)));
+      const key = JSON.stringify([texts, picked, now, all.map(line), real]);
       if (key === drawn) return;
       drawn = key;
       const focus = list.contains(document.activeElement);
@@ -112,19 +143,36 @@
         list.append(b); if (focus && x === p) b.focus();
       }
       // A step without a text still shows when the PLC is in it.
-      const rows = [...p.steps];
+      const rows = withMatrix(p.steps, columns).map(([n, t]) => [n, t ?? T('hmi.unit.no_text', { number: n })]);
       if (now && !rows.some(([n]) => n === now)) { rows.push([now, T('hmi.unit.no_text', { number: now })]); rows.sort((a, b) => a[0] - b[0]); }
       if (now === null) box.append(mk('p', 'fp-note', T('hmi.info.unknown')));
       if (!rows.length) { box.append(mk('p', 'fp-muted', T('hmi.info.no_texts'))); return; }
       const table = mk('table'), hd = table.insertRow();
       for (const [cls, k] of [['n', 'number'], ['', 'step'], ['now', 'now']]) hd.append(mk('th', cls, k === 'now' ? '' : T('hmi.info.' + k)));
+      if (columns.length) {
+        const r = table.insertRow(), name = mk('td', '', T('hmi.info.real')); r.className = 'real'; name.colSpan = 3; r.append(name);
+        columns.forEach((c, i) => {
+          const th = mk('th', 'dev'), b = mk('button', '', c.tag), object = c.tag.split('.')[0]; b.type = 'button';
+          b.title = [c.tag, H.L(objects.get(object), 'description')].filter(Boolean).join(' · ');
+          b.onclick = ev => { if (objects.has(object)) openFaceplate(object, undefined, ev); };
+          th.append(b); hd.append(th);
+          const td = mk('td', 'dev'); td.append(real[i] === null ? mk('span', '', '?') : dot(real[i] ? 'real on' : 'real', real[i] ? 'is_on' : 'is_off')); r.append(td);
+        });
+      }
       for (const [n, t] of rows) {
         const r = table.insertRow(), on = n === now;
         r.append(mk('td', 'n', String(n)), mk('td', '', t), mk('td', 'now', on ? '◀ ' + T('hmi.info.now') : ''));
+        for (const c of columns) { const td = mk('td', 'dev'); if (c.on.has(n)) td.append(dot('on', 'on')); else if (c.sometimes.has(n)) td.append(dot('', 'sometimes')); r.append(td); }
         if (on) { r.className = 'on'; r.setAttribute('aria-current', 'step'); }
       }
       box.append(table);
+      if (columns.length) {
+        const legend = mk('p', 'info-legend');
+        for (const [cls, k] of [['on', 'on'], ['', 'sometimes'], ['real on', 'is_on']]) { const s = mk('span'); s.append(dot(cls, k), ' ' + T('hmi.info.' + k)); legend.append(s); }
+        box.append(legend);
+      }
     }
+    node.classList.toggle('wide', all.some(p => matrix(p, objects).length));
     update();
     // In the middle, a bit lower and to the right for every window that is open.
     const cr = canvas.getBoundingClientRect(), nr = node.getBoundingClientRect(), shift = (openFps.size % 6) * 24;

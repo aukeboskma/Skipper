@@ -42,6 +42,9 @@ Klik op de **i** bij een unit op het beeld, of in de titel van de faceplate. Er 
 programma's van de unit, zoals vullen en reinigen, en rechts alle stappen met hun nummer. De stap die nu loopt is gemarkeerd.
 Met de rechtermuisknop op een symbool heet het **Stappen**.
 
+Bij sommige programma's zie je ook de **activeringsmatrix**: een kolom per klep en motor. ● betekent aan in die stap, ○ dat
+het afhangt van de route of een voorwaarde. De rij **Stand nu** toont wat de PLC meldt. Klik op een tag voor de faceplate.
+
 ![Stappen van een tank](../../images/unit-steps.png)
 
 De teksten komen uit de [tekstlijsten](../../text-lists.md) in de database. Klopt een tekst niet, dan past een engineer hem

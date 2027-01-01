@@ -46,6 +46,7 @@ fn plant(live: &Arc<Live>, sql: Json) -> Vec<ObjectInfo> {
             level: String::new(),
             description: String::new(),
             description_i18n: Default::default(),
+            activation: Default::default(),
             step_list: None,
         });
     }

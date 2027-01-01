@@ -151,6 +151,9 @@ pub struct ObjectInfo {
     pub description: String,
     #[serde(skip_serializing_if = "skipper_core::i18n::Translations::is_empty")]
     pub description_i18n: skipper_core::i18n::Translations,
+    /// Which valves and motors are on in which step.
+    #[serde(skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub activation: skipper_model::activation::Activation,
     /// The text list of the step of its batches, when the attribute has one.
     #[serde(skip)]
     pub step_list: Option<String>,

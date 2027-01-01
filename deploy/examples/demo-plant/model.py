@@ -3,6 +3,7 @@
 import json
 from pathlib import Path
 
+from activation import activation
 from common import CONDITIONS, alarm, attr, condition_fields, nl, starts
 from process import AREAS, GROUPS, PROGRAMS, SETPOINTS, plc
 from units import READINGS, TANKS, UNITS
@@ -368,6 +369,10 @@ for name, area, db, en, dutch, product, level, temp, quality, steps, values in T
 OBJECTS = {obj["name"]: obj for obj in INSTANCES}
 INSTANCES.extend(equipment(OBJECTS))
 INSTANCES.extend(transfers(OBJECTS))
+for obj in OBJECTS.values():
+    unit_name, _, phase_name = obj["name"].partition("_")
+    if matrix := activation(obj["name"], unit_name, phase_name, [t[0] for t in TANKS]):
+        obj["activation"] = matrix
 TEMPLATES = [AREA, PHASE, *PHASES.values(), *SERVICE.values(), *PROCESS_PHASES.values(),
              *(unit_template(group, *texts) for group, texts in UNIT_TYPES.items()), *MODULES, TRANSFER]
 

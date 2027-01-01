@@ -13,6 +13,7 @@ fn object(name: &str, level: &str, parent: Option<&str>) -> ObjectInfo {
         level: level.into(),
         description: String::new(),
         description_i18n: Default::default(),
+        activation: Default::default(),
         step_list: None,
     }
 }

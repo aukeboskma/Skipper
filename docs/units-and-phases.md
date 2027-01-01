@@ -118,6 +118,25 @@ A program is an attribute `<name>_StepNo` of the unit, or `StepNo` of an object 
 they are one program. The steps are the numbers in its [text list](text-lists.md). A step without a text only shows while
 the PLC is in it. The code is `web/hmi-info.js`.
 
+### Activation matrix
+
+Next to the steps the window can show which valves and motors are on in each step: ● on, ○ sometimes on, because it depends
+on the route or on a condition. The row *State now* shows what the PLC reports, so a valve that stays shut stands out. A click
+on a tag opens its faceplate.
+
+An engineer fills in the matrix on `/eng`, in the object with the step number: under *Activation matrix*, add the valves and
+motors and click the cells. It is part of the object, so it has versions and goes along with a deployment, an export and git:
+
+```json
+{"name": "TA100100_Fill", "template": "Phase_Fill", "activation": {"StepNo": [
+  {"tag": "PV100101", "on": [1, 2], "sometimes": [3]}
+]}}
+```
+
+`StepNo` is the attribute with the step; for a program without an object of its own that is for example `Fill_StepNo` of the
+unit. `tag` is an object or a BOOL tag. The state comes from the first of these that the object has: `IsOpen`, `Fwd_FB`, `Open`,
+`Running`, `Draait`. Skipper switches nothing with the matrix; what the PLC does is in the program of the PLC.
+
 ## Faceplate *TP Unit*
 
 Above the tabs: running batch, queue and the batch after that, with batch id, recipe,

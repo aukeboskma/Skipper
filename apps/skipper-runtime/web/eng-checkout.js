@@ -67,8 +67,8 @@ window.SkipperCheckout = (() => {
   }
 
   // Look, but do not touch. The visuals of a template are objects of their own, and the
-  // alarms open in a window.
-  const FREE = '.ide-visuals *, [data-alarms], [data-ova]';
+  // alarms open in a window. Choosing another activation matrix changes nothing either.
+  const FREE = '.ide-visuals *, [data-alarms], [data-ova], #act-attr';
   function lock() {
     const is = locked(); $('#editor').classList.toggle('locked', is);
     if (!is) return;

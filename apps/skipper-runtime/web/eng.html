@@ -192,6 +192,7 @@
 <script src="/io-picker.js"></script>
 <script src="/script-editor.js"></script>
 <script src="/eng/scripts.js"></script>
+<script src="/eng/activation.js"></script>
 <script>
 "use strict";
 const $ = s => document.querySelector(s);
@@ -430,6 +431,7 @@ function instanceForm(i) {
     <p class="muted" style="margin:0 0 6px">${T('eng.overrides_help')}</p>
     <div class="wide"><table id="ovs"><thead><tr><th>${T('eng.col.attribute')}</th><th>${T('eng.col.tpl_address')}</th><th>${T('eng.col.address')}</th><th>${T('eng.col.logging')}</th><th>${T('eng.col.deadband')}</th><th>${T('eng.col.mqtt')}</th><th>${T('eng.col.mqtt_db')}</th><th>${T('eng.col.scan_group')}</th><th>${T('eng.col.unit')}</th><th title="${esc(T('eng.text_list_tip'))}">${T('eng.col.text_list')}</th><th title="${esc(T('eng.sim_start_tip'))}">${T('eng.col.sim_start')}</th><th>${T('eng.col.description')}</th><th>${T('eng.col.alarms')}</th></tr></thead>
       <tbody>${attrs.map(ovRow).join('')}</tbody></table></div>` : ''}
+    <div id="activation"></div>
     <h3>${T('eng.tags_saved')}</h3><div id="tags" class="muted">${S.isNew || status('instances', i.name) ? T('eng.save_first') : T('common.loading')}</div>
     <h3>${T('eng.versions')}</h3><div id="history" class="muted">${S.isNew ? '–' : T('common.loading')}</div>`;
 }
@@ -547,6 +549,7 @@ function wireEditor(kind) {
   }
   if (kind === 'instances') {
     wireFormulas('#ovs');
+    SkipperActivation.show();
     $('#f-template').onchange = rerender;
     const tio = Object.fromEntries(effAttrs(S.draft.template).map(a => [a.name, a.io]));
     document.querySelectorAll('#ovs tr[data-a]').forEach(tr => SkipperIo.attach(tr.querySelector('[data-f=io]'), { name: S.draft.name, params: S.draft.parameters, inherited: tio[tr.dataset.a] }));

@@ -7,6 +7,7 @@ use snap7_server::{DataStore, S7Server, ServerConfig};
 use std::error::Error;
 use std::net::SocketAddr;
 
+mod activation;
 mod cip;
 mod conditions;
 mod devices;
@@ -63,6 +64,7 @@ struct Plant {
     programs: phase::Programs,
     conditions: BTreeMap<String, Vec<conditions::Condition>>,
     devices: BTreeMap<String, devices::Device>,
+    matrix: activation::Matrix,
     routes: Vec<routes::Route>,
     serial: u64,
     clock: f64,
@@ -102,6 +104,7 @@ impl Plant {
             programs,
             conditions,
             devices: devices::devices(instances),
+            matrix: activation::matrix(instances),
             routes,
             serial: 0,
             clock: 0.0,
@@ -1018,5 +1021,80 @@ mod tests {
             }
         }
         Err("third wash did not start".into())
+    }
+
+    /// What the matrix says is what the PLC does: on in every scan of the step, or sometimes.
+    #[test]
+    fn activation_matrix_is_what_happens() -> Result<(), Box<dyn Error>> {
+        let data: serde_json::Value = serde_json::from_str(include_str!(
+            "../../../../../deploy/examples/demo-plant/demo-plant.json"
+        ))?;
+        let instances: Vec<Instance> = serde_json::from_value(data["instances"].clone())?;
+        let (p, mut plant) = demo()?;
+        let mut last = BTreeMap::new();
+        // Per device of a program and step: how often on, and how often off.
+        let mut seen: BTreeMap<(String, i32, String), [u32; 2]> = BTreeMap::new();
+        for scan in 0..10_800 {
+            // Washing is one of the few things that somebody has to start.
+            if scan == 200 {
+                for unit in [LINE, SEPARATOR] {
+                    if let Some(ph) = plant.programs.get_mut(&format!("{unit}_CIP")) {
+                        ph.start();
+                    }
+                }
+            }
+            let step = |plant: &Plant, name: &str| {
+                let ph = &plant.programs[name];
+                ph.running().then(|| i32::from(ph.steps[ph.index]))
+            };
+            for name in plant.programs.keys() {
+                last.insert(name.clone(), step(&plant, name));
+            }
+            plant.tick(&p, 0.5);
+            for i in &instances {
+                let Some(rows) = i.activation.get("StepNo") else {
+                    continue;
+                };
+                // The scan in which the step changes still has the outputs of the old one.
+                let now = step(&plant, &i.name);
+                let Some(n) = now.filter(|_| now == last[&i.name]) else {
+                    continue;
+                };
+                // A route that waits or is held by a fault switches everything off.
+                let unit = &plant.programs[&i.name].unit;
+                let mut routes = plant.routes.iter();
+                if routes
+                    .any(|r| r.selected && !r.running() && (r.source == *unit || r.dest == *unit))
+                {
+                    continue;
+                }
+                for r in rows {
+                    let on = plant.devices[&r.tag].wanted;
+                    let k = (i.name.clone(), n, r.tag.clone());
+                    seen.entry(k).or_default()[usize::from(!on)] += 1;
+                }
+            }
+        }
+        let mut wrong = Vec::new();
+        for i in &instances {
+            for r in i.activation.get("StepNo").into_iter().flatten() {
+                for &n in &r.on {
+                    let k = (i.name.clone(), n, r.tag.clone());
+                    let [on, off] = seen.get(&k).copied().unwrap_or_default();
+                    if off > 0 {
+                        wrong.push(format!("{k:?} on {on}, off {off}"));
+                    }
+                }
+            }
+        }
+        assert!(seen.len() > 200, "only {} seen", seen.len());
+        assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+        // Nothing that the PLC switches on is missing.
+        let missing: Vec<_> = (plant.devices.iter())
+            .filter(|(n, d)| d.wanted && !plant.matrix.contains_key(*n))
+            .map(|(n, _)| n)
+            .collect();
+        assert!(missing.is_empty(), "{missing:?}");
+        Ok(())
     }
 }
