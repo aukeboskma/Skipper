@@ -242,6 +242,13 @@ Per paar gaat het zo: eerst de reserve, dan controleren of die gezond is, dan om
 de andere. Werkt de nieuwe versie niet op de reserve, dan gaat die terug naar de vorige versie en
 stopt de update. De actieve server blijft dan gewoon lezen.
 
+Een VM die niet bereikbaar is, slaat de update over; aan het eind staat welke. Werk opnieuw bij als hij
+weer aanstaat. Twee dingen gaan niet vanzelf:
+
+- Staat een database of de witness uit, dan begint de update niet.
+- Staat van een paar één server uit, dan blijft de andere op de oude versie. Die werkt dan zonder reserve,
+  dus bijwerken onderbreekt het lezen (of de scripts) even. Toch doen: `sudo skipper-fleet update --no-standby`.
+
 Terug gaat alleen het programma. Aanpassingen die een nieuwe versie aan de databases doet,
 blijven staan.
 

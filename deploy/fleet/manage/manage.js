@@ -125,12 +125,14 @@ function updateState() {
 }
 function renderUpdate() {
   const s = state.source || {}, { kind, old } = updateState(), p = { origin: s.origin || '' };
+  const away = (state.vms?.vms || []).filter(x => x.away).map(x => x.name);
   const list = s.changes || [], open = $('#update details')?.open ?? true;
   fill($('#update'),
     el('h2', {}, t('update.title')),
     el('p', { class: 'lead' + (kind === 'none' ? ' good' : '') }, t('update.' + kind)),
     kind === 'new' && el('p', { class: 'muted' }, t('update.from', { ...p, date: when(s.date) })),
     kind === 'waiting' && el('p', {}, t('update.not_on', { names: old.join(', ') })),
+    away.length > 0 && el('p', { class: 'warn' }, t('update.away', { names: away.join(', ') })),
     kind === 'new' && (list.length
       ? el('details', { open }, el('summary', {}, t('update.changes', { n: list.length })), el('ul', { class: 'changes' }, ...list.map(c => el('li', {}, ...plain(c.text)))))
       : el('p', {}, t('update.no_changes'))),

@@ -562,7 +562,7 @@ class Update(unittest.TestCase):
         self.list = {"vms": {n: {"role": r, "address": n} for n, r in vms.items()}, "tls": "only"}
         self.version = dict.fromkeys(vms, "1")
         self.behind, self.active, self.log = {"plc-1a", "plc-1b"}, "plc-1a", []
-        self.fresh = set()
+        self.fresh, self.away, self.said = set(), set(), ""
         for name, new in {"load": lambda: self.list, "check_list": lambda f: None, "package_version": lambda: "2", "send_package": lambda a: None,
                           "node_settings": lambda f, n: {"role": f["vms"][n]["role"]}, "status": self.status, "remote": self.remote}.items():  # fmt: skip
             self.addCleanup(setattr, fleet, name, getattr(fleet, name))
@@ -570,11 +570,14 @@ class Update(unittest.TestCase):
 
     def status(self, vm):
         n = vm["address"]
+        if n in self.away:
+            return {"error": "niet bereikbaar"}
         role = None if n in self.fresh else self.list["vms"][n]["role"]
         return {"role": role, "version": self.version[n], "name": n, "down": [], "holder": self.active}
 
     def remote(self, address, command, **_):
         what = command.split()[1]
+        self.assertNotIn(address, self.away)
         if what == "changes":
             return mock.Mock(stdout=b"yes\n" if address in self.behind else b"no\n")
         if what == "install":
@@ -587,9 +590,11 @@ class Update(unittest.TestCase):
             self.log.append(f"{what} {address}")
         return mock.Mock(returncode=0)
 
-    def update(self):
-        with contextlib.redirect_stdout(io.StringIO()):
-            fleet.cmd_update(None)
+    def update(self, no_standby=False):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            fleet.cmd_update(argparse.Namespace(no_standby=no_standby))
+        self.said = out.getvalue()
 
     def test_settings_and_version_with_one_switch_over(self):
         self.update()
@@ -610,6 +615,60 @@ class Update(unittest.TestCase):
         self.fresh, self.behind = {"hmi-1"}, {"hmi-1"}
         self.update()
         self.assertNotIn("apply hmi-1", self.log)
+
+    def test_a_vm_that_is_off_is_skipped(self):
+        self.away, self.behind = {"hmi-1"}, set()
+        for tls in ("only", None):  # without encryption `apply` would stop at that VM
+            self.list["tls"], self.version = tls, dict.fromkeys(self.version, "1")
+            self.update()
+            self.assertEqual([n for n, v in self.version.items() if v == "1"], ["hmi-1"])
+            self.assertIn("Overgeslagen: hmi-1", self.said)
+            self.assertNotIn("Alle VM's zijn bij", self.said)
+        self.list["tls"], self.away = "only", set()
+        self.log.clear()
+        self.update()
+        self.assertEqual(self.log, ["install hmi-1"])
+
+    def test_the_only_server_that_reads_is_left_alone(self):
+        self.away = {"plc-1b"}
+        self.update()
+        self.assertEqual(self.log, ["install conf-1", "install hist-1", "install hmi-1", "install dwh-1"])
+        self.assertIn("oude versie: plc-1a", self.said)
+        self.log.clear()
+        self.update(no_standby=True)
+        self.assertEqual(self.log, ["install plc-1a", "apply plc-1a"])
+
+    def test_both_servers_of_a_pair_off(self):
+        self.away = {"plc-1a", "plc-1b"}
+        self.update()
+        self.assertEqual(self.log, ["install conf-1", "install hist-1", "install hmi-1", "install dwh-1"])
+        self.assertNotIn("--no-standby", self.said)
+
+    def test_nothing_without_the_databases(self):
+        for name in ("conf-1", "hist-1"):
+            self.away = {name}
+            with self.assertRaisesRegex(fleet.Failed, name):
+                self.update()
+        self.assertEqual(self.log, [])
+
+    def test_the_demo_with_a_vm_that_is_off(self):
+        self.list["vms"]["plc-sim"] = {"role": "plc-sim", "address": "plc-sim"}
+        self.version = dict.fromkeys(self.list["vms"], "2")
+
+        def demo():
+            with contextlib.redirect_stdout(io.StringIO()):
+                fleet.cmd_demo(argparse.Namespace(remove=False))
+
+        self.away = {"plc-1a", "hmi-1"}
+        demo()
+        self.assertEqual(self.log, ["demo plc-1b"])
+        self.version["plc-1b"] = "1"
+        with self.assertRaisesRegex(fleet.Failed, "plc-1b.*--no-standby"):
+            demo()
+        self.away = {"plc-sim"}
+        with self.assertRaisesRegex(fleet.Failed, "plc-sim is niet bereikbaar"):
+            demo()
+        self.assertEqual(self.log, ["demo plc-1b"])
 
 
 FACTS = """memory=15000

@@ -7,7 +7,9 @@
   skipper-fleet add <naam> <rol> <adres>      een VM toevoegen (nog niet inrichten)
   skipper-fleet remove <naam>                 een VM uit de lijst halen (de VM blijft bestaan)
   skipper-fleet apply [naam ...]              VM's inrichten volgens de lijst
-  skipper-fleet update                        het nieuwste pakket op alle VM's, reserve eerst
+  skipper-fleet update                        het nieuwste pakket op alle VM's, reserve eerst; slaat over wat uit staat.
+                                              Staat de reserve uit, dan blijft de actieve server zoals hij is,
+                                              behalve met --no-standby
   skipper-fleet os-update [naam ...]          Ubuntu bijwerken, zo nodig herstarten, reserve eerst
   skipper-fleet ssh <naam> [opdracht]         inloggen op een VM, of er een opdracht geven
   skipper-fleet restart [naam ...]            opnieuw starten, reserve eerst; zonder naam wat dat nodig heeft
@@ -684,7 +686,7 @@ def overview(fleet, newest):
         state = "problem" if text else "ok" if not pair else "active" if st["holder"] == name else "copy" if "copy" in st else "standby"
         single = vm["role"] in DATABASE_ROLES and not database_pair(fleet, name)
         return {"name": name, "role": vm["role"], "address": vm["address"], "state": state, "text": text,
-                "reboot": bool(st.get("reboot")), "version": st.get("version"), "pair": pair_of(name) if pair else None,
+                "away": st.get("error") == "niet bereikbaar", "reboot": bool(st.get("reboot")), "version": st.get("version"), "pair": pair_of(name) if pair else None,
                 "single_database": single, "connections": st.get("connections"), "environments": st.get("environments")}  # fmt: skip
 
     with concurrent.futures.ThreadPoolExecutor(16) as pool:
@@ -733,10 +735,28 @@ def cmd_list(args):
     return 1 if bad else 0
 
 
+def switched_off(fleet):
+    """The VMs that do not answer at all."""
+    with concurrent.futures.ThreadPoolExecutor(16) as pool:
+        sts = dict(zip(fleet["vms"], pool.map(status, fleet["vms"].values())))
+    return [n for n in order(fleet) if sts[n].get("error") == "niet bereikbaar"]
+
+
+def without_standby(fleet, away):
+    """Servers of which the other one of the pair is off."""
+    return [n for n in order(fleet, by_role(fleet, *PAIRS)) if n not in away and any(pair_of(n) == pair_of(a) for a in away if fleet["vms"][a]["role"] in PAIRS)]
+
+
 def cmd_update(args):
     fleet = load()
     check_list(fleet)
     newest = package_version()
+    away = switched_off(fleet)
+    if needed := [n for n in away if fleet["vms"][n]["role"] in (*DATABASE_ROLES, "witness")]:
+        raise Failed(f"niet bereikbaar: {', '.join(needed)}. Zonder de databases is bijwerken niet veilig. Er is niets veranderd; zet eerst aan wat uit staat")
+    alone = [] if args.no_standby else [n for n in without_standby(fleet, away) if status(fleet["vms"][n]).get("version") != newest]
+    if away:
+        print(f"Niet bereikbaar, wordt overgeslagen: {', '.join(away)}", flush=True)
 
     def settle(name):
         """A new version can need other settings. In the same turn, so a pair switches over once."""
@@ -777,11 +797,19 @@ def cmd_update(args):
             return False
         return status(fleet["vms"][name]).get("version") != newest or fleet.get("tls") == "only" and behind(fleet, name)
 
-    rolling(fleet, order(fleet), work, interrupts)
-    if fleet.get("tls") != "only":
+    # A server whose standby is off is the only one that reads: its update would stop that.
+    rolling({**fleet, "vms": {n: vm for n, vm in fleet["vms"].items() if n not in away}},
+            [n for n in order(fleet) if n not in away and n not in alone], work, interrupts)  # fmt: skip
+    if fleet.get("tls") != "only" and not away:
         # Set up by a version without encryption.
         cmd_apply(argparse.Namespace(names=[]))
-    say("Alle VM's zijn bij")
+    if not away:
+        return say("Alle VM's zijn bij")
+    say(f"Klaar, maar niet overal. Overgeslagen: {', '.join(away)} (niet bereikbaar)")
+    print("Staat die weer aan, werk dan opnieuw bij: op de beheerpagina, of met sudo skipper-fleet update")
+    if alone:
+        print(f"Ook nog op de oude versie: {', '.join(alone)}. De reserve staat uit, dus bijwerken onderbreekt daar het werk even.\n"
+              "Toch doen: sudo skipper-fleet update --no-standby")
 
 
 def without_single_databases(fleet, names, command):
@@ -916,8 +944,18 @@ def cmd_demo(args):
     if not by_role(fleet, "plc-sim") or not names:
         raise Failed("de demo heeft een VM met de rol plc-sim nodig en een PLC-server")
     newest = package_version()
+    # A PLC server that is off does not stop the demo; the simulated PLCs and one server are needed.
+    away = switched_off(fleet)
+    if off := [n for n in by_role(fleet, "plc-sim") if n in away]:
+        raise Failed(f"{off[0]} is niet bereikbaar; daarop draaien de PLC's van de demo. Zet die eerst aan")
+    names = [n for n in names if n not in away]
+    if not names:
+        raise Failed("geen enkele PLC-server is bereikbaar")
     if old := [n for n in [*by_role(fleet, "plc-sim"), *names] if status(fleet["vms"][n]).get("version") != newest]:
-        raise Failed(f"nog niet bijgewerkt of niet bereikbaar: {', '.join(old)}. Geef eerst: sudo skipper-fleet update")
+        alone = " --no-standby" if set(old) & set(without_standby(fleet, away)) else ""
+        raise Failed(f"nog niet bijgewerkt: {', '.join(old)}. Geef eerst: sudo skipper-fleet update{alone}")
+    if skipped := [n for n in away if fleet["vms"][n]["role"] == "plc"]:
+        print(f"Niet bereikbaar: {', '.join(skipped)}. Werk die eerst bij als hij weer aanstaat.")
     # One server is enough: the configuration is in the database that they share.
     remote(fleet["vms"][names[0]]["address"], "skipper-node demo")
     print("De demofabriek staat erin. Open Procesbeelden en ververs de pagina.\n"
@@ -1027,6 +1065,7 @@ def main():
                     ("update-server", cmd_update_server), ("switch", cmd_switch), ("demo", cmd_demo), ("backup", cmd_backup), ("restore", cmd_restore), ("password", cmd_password), ("reader", cmd_reader)]:  # fmt: skip
         commands[name] = add(name, f)
     commands["list"][0].add_argument("--json", action="store_true")
+    commands["update"][0].add_argument("--no-standby", action="store_true")
     commands["demo"][0].add_argument("--remove", action="store_true")
     commands["create"][0].add_argument("host", nargs="?")
     commands["create"][0].add_argument("names", nargs="*")
