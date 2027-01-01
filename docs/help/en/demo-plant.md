@@ -58,7 +58,8 @@ Log in as `operator` or `engineer`.
    running. The unloading bay waits too. **Restart** continues.
 4. **Enter a sample.** When a tank is in *Quality check*, enter a result yourself on *Sample*. Outside the
    limits the tank is rejected and cannot be emptied. If you do nothing, the demo enters something itself.
-5. **Look at the steps.** Click the **i** next to a tank or another unit. You see every step per phase, and which one runs now.
+5. **Look at the steps.** Click the **i** next to a tank or another unit. You see every step per phase, and which one runs now, with the
+   valves and motors that are on in each step.
 6. **Find a fault.** Every 15 minutes a device fails. The phase goes to *Held* and shows why. The fault
    disappears after a minute and a half, or when you reset it in the faceplate.
 7. **Look at a batch.** Open *Batches* (`/batches`) for the steps, trends and alarms, also as a PDF.

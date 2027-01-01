@@ -536,6 +536,7 @@ pub fn resolve_instance(r: &Resolver<'_>, inst: &Instance) -> Result<Vec<Resolve
             });
         }
     }
+    crate::activation::validate(inst, names)?;
     let mut out = Vec::with_capacity(attrs.len());
     for a in attrs {
         let ov = inst.overrides.get(&a.name);

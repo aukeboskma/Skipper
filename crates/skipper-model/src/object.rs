@@ -435,6 +435,9 @@ pub struct Instance {
     pub parameters: BTreeMap<String, String>,
     #[serde(default)]
     pub overrides: BTreeMap<String, AttributeOverride>,
+    /// Which valves and motors are on in which step, for the screens.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub activation: crate::activation::Activation,
     /// PLC and address behind each attribute linked to the I/O list. Filled in on every
     /// save (see [`crate::io::link`]); what a client sends here is ignored.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
@@ -453,6 +456,7 @@ impl Instance {
             device: None,
             parameters: BTreeMap::new(),
             overrides: BTreeMap::new(),
+            activation: BTreeMap::new(),
             io_links: BTreeMap::new(),
         }
     }

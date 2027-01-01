@@ -41,6 +41,9 @@ Click the **i** next to a unit on the display, or in the title of its faceplate.
 on the left, such as filling and cleaning, and every step with its number on the right. The step that runs now is marked.
 With the right mouse button on a symbol it is called **Steps**.
 
+Some programs also show the **activation matrix**: a column for every valve and motor. ● means on in that step, ○ means that
+it depends on the route or a condition. The row **State now** shows what the PLC reports. Click a tag for its faceplate.
+
 ![Steps of a tank](../../images/unit-steps.png)
 
 The texts come from the [text lists](../../text-lists.md) in the database. When a text is wrong, an engineer corrects it

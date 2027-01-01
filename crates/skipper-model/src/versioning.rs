@@ -238,6 +238,9 @@ pub fn instance_change(
     if old.description_i18n != new.description_i18n {
         acc.add(ChangeKind::Patch, "description translations changed".into());
     }
+    if old.activation != new.activation {
+        acc.add(ChangeKind::Patch, "activation matrix changed".into());
+    }
     if acc.kind.is_none() && old.io_links != new.io_links {
         // Same addresses, but now by way of the I/O list or under another tag name.
         acc.add(ChangeKind::Patch, "I/O links changed".into());

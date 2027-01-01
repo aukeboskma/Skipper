@@ -385,6 +385,7 @@ impl Plant {
                 self.demand(&format!("PU400{stem}02"), 22 + i as u16);
             }
         }
+        self.follow_matrix();
         for (name, d) in &mut self.devices {
             d.update(p, name, dt);
         }

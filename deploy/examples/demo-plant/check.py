@@ -147,6 +147,18 @@ for name, t in templates.items():
             elif text.get("sim_start") != "0" and text.get("sim_start") not in lists[text["text_list"]]:
                 err(name, f"{kind}{n}_Text: `{text.get('sim_start')}` is not in list {text['text_list']}")
 
+# ---------------------------------------------------------------- activation matrices
+for name, i in objects.items():
+    for a, rows in (i.get("activation") or {}).items():
+        have = attributes(i["template"])
+        used = (i.get("overrides") or {}).get(a, {}).get("text_list") or have.get(a, {}).get("text_list") or i["template"]
+        for r in rows:
+            if r["tag"].split(".")[0] not in objects:
+                err(name, f"activation: `{r['tag']}` does not exist")
+            for no in r.get("on", []) + r.get("sometimes", []):
+                if str(no) not in lists.get(used, {}):
+                    err(name, f"activation: {r['tag']} has step {no}, which is not in list {used}")
+
 # ---------------------------------------------------------------- objects and addresses
 used, tags = {}, set()
 for name, i in objects.items():

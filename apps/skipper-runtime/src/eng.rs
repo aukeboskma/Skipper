@@ -44,6 +44,7 @@ pub fn routes() -> Router<St> {
         .route("/eng", get(page))
         .route("/api/eng/model", get(model))
         .route("/eng/model.js", get(model_js))
+        .route("/eng/activation.js", get(activation_js))
         .route("/api/eng/preview", post(preview))
         .route("/api/eng/save", post(save))
         .route("/api/eng/tags", get(tags))
@@ -118,6 +119,14 @@ async fn page(State(st): State<St>, headers: HeaderMap) -> Response {
 #[derive(Deserialize)]
 struct NodeQ {
     node: Option<String>,
+}
+
+async fn activation_js() -> Response {
+    let kind = [(
+        axum::http::header::CONTENT_TYPE,
+        "text/javascript; charset=utf-8",
+    )];
+    (kind, include_str!("../web/eng-activation.js")).into_response()
 }
 
 async fn model_js() -> Response {
